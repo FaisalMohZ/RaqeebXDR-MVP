@@ -25,9 +25,9 @@ ISM_POLICY=$(cat <<JSON
 JSON
 )
 
-curl -fsS -X PUT "$OS_URL/_plugins/_ism/policies/raqeeb-hot-basic" \
+curl -sS -o /tmp/raqeeb_ism_response.txt -w "%{http_code}" -X PUT "$OS_URL/_plugins/_ism/policies/raqeeb-hot-basic" \
   -H "Content-Type: application/json" \
-  -d "$ISM_POLICY" >/dev/null
+  -d "$ISM_POLICY" | grep -Eq "200|201|409"
 
 INDEX_TEMPLATE=$(cat <<JSON
 {
