@@ -1,0 +1,43 @@
+# Local environment
+.env
+.env.local
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Node/frontend temporary files
+node_modules/
+dist/
+build/
+
+# Logs and runtime output
+*.log
+logs/
+tmp/
+temp/
+
+# Generated local artifacts that should not be manually committed unless explicitly reviewed
+generated/**/*.tmp
+generated/**/*.log
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docker local state
+docker-data/
+.volumes/

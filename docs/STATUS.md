@@ -1,0 +1,7 @@
+# STATUS
+
+CURRENT PHASE: Phase 0
+PHASE STATUS: IN PROGRESS
+API STATUS: No APIs exist in Phase 0.
+VALIDATION STATUS: Pending.
+NEXT REQUIRED ACTION: Validate, commit, and tag Phase 0.
