@@ -1,53 +1,53 @@
 SHELL := /bin/sh
 
-.PHONY: phase status validate validate-phase ps up down restart reset demo logs health train-ml test-detections clean-demo
+.PHONY: phase status validate validate-phase ps up down restart reset demo logs health train-ml test-detections clean-demo create-indices
 
 phase:
-	@echo "Current phase: Phase 0 - Repository Setup"
+	@echo "Current phase: Phase 1 - Foundation Runtime"
 
 status:
-	@echo "Raqeeb XDR Phase 0 repository baseline"
-
-validate:
-	@echo "pwd"
-	@echo "tree -L 3"
-	@echo "git status"
-	@echo "cat .env.example"
-	@echo "ls docs"
-
-validate-phase:
-	@if [ -z "$(PHASE)" ]; then echo "Usage: make validate-phase PHASE=phase00"; exit 1; fi
-	@if [ "$(PHASE)" = "phase00" ]; then $(MAKE) validate; else echo "Validation for $(PHASE) is not implemented yet."; exit 1; fi
-
-ps:
-	@echo "No containers are defined in Phase 0."
+	@docker compose ps
 
 up:
-	@echo "Not available in Phase 0. Runtime starts in Phase 1."
+	@docker compose up -d
 
 down:
-	@echo "Not available in Phase 0. Runtime starts in Phase 1."
+	@docker compose down
 
 restart:
-	@echo "Not available in Phase 0. Runtime starts in Phase 1."
+	@docker compose restart
 
-reset:
-	@echo "Not available in Phase 0."
-
-demo:
-	@echo "Not available in Phase 0."
+ps:
+	@docker compose ps
 
 logs:
-	@echo "Not available in Phase 0."
+	@if [ -z "$(SERVICE)" ]; then echo "Usage: make logs SERVICE=dashboard-api"; exit 1; fi
+	@docker compose logs $(SERVICE) --tail=100
 
 health:
-	@echo "Not available in Phase 0."
+	@curl -fsS http://localhost:8080/api/health/services | python3 -m json.tool
+
+create-indices:
+	@./scripts/create_indices.sh
+
+validate:
+	@./scripts/validate_phase01.sh
+
+validate-phase:
+	@if [ -z "$(PHASE)" ]; then echo "Usage: make validate-phase PHASE=phase01"; exit 1; fi
+	@if [ "$(PHASE)" = "phase01" ]; then ./scripts/validate_phase01.sh; else echo "Validation for $(PHASE) is not implemented here."; exit 1; fi
+
+reset:
+	@echo "Not available in Phase 1."
+
+demo:
+	@echo "Not available in Phase 1."
 
 train-ml:
-	@echo "Not available in Phase 0."
+	@echo "Not available in Phase 1."
 
 test-detections:
-	@echo "Not available in Phase 0."
+	@echo "Not available in Phase 1."
 
 clean-demo:
-	@echo "Not available in Phase 0."
+	@echo "Not available in Phase 1."

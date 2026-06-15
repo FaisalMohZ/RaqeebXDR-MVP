@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Raqeeb XDR</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e5e7eb; }
+    header { padding: 20px 28px; background: #111827; border-bottom: 1px solid #334155; }
+    main { padding: 28px; }
+    .card { background: #111827; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
+    .muted { color: #94a3b8; }
+    pre { white-space: pre-wrap; background: #020617; padding: 16px; border-radius: 8px; overflow: auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Raqeeb XDR</h1>
+    <div class="muted">Intelligent Log Management and SOC/XDR Control Plane</div>
+  </header>
+  <main>
+    <section class="card">
+      <h2>Phase 1 Foundation Runtime</h2>
+      <p class="muted">Dashboard shell, API connectivity, and service health.</p>
+    </section>
+    <section class="card">
+      <h2>Service Health</h2>
+      <pre id="health">Loading health data...</pre>
+    </section>
+  </main>
+  <script>
+    async function loadHealth() {
+      const target = document.getElementById("health");
+      try {
+        const response = await fetch("http://localhost:8080/api/health/services");
+        const data = await response.json();
+        target.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        target.textContent = "Service not available — Phase 1 required";
+      }
+    }
+    loadHealth();
+  </script>
+</body>
+</html>
