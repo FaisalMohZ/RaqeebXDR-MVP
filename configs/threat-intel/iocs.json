@@ -1,0 +1,23 @@
+{
+  "schema_version": "raqeeb.threat_intel.v1",
+  "iocs": [
+    {
+      "ioc_id": "ioc-demo-ip-001",
+      "type": "ip",
+      "value": "10.10.10.5",
+      "source": "internal-demo-feed",
+      "confidence": 90,
+      "severity": "high",
+      "description": "Demo suspicious source IP"
+    },
+    {
+      "ioc_id": "ioc-demo-domain-001",
+      "type": "domain",
+      "value": "evil.example",
+      "source": "internal-demo-feed",
+      "confidence": 85,
+      "severity": "medium",
+      "description": "Demo suspicious domain"
+    }
+  ]
+}

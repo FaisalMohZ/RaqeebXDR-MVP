@@ -1,0 +1,17 @@
+{
+  "schema_version": "raqeeb.assets.v1",
+  "assets": {
+    "demo-host-01": {
+      "asset_id": "asset-demo-host-01",
+      "criticality": "high",
+      "asset_criticality_score": 18,
+      "business_unit": "demo-lab"
+    },
+    "unknown": {
+      "asset_id": "asset-unknown",
+      "criticality": "low",
+      "asset_criticality_score": 5,
+      "business_unit": "unknown"
+    }
+  }
+}

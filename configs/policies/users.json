@@ -1,0 +1,17 @@
+{
+  "schema_version": "raqeeb.users.v1",
+  "users": {
+    "alice": {
+      "user_id": "user-alice",
+      "privilege": "standard",
+      "user_privilege_score": 5,
+      "department": "demo"
+    },
+    "unknown": {
+      "user_id": "user-unknown",
+      "privilege": "unknown",
+      "user_privilege_score": 0,
+      "department": "unknown"
+    }
+  }
+}

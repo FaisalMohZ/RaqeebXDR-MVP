@@ -93,6 +93,56 @@ services:
       timeout: 5s
       retries: 12
 
+
+  layer2-enrichment:
+    build:
+      context: ./services/layer2-enrichment-routing/enrichment
+    ports:
+      - "8082:8082"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      OPENSEARCH_URL: "http://opensearch:9200"
+      ASSETS_PATH: "/configs/policies/assets.json"
+      USERS_PATH: "/configs/policies/users.json"
+    volumes:
+      - ./configs:/configs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      layer1-normalizer:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8082/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  layer2-threat-intel:
+    build:
+      context: ./services/layer2-enrichment-routing/threat-intel
+    ports:
+      - "8083:8083"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      OPENSEARCH_URL: "http://opensearch:9200"
+      IOCS_PATH: "/configs/threat-intel/iocs.json"
+    volumes:
+      - ./configs:/configs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      layer2-enrichment:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8083/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   dashboard-api:
     build:
       context: ./apps/dashboard-api
