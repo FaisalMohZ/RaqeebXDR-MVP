@@ -143,6 +143,55 @@ services:
       timeout: 5s
       retries: 12
 
+
+  layer3-detection:
+    build:
+      context: ./services/layer3-storage-ml-analytics/detection
+    ports:
+      - "8084:8084"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      OPENSEARCH_URL: "http://opensearch:9200"
+      RULES_PATH: "/configs/detections/rules.yaml"
+    volumes:
+      - ./configs:/configs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      layer2-enrichment:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8084/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  layer3-risk:
+    build:
+      context: ./services/layer3-storage-ml-analytics/risk
+    ports:
+      - "8085:8085"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+      OPENSEARCH_URL: "http://opensearch:9200"
+      IOCS_PATH: "/configs/threat-intel/iocs.json"
+    volumes:
+      - ./configs:/configs:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      layer3-detection:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8085/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   dashboard-api:
     build:
       context: ./apps/dashboard-api

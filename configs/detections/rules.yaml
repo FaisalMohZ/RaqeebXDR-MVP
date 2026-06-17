@@ -1,0 +1,28 @@
+schema_version: raqeeb.detection.rules.v1
+rules:
+  - rule_id: RXDR-RULE-0001
+    rule_name: Brute Force to Successful Login
+    description: Detects a brute-force pattern followed by successful authentication.
+    enabled: true
+    severity: high
+    data_sources:
+      - endpoint
+      - auth
+    conditions:
+      event_dataset: auth
+      message_contains_any:
+        - brute force success
+        - failed login count
+        - multiple failed logins
+      source_ip_in:
+        - 10.10.10.5
+    correlation_window: 5m
+    mitre_tactic: Credential Access
+    mitre_technique: T1110
+    mitre_name: Brute Force
+    risk_contribution: 20
+    false_positive_guidance: Validate source IP, user intent, and authentication pattern.
+    test_scenarios:
+      - demo-phase04-bruteforce-success
+    owner: detection-engineering
+    version: 1.0.0
