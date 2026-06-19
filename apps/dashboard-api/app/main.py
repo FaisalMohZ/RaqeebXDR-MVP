@@ -28,7 +28,19 @@ def http_check(name: str, url: str) -> dict[str, Any]:
 
 def postgres_check() -> dict[str, Any]:
     try:
-        dsn = os.getenv("POSTGRES_DSN", "postgresql://raqeeb:raqeeb_demo_password@postgres:5432/raqeebxdr")
+        dsn = os.getenv(
+            "POSTGRES_DSN",
+            "postgresql://"
+            + os.getenv("POSTGRES_USER", "raqeeb")
+            + ":"
+            + os.getenv("POSTGRES_PASSWORD", "raqeeb_demo_password")
+            + "@"
+            + os.getenv("POSTGRES_HOST", "postgres")
+            + ":"
+            + os.getenv("POSTGRES_PORT", "5432")
+            + "/"
+            + os.getenv("POSTGRES_DB", "raqeebxdr"),
+        )
         with psycopg.connect(dsn, connect_timeout=3) as conn:
             with conn.cursor() as cur:
                 cur.execute("select 1")

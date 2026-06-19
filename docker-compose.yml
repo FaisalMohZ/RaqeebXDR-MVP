@@ -49,9 +49,9 @@ services:
     ports:
       - "5432:5432"
     environment:
-      POSTGRES_DB: "raqeebxdr"
-      POSTGRES_USER: "raqeeb"
-      POSTGRES_PASSWORD: "raqeeb_demo_password"
+      POSTGRES_DB: "${POSTGRES_DB:-raqeebxdr}"
+      POSTGRES_USER: "${POSTGRES_USER:-raqeeb}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-raqeeb_demo_password}"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
@@ -68,8 +68,8 @@ services:
       - "9000:9000"
       - "9001:9001"
     environment:
-      MINIO_ROOT_USER: "raqeebadmin"
-      MINIO_ROOT_PASSWORD: "raqeebadmin123"
+      MINIO_ROOT_USER: "${MINIO_ROOT_USER:-raqeebadmin}"
+      MINIO_ROOT_PASSWORD: "${MINIO_ROOT_PASSWORD:-raqeebadmin123}"
     volumes:
       - minio-data:/data
 
@@ -80,8 +80,8 @@ services:
     ports:
       - "8081:8081"
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
-      OPENSEARCH_URL: "http://opensearch:9200"
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
     depends_on:
       kafka:
         condition: service_healthy
@@ -100,8 +100,8 @@ services:
     ports:
       - "8082:8082"
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
-      OPENSEARCH_URL: "http://opensearch:9200"
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
       ASSETS_PATH: "/configs/policies/assets.json"
       USERS_PATH: "/configs/policies/users.json"
     volumes:
@@ -125,8 +125,8 @@ services:
     ports:
       - "8083:8083"
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
-      OPENSEARCH_URL: "http://opensearch:9200"
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
       IOCS_PATH: "/configs/threat-intel/iocs.json"
     volumes:
       - ./configs:/configs:ro
@@ -150,8 +150,8 @@ services:
     ports:
       - "8084:8084"
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
-      OPENSEARCH_URL: "http://opensearch:9200"
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
       RULES_PATH: "/configs/detections/rules.yaml"
     volumes:
       - ./configs:/configs:ro
@@ -174,8 +174,8 @@ services:
     ports:
       - "8085:8085"
     environment:
-      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
-      OPENSEARCH_URL: "http://opensearch:9200"
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
       IOCS_PATH: "/configs/threat-intel/iocs.json"
     volumes:
       - ./configs:/configs:ro
@@ -198,12 +198,12 @@ services:
     ports:
       - "8080:8080"
     environment:
-      OPENSEARCH_URL: "http://opensearch:9200"
-      POSTGRES_DSN: "postgresql://raqeeb:raqeeb_demo_password@postgres:5432/raqeebxdr"
-      MINIO_HEALTH_URL: "http://minio:9000/minio/health/live"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
+      POSTGRES_DSN: "${POSTGRES_DSN:-postgresql://${POSTGRES_USER:-raqeeb}:${POSTGRES_PASSWORD:-raqeeb_demo_password}@${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-raqeebxdr}}"
+      MINIO_HEALTH_URL: "${MINIO_HEALTH_URL:-http://minio:9000/minio/health/live}"
       DASHBOARD_UI_URL: "http://dashboard-ui"
-      KAFKA_HOST: "kafka"
-      KAFKA_PORT: "9092"
+      KAFKA_HOST: "${KAFKA_HOST:-kafka}"
+      KAFKA_PORT: "${KAFKA_PORT:-9092}"
     depends_on:
       kafka:
         condition: service_healthy
