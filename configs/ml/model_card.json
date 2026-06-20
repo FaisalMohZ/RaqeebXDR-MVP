@@ -1,0 +1,35 @@
+{
+  "schema_version": "raqeeb.model_card.v1",
+  "model_name": "raqeeb_isolation_forest",
+  "model_version": "0.5.0-iforest",
+  "model_type": "IsolationForest",
+  "trained_at": null,
+  "training_event_count": 0,
+  "feature_list": [
+    "asset_criticality_score",
+    "user_privilege_score",
+    "threat_intel_match_count",
+    "threat_intel_max_confidence",
+    "is_failed_login",
+    "is_login_success",
+    "hour_of_day",
+    "is_off_hours",
+    "failed_login_count_5m",
+    "success_after_failures_5m",
+    "distinct_hosts_for_user_10m",
+    "distinct_users_from_source_10m",
+    "data_transfer_volume",
+    "unique_destination_count",
+    "source_ip_reputation_score"
+  ],
+  "hyperparameters": {},
+  "training_data_scope": "not_trained",
+  "false_positive_feedback_count": 0,
+  "known_limitations": [
+    "Model has not been trained in this checkout yet.",
+    "Run scripts/train_iforest_docker.sh after Phase 4 data exists.",
+    "Runtime model artifacts are intentionally ignored and regenerated locally."
+  ],
+  "evaluation_notes": "Phase 5 model card skeleton. The Docker training script replaces this locally with a generated model card after successful training.",
+  "artifact_path": "models/raqeeb_iforest_v0_5.joblib"
+}

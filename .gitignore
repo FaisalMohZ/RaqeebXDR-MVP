@@ -41,3 +41,6 @@ Thumbs.db
 # Docker local state
 docker-data/
 .volumes/
+# Phase 5 ML runtime artifacts
+models/*.joblib
+generated/model-cards/*.json
