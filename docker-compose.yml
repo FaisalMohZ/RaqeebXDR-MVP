@@ -229,6 +229,24 @@ services:
       dashboard-api:
         condition: service_healthy
 
+
+  layer3-xai:
+    build:
+      context: .
+      dockerfile: services/layer3-storage-ml-analytics/xai/Dockerfile
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      OPENSEARCH_URL: ${OPENSEARCH_URL:-http://opensearch:9200}
+      XAI_INPUT_TOPIC: ml.findings
+      XAI_INDEX: sec-xai-000001
+      XAI_CONSUMER_GROUP: raqeeb-layer3-xai-phase05
+    ports:
+      - "8086:8086"
+    depends_on:
+      - kafka
+      - opensearch
+      - layer3-ml
+
   layer3-ml:
     build:
       context: .
