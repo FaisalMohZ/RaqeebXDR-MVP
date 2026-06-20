@@ -1,12 +1,55 @@
 #!/usr/bin/env sh
 set -eu
 
-KAFKA_BIN="/opt/kafka/bin/kafka-topics.sh"
-BOOTSTRAP="kafka:9092"
+BOOTSTRAP_SERVER="${KAFKA_BOOTSTRAP_SERVER:-kafka:9092}"
 
-for topic in raw.endpoint normalized.security enriched.security alerts.security dlq.invalid
-do
-  docker compose exec -T kafka "$KAFKA_BIN" --bootstrap-server "$BOOTSTRAP" --create --if-not-exists --topic "$topic" --partitions 1 --replication-factor 1
+TOPICS="
+raw.endpoint
+normalized.security
+enriched.security
+alerts.security
+ml.findings
+dlq.invalid
+"
+
+KAFKA_TOPICS_CMD="$(
+  docker compose exec -T kafka sh -lc '
+    for cmd in \
+      kafka-topics.sh \
+      /opt/kafka/bin/kafka-topics.sh \
+      /opt/bitnami/kafka/bin/kafka-topics.sh \
+      /usr/bin/kafka-topics.sh \
+      /usr/local/bin/kafka-topics.sh \
+      /opt/kafka/bin/kafka-topics \
+      /usr/bin/kafka-topics; do
+        if command -v "$cmd" >/dev/null 2>&1; then
+          command -v "$cmd"
+          exit 0
+        fi
+        if [ -x "$cmd" ]; then
+          echo "$cmd"
+          exit 0
+        fi
+    done
+    echo "kafka-topics command not found" >&2
+    exit 1
+  '
+)"
+
+echo "Creating Kafka topics on ${BOOTSTRAP_SERVER}"
+echo "Kafka topics command: ${KAFKA_TOPICS_CMD}"
+
+for topic in $TOPICS; do
+  docker compose exec -T kafka "$KAFKA_TOPICS_CMD" \
+    --bootstrap-server "$BOOTSTRAP_SERVER" \
+    --create \
+    --if-not-exists \
+    --topic "$topic" \
+    --partitions 1 \
+    --replication-factor 1
 done
 
-docker compose exec -T kafka "$KAFKA_BIN" --bootstrap-server "$BOOTSTRAP" --list
+echo "Kafka topics:"
+docker compose exec -T kafka "$KAFKA_TOPICS_CMD" \
+  --bootstrap-server "$BOOTSTRAP_SERVER" \
+  --list | sort

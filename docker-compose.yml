@@ -229,6 +229,26 @@ services:
       dashboard-api:
         condition: service_healthy
 
+  layer3-ml:
+    build:
+      context: .
+      dockerfile: services/layer3-storage-ml-analytics/ml/Dockerfile
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: ${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}
+      OPENSEARCH_URL: ${OPENSEARCH_URL:-http://opensearch:9200}
+      ML_INPUT_TOPIC: enriched.security
+      ML_OUTPUT_TOPIC: ml.findings
+      ML_INDEX: sec-ml-000001
+      ML_CONSUMER_GROUP: raqeeb-layer3-ml-phase05
+      RAQEEB_REPO_ROOT: /work
+    ports:
+      - "8087:8087"
+    volumes:
+      - ./models:/work/models:ro
+    depends_on:
+      - kafka
+      - opensearch
+
 volumes:
   kafka-data:
   opensearch-data:
