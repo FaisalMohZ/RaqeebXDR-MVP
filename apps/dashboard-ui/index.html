@@ -5,12 +5,174 @@
   <title>Raqeeb XDR</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e5e7eb; }
-    header { padding: 20px 28px; background: #111827; border-bottom: 1px solid #334155; }
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #020617;
+      --border: #334155;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 20px 28px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
     main { padding: 28px; }
-    .card { background: #111827; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
-    .muted { color: #94a3b8; }
-    pre { white-space: pre-wrap; background: #020617; padding: 16px; border-radius: 8px; overflow: auto; }
+
+    h1, h2, h3 { margin-top: 0; }
+
+    .muted { color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .span-12 { grid-column: span 12; }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+
+    pre {
+      white-space: pre-wrap;
+      background: var(--panel-2);
+      padding: 16px;
+      border-radius: 8px;
+      overflow: auto;
+      border: 1px solid #1e293b;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tr.alert-row {
+      cursor: pointer;
+    }
+
+    tr.alert-row:hover {
+      background: #1e293b;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .pill.high { border-color: var(--bad); color: #fecaca; }
+    .pill.medium { border-color: var(--warn); color: #fde68a; }
+    .pill.low { border-color: var(--good); color: #bbf7d0; }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input, select, textarea, button {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px;
+      font-size: 14px;
+    }
+
+    textarea { min-height: 86px; resize: vertical; }
+
+    button {
+      margin-top: 12px;
+      cursor: pointer;
+      background: #0ea5e9;
+      border-color: #0284c7;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #1e293b;
+      border-color: var(--border);
+    }
+
+    button:hover { filter: brightness(1.08); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .status-line {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .message {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .ok { color: #bbf7d0; }
+    .error { color: #fecaca; }
+
+    @media (max-width: 980px) {
+      .span-7, .span-5 { grid-column: span 12; }
+      .actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -18,28 +180,308 @@
     <h1>Raqeeb XDR</h1>
     <div class="muted">Intelligent Log Management and SOC/XDR Control Plane</div>
   </header>
+
   <main>
     <section class="card">
-      <h2>Phase 1 Foundation Runtime</h2>
-      <p class="muted">Dashboard shell, API connectivity, and service health.</p>
+      <h2>Platform Overview</h2>
+      <p class="muted">
+        Phase 6 connects SOC workflow state to PostgreSQL-backed assignment, investigation status,
+        notes, and audit events.
+      </p>
+      <div class="status-line">
+        <span class="pill">Phase 6</span>
+        <span class="pill">PostgreSQL Workflow State</span>
+        <span class="pill">OpenSearch Audit Trail</span>
+      </div>
     </section>
+
     <section class="card">
       <h2>Service Health</h2>
       <pre id="health">Loading health data...</pre>
     </section>
+
+    <section class="grid">
+      <div class="card span-7">
+        <h2>SOC Workbench</h2>
+        <p class="muted">
+          Active alert queue enriched with workflow status, assignment ownership, and analyst notes.
+        </p>
+        <button class="secondary" onclick="loadWorkbench()">Refresh Workbench</button>
+        <div id="workbench-message" class="message">Loading alerts...</div>
+        <div id="alerts-table"></div>
+      </div>
+
+      <div class="card span-5">
+        <h2>Workflow Actions</h2>
+        <p class="muted">Select an alert from the workbench, then assign, update status, or add an analyst note.</p>
+
+        <label>Selected Alert</label>
+        <input id="selected-alert" readonly placeholder="No alert selected">
+
+        <div class="actions">
+          <div>
+            <label>Assign To</label>
+            <select id="assigned-to">
+              <option value="l1-analyst-01">l1-analyst-01</option>
+              <option value="l2-analyst-01">l2-analyst-01</option>
+              <option value="soc-lead-01">soc-lead-01</option>
+            </select>
+            <button onclick="assignSelectedAlert()">Assign Alert</button>
+          </div>
+
+          <div>
+            <label>Status</label>
+            <select id="workflow-status">
+              <option value="triaged">triaged</option>
+              <option value="investigating" selected>investigating</option>
+              <option value="escalated">escalated</option>
+              <option value="resolved">resolved</option>
+            </select>
+            <button onclick="updateSelectedStatus()">Update Status</button>
+          </div>
+        </div>
+
+        <label>Analyst Note</label>
+        <textarea id="workflow-note" placeholder="Add investigation note..."></textarea>
+        <button onclick="addSelectedNote()">Add Note</button>
+
+        <div id="action-message" class="message">No workflow action submitted yet.</div>
+      </div>
+
+      <div class="card span-12">
+        <h2>Selected Workflow Detail</h2>
+        <pre id="workflow-detail">Select an alert to view workflow state.</pre>
+      </div>
+    </section>
   </main>
+
   <script>
+    const API_BASE = "http://localhost:8080";
+    let selectedAlertId = "";
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    async function fetchJson(url, options = {}) {
+      const response = await fetch(url, options);
+      const text = await response.text();
+
+      let data = {};
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = { raw: text };
+        }
+      }
+
+      if (!response.ok) {
+        throw new Error(JSON.stringify({
+          status: response.status,
+          statusText: response.statusText,
+          body: data
+        }, null, 2));
+      }
+
+      return data;
+    }
+
     async function loadHealth() {
       const target = document.getElementById("health");
       try {
-        const response = await fetch("http://localhost:8080/api/health/services");
-        const data = await response.json();
+        const data = await fetchJson(`${API_BASE}/api/health/services`);
         target.textContent = JSON.stringify(data, null, 2);
       } catch (error) {
-        target.textContent = "Service not available — Phase 1 required";
+        target.textContent = "Service not available - dashboard-api required on localhost:8080";
       }
     }
+
+    async function loadWorkbench() {
+      const message = document.getElementById("workbench-message");
+      const target = document.getElementById("alerts-table");
+
+      try {
+        message.textContent = "Loading SOC workbench...";
+        message.className = "message";
+
+        const data = await fetchJson(`${API_BASE}/api/soc/workbench?limit=10`);
+        renderAlerts(data.alerts || []);
+
+        message.textContent = `Loaded ${data.count || 0} alert(s) from SOC workbench.`;
+        message.className = "message ok";
+      } catch (error) {
+        target.innerHTML = "";
+        message.textContent = `Workbench unavailable: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    function renderAlerts(alerts) {
+      const target = document.getElementById("alerts-table");
+
+      if (!alerts.length) {
+        target.innerHTML = "<p class='muted'>No alerts available.</p>";
+        return;
+      }
+
+      const rows = alerts.map((alert) => {
+        const workflow = alert.workflow || {};
+        const severity = String(alert.severity || "").toLowerCase();
+        const mitre = alert.mitre || {};
+
+        return `
+          <tr class="alert-row" onclick="selectAlert('${escapeHtml(alert.display_id)}')">
+            <td><strong>${escapeHtml(alert.display_id)}</strong><br><span class="muted">${escapeHtml(alert.rule_id)}</span></td>
+            <td>${escapeHtml(alert.rule_name)}</td>
+            <td><span class="pill ${escapeHtml(severity)}">${escapeHtml(alert.severity)}</span></td>
+            <td>${escapeHtml(mitre.technique || "")}<br><span class="muted">${escapeHtml(mitre.tactic || "")}</span></td>
+            <td>${escapeHtml(workflow.status || "new")}</td>
+            <td>${escapeHtml(workflow.assigned_to || "unassigned")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      target.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Alert</th>
+              <th>Rule</th>
+              <th>Severity</th>
+              <th>MITRE</th>
+              <th>Workflow</th>
+              <th>Owner</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function selectAlert(alertId) {
+      selectedAlertId = alertId;
+      document.getElementById("selected-alert").value = alertId;
+      await loadWorkflowDetail();
+    }
+
+    async function loadWorkflowDetail() {
+      const target = document.getElementById("workflow-detail");
+
+      if (!selectedAlertId) {
+        target.textContent = "Select an alert to view workflow state.";
+        return;
+      }
+
+      try {
+        const data = await fetchJson(`${API_BASE}/api/workflow/alerts/${encodeURIComponent(selectedAlertId)}`);
+        target.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        target.textContent = `Workflow detail unavailable: ${error.message}`;
+      }
+    }
+
+    function requireSelectedAlert() {
+      if (!selectedAlertId) {
+        throw new Error("Select an alert first.");
+      }
+    }
+
+    async function assignSelectedAlert() {
+      const message = document.getElementById("action-message");
+
+      try {
+        requireSelectedAlert();
+
+        const assignedTo = document.getElementById("assigned-to").value;
+        const data = await fetchJson(`${API_BASE}/api/workflow/alerts/${encodeURIComponent(selectedAlertId)}/assign`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            assigned_to: assignedTo,
+            assigned_by: "soc-lead-01"
+          })
+        });
+
+        message.textContent = `Assigned ${selectedAlertId} to ${data.workflow.assigned_to}.`;
+        message.className = "message ok";
+
+        await loadWorkflowDetail();
+        await loadWorkbench();
+      } catch (error) {
+        message.textContent = `Assignment failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function updateSelectedStatus() {
+      const message = document.getElementById("action-message");
+
+      try {
+        requireSelectedAlert();
+
+        const status = document.getElementById("workflow-status").value;
+        const data = await fetchJson(`${API_BASE}/api/workflow/alerts/${encodeURIComponent(selectedAlertId)}/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status,
+            actor: "l1-analyst-01"
+          })
+        });
+
+        message.textContent = `Updated ${selectedAlertId} to ${data.workflow.status}.`;
+        message.className = "message ok";
+
+        await loadWorkflowDetail();
+        await loadWorkbench();
+      } catch (error) {
+        message.textContent = `Status update failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function addSelectedNote() {
+      const message = document.getElementById("action-message");
+
+      try {
+        requireSelectedAlert();
+
+        const noteInput = document.getElementById("workflow-note");
+        const note = noteInput.value.trim();
+
+        if (!note) {
+          throw new Error("Note cannot be empty.");
+        }
+
+        await fetchJson(`${API_BASE}/api/workflow/alerts/${encodeURIComponent(selectedAlertId)}/notes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            author: "l1-analyst-01",
+            note
+          })
+        });
+
+        message.textContent = `Note added to ${selectedAlertId}.`;
+        message.className = "message ok";
+        noteInput.value = "";
+
+        await loadWorkflowDetail();
+        await loadWorkbench();
+      } catch (error) {
+        message.textContent = `Note submission failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
     loadHealth();
+    loadWorkbench();
   </script>
 </body>
 </html>
