@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import requests
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from kafka import KafkaConsumer, KafkaProducer
 from kafka.errors import KafkaError, NoBrokersAvailable
 
@@ -28,6 +28,8 @@ CONSUMER_GROUP = os.getenv("ML_CONSUMER_GROUP", "raqeeb-layer3-ml-phase05")
 POLL_SECONDS = float(os.getenv("ML_POLL_SECONDS", "1.0"))
 
 REPO_ROOT = Path(os.getenv("RAQEEB_REPO_ROOT", "/work"))
+MODEL_CARD_PATH = Path(os.getenv("MODEL_CARD_PATH", str(REPO_ROOT / "generated/model-cards/raqeeb_iforest_v0_5.json")))
+MODEL_CARD_FALLBACK_PATH = Path(os.getenv("MODEL_CARD_FALLBACK_PATH", str(REPO_ROOT / "configs/ml/model_card.json")))
 
 app = FastAPI(title="Raqeeb XDR Layer3 ML", version="0.5.0")
 
@@ -164,6 +166,60 @@ def health() -> dict[str, Any]:
         "schema_version": SCHEMA_VERSION,
         **state,
     }
+
+
+def _load_model_card() -> dict[str, Any]:
+    errors: list[str] = []
+
+    for path in [MODEL_CARD_PATH, MODEL_CARD_FALLBACK_PATH]:
+        try:
+            if not path.exists():
+                errors.append(f"{path}: not found")
+                continue
+
+            payload = json.loads(path.read_text())
+
+            if payload.get("schema_version") != "raqeeb.model_card.v1":
+                errors.append(f"{path}: invalid schema_version")
+                continue
+
+            return {
+                "schema_version": "raqeeb.ml.model_card_response.v1",
+                "service": SERVICE_NAME,
+                "phase": PHASE,
+                "status": "available",
+                "source_path": str(path),
+                "is_runtime_generated": "generated/model-cards" in str(path),
+                "model_loaded": bool(state.get("model_loaded")),
+                "model_name": payload.get("model_name"),
+                "model_version": payload.get("model_version"),
+                "model_type": payload.get("model_type"),
+                "model_card": payload,
+            }
+
+        except Exception as exc:
+            errors.append(f"{path}: {exc}")
+
+    raise HTTPException(
+        status_code=503,
+        detail={
+            "schema_version": "raqeeb.ml.model_card_error.v1",
+            "service": SERVICE_NAME,
+            "phase": PHASE,
+            "status": "unavailable",
+            "errors": errors,
+        },
+    )
+
+
+@app.get("/model-card")
+def model_card() -> dict[str, Any]:
+    return _load_model_card()
+
+
+@app.get("/api/ml/model-card")
+def model_card_alias() -> dict[str, Any]:
+    return _load_model_card()
 
 
 @app.get("/findings/recent")

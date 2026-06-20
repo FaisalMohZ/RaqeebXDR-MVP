@@ -4,7 +4,7 @@ from typing import Any
 
 import psycopg
 import requests
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 app = FastAPI(title="Raqeeb XDR Dashboard API", version="0.1.0")
 
@@ -93,3 +93,40 @@ def service_health() -> dict[str, Any]:
         "status": overall,
         "services": services
     }
+
+
+@app.get("/api/ml/model-card")
+def ml_model_card_proxy() -> dict[str, Any]:
+    url = os.getenv("ML_MODEL_CARD_URL", "http://layer3-ml:8087/model-card")
+
+    try:
+        response = requests.get(url, timeout=5)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "schema_version": "raqeeb.dashboard.ml_model_card_proxy.v1",
+                "service": "dashboard-api",
+                "phase": "phase05",
+                "status": "unavailable",
+                "upstream": url,
+                "error": str(exc),
+            },
+        )
+
+    if not response.ok:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "schema_version": "raqeeb.dashboard.ml_model_card_proxy.v1",
+                "service": "dashboard-api",
+                "phase": "phase05",
+                "status": "upstream_error",
+                "upstream": url,
+                "upstream_status_code": response.status_code,
+                "upstream_body": response.text[:1000],
+            },
+        )
+
+    return response.json()
+

@@ -204,6 +204,7 @@ services:
       DASHBOARD_UI_URL: "http://dashboard-ui"
       KAFKA_HOST: "${KAFKA_HOST:-kafka}"
       KAFKA_PORT: "${KAFKA_PORT:-9092}"
+      ML_MODEL_CARD_URL: "http://layer3-ml:8087/model-card"
     depends_on:
       kafka:
         condition: service_healthy
@@ -259,10 +260,14 @@ services:
       ML_INDEX: sec-ml-000001
       ML_CONSUMER_GROUP: raqeeb-layer3-ml-phase05
       RAQEEB_REPO_ROOT: /work
+      MODEL_CARD_PATH: /work/generated/model-cards/raqeeb_iforest_v0_5.json
+      MODEL_CARD_FALLBACK_PATH: /work/configs/ml/model_card.json
     ports:
       - "8087:8087"
     volumes:
       - ./models:/work/models:ro
+      - ./generated/model-cards:/work/generated/model-cards:ro
+      - ./configs/ml:/work/configs/ml:ro
     depends_on:
       - kafka
       - opensearch
