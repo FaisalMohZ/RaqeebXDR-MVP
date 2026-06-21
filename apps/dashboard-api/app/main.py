@@ -596,3 +596,693 @@ def add_workflow_note(alert_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         "note": note_row,
     }
 
+
+# ---------------------------------------------------------------------------
+# Phase 7: Case management and evidence handling
+# Scope: create case from alert, case state, evidence metadata, notes, audit.
+# ---------------------------------------------------------------------------
+
+PHASE7_CASE_SCHEMA_VERSION = "raqeeb.case.management.v1"
+PHASE7_EVIDENCE_SCHEMA_VERSION = "raqeeb.case.evidence.v1"
+PHASE7_AUDIT_SCHEMA_VERSION = "raqeeb.audit.case_event.v1"
+
+CASE_INDEX = os.getenv("CASE_INDEX", "sec-cases-000001")
+EVIDENCE_INDEX = os.getenv("EVIDENCE_INDEX", "sec-evidence-000001")
+
+ALLOWED_CASE_STATUSES = {
+    "open",
+    "triaged",
+    "investigating",
+    "contained",
+    "eradicated",
+    "recovered",
+    "closed",
+}
+
+ALLOWED_CASE_PRIORITIES = {
+    "low",
+    "medium",
+    "high",
+    "critical",
+}
+
+
+def _case_id_from_alert(alert_id: str) -> str:
+    return _stable_id("CASE", alert_id)
+
+
+def _evidence_id(case_id: str, title: str, evidence_type: str) -> str:
+    return _stable_id("EVD", case_id, title, evidence_type, _now_iso())
+
+
+def _ensure_phase7_tables() -> None:
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    create table if not exists case_workflow_state (
+                      case_id text primary key,
+                      status text not null,
+                      assigned_to text,
+                      severity text,
+                      created_at timestamptz not null default now(),
+                      updated_at timestamptz not null default now()
+                    )
+                    """
+                )
+
+                cur.execute(
+                    """
+                    alter table case_workflow_state
+                    add column if not exists title text
+                    """
+                )
+
+                cur.execute(
+                    """
+                    alter table case_workflow_state
+                    add column if not exists priority text
+                    """
+                )
+
+                cur.execute(
+                    """
+                    alter table case_workflow_state
+                    add column if not exists source_alert_id text
+                    """
+                )
+
+                cur.execute(
+                    """
+                    alter table case_workflow_state
+                    add column if not exists version integer not null default 1
+                    """
+                )
+
+                cur.execute(
+                    """
+                    create table if not exists case_alerts (
+                      case_id text not null,
+                      alert_id text not null,
+                      linked_at timestamptz not null default now(),
+                      primary key (case_id, alert_id)
+                    )
+                    """
+                )
+
+                cur.execute(
+                    """
+                    create table if not exists case_evidence (
+                      evidence_id text primary key,
+                      case_id text not null,
+                      evidence_type text not null,
+                      title text not null,
+                      description text,
+                      source_uri text,
+                      sha256 text,
+                      collected_by text not null,
+                      collected_at timestamptz not null default now()
+                    )
+                    """
+                )
+
+
+def _fetch_alert_by_display_id(alert_id: str) -> dict[str, Any] | None:
+    query = {
+        "size": 1,
+        "query": {
+            "bool": {
+                "should": [
+                    {"term": {"display_id.keyword": alert_id}},
+                    {"term": {"alert_id.keyword": alert_id}},
+                    {"term": {"_id": alert_id}},
+                ],
+                "minimum_should_match": 1,
+            }
+        },
+    }
+
+    response = requests.get(
+        f"{OPENSEARCH_URL}/{ALERT_INDEX}/_search",
+        json=query,
+        timeout=10,
+    )
+
+    if response.status_code == 404:
+        return None
+
+    response.raise_for_status()
+    hits = response.json().get("hits", {}).get("hits", [])
+
+    if not hits:
+        return None
+
+    hit = hits[0]
+    src = hit.get("_source", {})
+    return {
+        "_id": hit.get("_id"),
+        "display_id": src.get("display_id") or src.get("alert_id") or hit.get("_id"),
+        "source": src,
+    }
+
+
+def _write_case_audit(
+    *,
+    action: str,
+    case_id: str,
+    actor: str,
+    details: dict[str, Any],
+) -> None:
+    audit_id = _stable_id("AUD", "case", action, case_id, actor, _now_iso())
+    event = {
+        "schema_version": PHASE7_AUDIT_SCHEMA_VERSION,
+        "@timestamp": _now_iso(),
+        "audit_id": audit_id,
+        "phase": "phase07",
+        "service": {"name": "dashboard-api"},
+        "action": action,
+        "actor": actor,
+        "target_type": "case",
+        "target_id": case_id,
+        "details": _json_safe(details),
+    }
+
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{AUDIT_INDEX}/_doc/{audit_id}",
+        json=event,
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _index_case_document(case_doc: dict[str, Any]) -> None:
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{CASE_INDEX}/_doc/{case_doc['case_id']}",
+        json=_json_safe(case_doc),
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _index_evidence_document(evidence_doc: dict[str, Any]) -> None:
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{EVIDENCE_INDEX}/_doc/{evidence_doc['evidence_id']}",
+        json=_json_safe(evidence_doc),
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _case_row_to_doc(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema_version": PHASE7_CASE_SCHEMA_VERSION,
+        "case_id": row["case_id"],
+        "title": row.get("title"),
+        "status": row["status"],
+        "priority": row.get("priority"),
+        "severity": row.get("severity"),
+        "assigned_to": row.get("assigned_to"),
+        "source_alert_id": row.get("source_alert_id"),
+        "created_at": row.get("created_at"),
+        "updated_at": row.get("updated_at"),
+        "version": row.get("version"),
+    }
+
+
+@app.post("/api/cases/from-alert/{alert_id}")
+def create_case_from_alert(alert_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase7_tables()
+
+    actor = str(payload.get("actor", "")).strip() or "soc-lead-01"
+    assigned_to = str(payload.get("assigned_to", "")).strip() or "l2-analyst-01"
+    priority = str(payload.get("priority", "")).strip().lower() or "high"
+    title = str(payload.get("title", "")).strip()
+
+    if priority not in ALLOWED_CASE_PRIORITIES:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "invalid_priority",
+                "allowed_priorities": sorted(ALLOWED_CASE_PRIORITIES),
+            },
+        )
+
+    alert = _fetch_alert_by_display_id(alert_id)
+    alert_source = alert.get("source", {}) if alert else {}
+    severity = str(payload.get("severity", "")).strip().lower() or str(alert_source.get("severity", "high")).lower()
+
+    if not title:
+        rule_name = alert_source.get("rule_name") or "Security investigation"
+        title = f"Case for {alert_id}: {rule_name}"
+
+    case_id = _case_id_from_alert(alert_id)
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    insert into case_workflow_state (
+                        case_id,
+                        status,
+                        assigned_to,
+                        severity,
+                        title,
+                        priority,
+                        source_alert_id,
+                        created_at,
+                        updated_at,
+                        version
+                    )
+                    values (%s, 'open', %s, %s, %s, %s, %s, now(), now(), 1)
+                    on conflict (case_id) do update
+                    set assigned_to = excluded.assigned_to,
+                        severity = excluded.severity,
+                        title = excluded.title,
+                        priority = excluded.priority,
+                        source_alert_id = excluded.source_alert_id,
+                        updated_at = now(),
+                        version = case_workflow_state.version + 1
+                    returning
+                        case_id,
+                        status,
+                        assigned_to,
+                        severity,
+                        title,
+                        priority,
+                        source_alert_id,
+                        created_at,
+                        updated_at,
+                        version
+                    """,
+                    (
+                        case_id,
+                        assigned_to,
+                        severity,
+                        title,
+                        priority,
+                        alert_id,
+                    ),
+                )
+                case_row = dict(cur.fetchone())
+
+                cur.execute(
+                    """
+                    insert into case_alerts (case_id, alert_id, linked_at)
+                    values (%s, %s, now())
+                    on conflict (case_id, alert_id) do nothing
+                    """,
+                    (case_id, alert_id),
+                )
+
+    case_doc = _case_row_to_doc(case_row)
+    case_doc["linked_alerts"] = [alert_id]
+    case_doc["alert"] = alert
+
+    _index_case_document(case_doc)
+
+    _write_case_audit(
+        action="create_case_from_alert",
+        case_id=case_id,
+        actor=actor,
+        details={
+            "case": case_doc,
+            "alert_id": alert_id,
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_CASE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": "create_case_from_alert",
+        "case": case_doc,
+    }
+
+
+@app.get("/api/cases")
+def list_cases(limit: int = 25) -> dict[str, Any]:
+    _ensure_phase7_tables()
+    safe_limit = max(1, min(int(limit), 100))
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select
+                    c.case_id,
+                    c.status,
+                    c.assigned_to,
+                    c.severity,
+                    c.title,
+                    c.priority,
+                    c.source_alert_id,
+                    c.created_at,
+                    c.updated_at,
+                    c.version,
+                    coalesce(a.alert_count, 0) as alert_count,
+                    coalesce(e.evidence_count, 0) as evidence_count,
+                    coalesce(n.note_count, 0) as note_count
+                from case_workflow_state c
+                left join (
+                    select case_id, count(*) as alert_count
+                    from case_alerts
+                    group by case_id
+                ) a on a.case_id = c.case_id
+                left join (
+                    select case_id, count(*) as evidence_count
+                    from case_evidence
+                    group by case_id
+                ) e on e.case_id = c.case_id
+                left join (
+                    select target_id as case_id, count(*) as note_count
+                    from workflow_notes
+                    group by target_id
+                ) n on n.case_id = c.case_id
+                order by c.updated_at desc
+                limit %s
+                """,
+                (safe_limit,),
+            )
+            rows = [dict(row) for row in cur.fetchall()]
+
+    return {
+        "schema_version": "raqeeb.case.list.v1",
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "count": len(rows),
+        "cases": rows,
+    }
+
+
+@app.get("/api/cases/{case_id}")
+def case_detail(case_id: str) -> dict[str, Any]:
+    _ensure_phase7_tables()
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select
+                    case_id,
+                    status,
+                    assigned_to,
+                    severity,
+                    title,
+                    priority,
+                    source_alert_id,
+                    created_at,
+                    updated_at,
+                    version
+                from case_workflow_state
+                where case_id = %s
+                """,
+                (case_id,),
+            )
+            case_row = cur.fetchone()
+
+            if not case_row:
+                raise HTTPException(status_code=404, detail="case not found")
+
+            cur.execute(
+                """
+                select case_id, alert_id, linked_at
+                from case_alerts
+                where case_id = %s
+                order by linked_at desc
+                """,
+                (case_id,),
+            )
+            alerts = cur.fetchall()
+
+            cur.execute(
+                """
+                select
+                    evidence_id,
+                    case_id,
+                    evidence_type,
+                    title,
+                    description,
+                    source_uri,
+                    sha256,
+                    collected_by,
+                    collected_at
+                from case_evidence
+                where case_id = %s
+                order by collected_at desc
+                """,
+                (case_id,),
+            )
+            evidence = cur.fetchall()
+
+            cur.execute(
+                """
+                select note_id, target_id, author, note, created_at
+                from workflow_notes
+                where target_id = %s
+                order by created_at desc
+                """,
+                (case_id,),
+            )
+            notes = cur.fetchall()
+
+    return {
+        "schema_version": PHASE7_CASE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "case": dict(case_row),
+        "alerts": alerts,
+        "evidence": evidence,
+        "notes": notes,
+    }
+
+
+@app.post("/api/cases/{case_id}/status")
+def update_case_status(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase7_tables()
+
+    status = str(payload.get("status", "")).strip().lower()
+    actor = str(payload.get("actor", "")).strip() or "soc-lead-01"
+
+    if status not in ALLOWED_CASE_STATUSES:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "invalid_case_status",
+                "allowed_statuses": sorted(ALLOWED_CASE_STATUSES),
+            },
+        )
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    select
+                        case_id,
+                        status,
+                        assigned_to,
+                        severity,
+                        title,
+                        priority,
+                        source_alert_id,
+                        created_at,
+                        updated_at,
+                        version
+                    from case_workflow_state
+                    where case_id = %s
+                    for update
+                    """,
+                    (case_id,),
+                )
+                previous = cur.fetchone()
+
+                if not previous:
+                    raise HTTPException(status_code=404, detail="case not found")
+
+                cur.execute(
+                    """
+                    update case_workflow_state
+                    set status = %s,
+                        updated_at = now(),
+                        version = version + 1
+                    where case_id = %s
+                    returning
+                        case_id,
+                        status,
+                        assigned_to,
+                        severity,
+                        title,
+                        priority,
+                        source_alert_id,
+                        created_at,
+                        updated_at,
+                        version
+                    """,
+                    (status, case_id),
+                )
+                current = dict(cur.fetchone())
+
+    _index_case_document(_case_row_to_doc(current))
+    _write_case_audit(
+        action="update_case_status",
+        case_id=case_id,
+        actor=actor,
+        details={
+            "previous": dict(previous),
+            "current": current,
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_CASE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": "update_case_status",
+        "case": current,
+    }
+
+
+@app.post("/api/cases/{case_id}/notes")
+def add_case_note(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase7_tables()
+
+    author = str(payload.get("author", "")).strip() or "l2-analyst-01"
+    note = str(payload.get("note", "")).strip()
+
+    if not note:
+        raise HTTPException(status_code=400, detail="note is required")
+
+    note_id = _stable_id("NOTE", case_id, author, note, _now_iso())
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute("select case_id from case_workflow_state where case_id = %s", (case_id,))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="case not found")
+
+                cur.execute(
+                    """
+                    insert into workflow_notes (
+                        note_id,
+                        target_id,
+                        author,
+                        note,
+                        created_at
+                    )
+                    values (%s, %s, %s, %s, now())
+                    returning note_id, target_id, author, note, created_at
+                    """,
+                    (note_id, case_id, author, note),
+                )
+                note_row = dict(cur.fetchone())
+
+    _write_case_audit(
+        action="add_case_note",
+        case_id=case_id,
+        actor=author,
+        details={
+            "note_id": note_id,
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_CASE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": "add_case_note",
+        "case_id": case_id,
+        "note": note_row,
+    }
+
+
+@app.post("/api/cases/{case_id}/evidence")
+def add_case_evidence(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase7_tables()
+
+    evidence_type = str(payload.get("evidence_type", "")).strip().lower() or "log"
+    title = str(payload.get("title", "")).strip()
+    description = str(payload.get("description", "")).strip()
+    source_uri = str(payload.get("source_uri", "")).strip()
+    sha256 = str(payload.get("sha256", "")).strip()
+    collected_by = str(payload.get("collected_by", "")).strip() or "l2-analyst-01"
+
+    if not title:
+        raise HTTPException(status_code=400, detail="title is required")
+
+    evidence_id = _evidence_id(case_id, title, evidence_type)
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute("select case_id from case_workflow_state where case_id = %s", (case_id,))
+                if not cur.fetchone():
+                    raise HTTPException(status_code=404, detail="case not found")
+
+                cur.execute(
+                    """
+                    insert into case_evidence (
+                        evidence_id,
+                        case_id,
+                        evidence_type,
+                        title,
+                        description,
+                        source_uri,
+                        sha256,
+                        collected_by,
+                        collected_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, now())
+                    returning
+                        evidence_id,
+                        case_id,
+                        evidence_type,
+                        title,
+                        description,
+                        source_uri,
+                        sha256,
+                        collected_by,
+                        collected_at
+                    """,
+                    (
+                        evidence_id,
+                        case_id,
+                        evidence_type,
+                        title,
+                        description,
+                        source_uri,
+                        sha256,
+                        collected_by,
+                    ),
+                )
+                evidence_row = dict(cur.fetchone())
+
+    evidence_doc = {
+        "schema_version": PHASE7_EVIDENCE_SCHEMA_VERSION,
+        **evidence_row,
+    }
+
+    _index_evidence_document(evidence_doc)
+
+    _write_case_audit(
+        action="add_case_evidence",
+        case_id=case_id,
+        actor=collected_by,
+        details={
+            "evidence_id": evidence_id,
+            "evidence_type": evidence_type,
+            "title": title,
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_EVIDENCE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": "add_case_evidence",
+        "case_id": case_id,
+        "evidence": evidence_doc,
+    }
+
