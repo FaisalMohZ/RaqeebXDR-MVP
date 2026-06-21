@@ -253,6 +253,105 @@
         <pre id="workflow-detail">Select an alert to view workflow state.</pre>
       </div>
     </section>
+
+    <section class="grid">
+      <div class="card span-7">
+        <h2>Case Management</h2>
+        <p class="muted">
+          Case queue backed by PostgreSQL state with linked alerts, analyst notes,
+          evidence metadata, and OpenSearch audit events.
+        </p>
+
+        <div class="actions">
+          <div>
+            <label>Selected Alert for Case Creation</label>
+            <input id="case-source-alert" readonly placeholder="Select an alert from SOC Workbench first">
+          </div>
+          <div>
+            <label>Case Priority</label>
+            <select id="case-priority">
+              <option value="medium">medium</option>
+              <option value="high" selected>high</option>
+              <option value="critical">critical</option>
+              <option value="low">low</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Case Title</label>
+        <input id="case-title" placeholder="Case title, for example: Brute force investigation">
+
+        <label>Assign Case To</label>
+        <select id="case-assigned-to">
+          <option value="l2-analyst-01" selected>l2-analyst-01</option>
+          <option value="soc-lead-01">soc-lead-01</option>
+          <option value="l1-analyst-01">l1-analyst-01</option>
+        </select>
+
+        <button onclick="createCaseFromSelectedAlert()">Create Case From Selected Alert</button>
+        <button class="secondary" onclick="loadCases()">Refresh Cases</button>
+
+        <div id="case-message" class="message">Loading cases...</div>
+        <div id="cases-table"></div>
+      </div>
+
+      <div class="card span-5">
+        <h2>Case Actions</h2>
+        <p class="muted">Select a case, then update status, add investigation notes, or attach evidence metadata.</p>
+
+        <label>Selected Case</label>
+        <input id="selected-case" readonly placeholder="No case selected">
+
+        <label>Case Status</label>
+        <select id="case-status">
+          <option value="triaged">triaged</option>
+          <option value="investigating" selected>investigating</option>
+          <option value="contained">contained</option>
+          <option value="eradicated">eradicated</option>
+          <option value="recovered">recovered</option>
+          <option value="closed">closed</option>
+        </select>
+        <button onclick="updateSelectedCaseStatus()">Update Case Status</button>
+
+        <label>Case Note</label>
+        <textarea id="case-note" placeholder="Add case investigation note..."></textarea>
+        <button onclick="addSelectedCaseNote()">Add Case Note</button>
+
+        <h3>Evidence Metadata</h3>
+
+        <label>Evidence Type</label>
+        <select id="evidence-type">
+          <option value="log" selected>log</option>
+          <option value="screenshot">screenshot</option>
+          <option value="pcap">pcap</option>
+          <option value="file_hash">file_hash</option>
+          <option value="ticket">ticket</option>
+          <option value="other">other</option>
+        </select>
+
+        <label>Evidence Title</label>
+        <input id="evidence-title" placeholder="Authentication log extract">
+
+        <label>Evidence Source URI</label>
+        <input id="evidence-source-uri" placeholder="opensearch://sec-events-000001/document-id">
+
+        <label>SHA256 / Integrity Hash</label>
+        <input id="evidence-sha256" placeholder="optional sha256">
+
+        <label>Evidence Description</label>
+        <textarea id="evidence-description" placeholder="Describe why this evidence is relevant..."></textarea>
+
+        <button onclick="addSelectedCaseEvidence()">Add Evidence Metadata</button>
+
+        <div id="case-action-message" class="message">No case action submitted yet.</div>
+      </div>
+
+      <div class="card span-12">
+        <h2>Selected Case Detail</h2>
+        <pre id="case-detail">Select a case to view linked alerts, evidence, and notes.</pre>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -367,6 +466,12 @@
     async function selectAlert(alertId) {
       selectedAlertId = alertId;
       document.getElementById("selected-alert").value = alertId;
+
+      const caseSourceAlert = document.getElementById("case-source-alert");
+      if (caseSourceAlert) {
+        caseSourceAlert.value = alertId;
+      }
+
       await loadWorkflowDetail();
     }
 
@@ -480,8 +585,239 @@
       }
     }
 
+
+    let selectedCaseId = "";
+
+    async function loadCases() {
+      const message = document.getElementById("case-message");
+      const target = document.getElementById("cases-table");
+
+      try {
+        message.textContent = "Loading cases...";
+        message.className = "message";
+
+        const data = await fetchJson(`${API_BASE}/api/cases?limit=10`);
+        renderCases(data.cases || []);
+
+        message.textContent = `Loaded ${data.count || 0} case(s).`;
+        message.className = "message ok";
+      } catch (error) {
+        target.innerHTML = "";
+        message.textContent = `Case list unavailable: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    function renderCases(cases) {
+      const target = document.getElementById("cases-table");
+
+      if (!cases.length) {
+        target.innerHTML = "<p class='muted'>No cases available. Create one from a selected alert.</p>";
+        return;
+      }
+
+      const rows = cases.map((item) => {
+        const priority = String(item.priority || "").toLowerCase();
+        return `
+          <tr class="alert-row" onclick="selectCase('${escapeHtml(item.case_id)}')">
+            <td><strong>${escapeHtml(item.case_id)}</strong><br><span class="muted">${escapeHtml(item.source_alert_id || "")}</span></td>
+            <td>${escapeHtml(item.title || "")}</td>
+            <td><span class="pill ${escapeHtml(priority)}">${escapeHtml(item.priority || "")}</span></td>
+            <td>${escapeHtml(item.status || "")}</td>
+            <td>${escapeHtml(item.assigned_to || "unassigned")}</td>
+            <td>${escapeHtml(item.evidence_count || 0)}</td>
+            <td>${escapeHtml(item.note_count || 0)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      target.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Title</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Owner</th>
+              <th>Evidence</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function selectCase(caseId) {
+      selectedCaseId = caseId;
+      document.getElementById("selected-case").value = caseId;
+      await loadCaseDetail();
+    }
+
+    async function loadCaseDetail() {
+      const target = document.getElementById("case-detail");
+
+      if (!selectedCaseId) {
+        target.textContent = "Select a case to view linked alerts, evidence, and notes.";
+        return;
+      }
+
+      try {
+        const data = await fetchJson(`${API_BASE}/api/cases/${encodeURIComponent(selectedCaseId)}`);
+        target.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        target.textContent = `Case detail unavailable: ${error.message}`;
+      }
+    }
+
+    function requireSelectedCase() {
+      if (!selectedCaseId) {
+        throw new Error("Select a case first.");
+      }
+    }
+
+    async function createCaseFromSelectedAlert() {
+      const message = document.getElementById("case-action-message");
+
+      try {
+        if (!selectedAlertId) {
+          throw new Error("Select an alert from SOC Workbench first.");
+        }
+
+        const titleInput = document.getElementById("case-title");
+        const title = titleInput.value.trim() || `Case from ${selectedAlertId}`;
+        const priority = document.getElementById("case-priority").value;
+        const assignedTo = document.getElementById("case-assigned-to").value;
+
+        const data = await fetchJson(`${API_BASE}/api/cases/from-alert/${encodeURIComponent(selectedAlertId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            actor: "soc-lead-01",
+            assigned_to: assignedTo,
+            priority,
+            title
+          })
+        });
+
+        selectedCaseId = data.case.case_id;
+        document.getElementById("selected-case").value = selectedCaseId;
+
+        message.textContent = `Created/updated case ${selectedCaseId} from alert ${selectedAlertId}.`;
+        message.className = "message ok";
+
+        await loadCases();
+        await loadCaseDetail();
+      } catch (error) {
+        message.textContent = `Create case failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function updateSelectedCaseStatus() {
+      const message = document.getElementById("case-action-message");
+
+      try {
+        requireSelectedCase();
+
+        const status = document.getElementById("case-status").value;
+        const data = await fetchJson(`${API_BASE}/api/cases/${encodeURIComponent(selectedCaseId)}/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status,
+            actor: "l2-analyst-01"
+          })
+        });
+
+        message.textContent = `Updated case ${selectedCaseId} to ${data.case.status}.`;
+        message.className = "message ok";
+
+        await loadCases();
+        await loadCaseDetail();
+      } catch (error) {
+        message.textContent = `Case status update failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function addSelectedCaseNote() {
+      const message = document.getElementById("case-action-message");
+
+      try {
+        requireSelectedCase();
+
+        const noteInput = document.getElementById("case-note");
+        const note = noteInput.value.trim();
+
+        if (!note) {
+          throw new Error("Case note cannot be empty.");
+        }
+
+        await fetchJson(`${API_BASE}/api/cases/${encodeURIComponent(selectedCaseId)}/notes`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            author: "l2-analyst-01",
+            note
+          })
+        });
+
+        message.textContent = `Added note to case ${selectedCaseId}.`;
+        message.className = "message ok";
+        noteInput.value = "";
+
+        await loadCases();
+        await loadCaseDetail();
+      } catch (error) {
+        message.textContent = `Case note failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function addSelectedCaseEvidence() {
+      const message = document.getElementById("case-action-message");
+
+      try {
+        requireSelectedCase();
+
+        const evidenceType = document.getElementById("evidence-type").value;
+        const titleInput = document.getElementById("evidence-title");
+        const title = titleInput.value.trim();
+
+        if (!title) {
+          throw new Error("Evidence title is required.");
+        }
+
+        await fetchJson(`${API_BASE}/api/cases/${encodeURIComponent(selectedCaseId)}/evidence`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            evidence_type: evidenceType,
+            title,
+            source_uri: document.getElementById("evidence-source-uri").value.trim(),
+            sha256: document.getElementById("evidence-sha256").value.trim(),
+            description: document.getElementById("evidence-description").value.trim(),
+            collected_by: "l2-analyst-01"
+          })
+        });
+
+        message.textContent = `Added evidence metadata to case ${selectedCaseId}.`;
+        message.className = "message ok";
+        titleInput.value = "";
+
+        await loadCases();
+        await loadCaseDetail();
+      } catch (error) {
+        message.textContent = `Evidence submission failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
     loadHealth();
     loadWorkbench();
+    loadCases();
   </script>
 </body>
 </html>
