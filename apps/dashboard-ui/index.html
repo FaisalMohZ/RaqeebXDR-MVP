@@ -271,6 +271,70 @@
       }
     }
 
+
+    .dashboard-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 18px;
+    }
+
+    .dashboard-nav a {
+      text-decoration: none;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.62);
+      color: #cbd5e1;
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .dashboard-nav a:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #f8fafc;
+    }
+
+    .capability-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .capability-card {
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.68);
+      padding: 14px;
+      min-height: 128px;
+    }
+
+    .capability-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #e2e8f0;
+    }
+
+    .capability-card p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .capability-tag {
+      display: inline-flex;
+      margin-top: 10px;
+      border-radius: 999px;
+      padding: 4px 9px;
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      color: #7dd3fc;
+      background: rgba(14, 165, 233, 0.10);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
   </style>
 </head>
 <body>
@@ -280,18 +344,47 @@
   </header>
 
   <main>
-    <section class="card">
-      <h2>Platform Overview</h2>
-      <p class="muted">
-        Phase 6 connects SOC workflow state to PostgreSQL-backed assignment, investigation status,
-        notes, and audit events.
-      </p>
-      <div class="status-line">
-        <span class="pill">Phase 6</span>
-        <span class="pill">PostgreSQL Workflow State</span>
-        <span class="pill">OpenSearch Audit Trail</span>
+
+    <section class="panel" id="platform-overview">
+      <div class="section-title">
+        <h2>Product Capability Overview</h2>
+        <span>Raqeeb XDR command layer across detection, investigation, response, compliance, and lifecycle evidence</span>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard sections">
+        <a href="#executive-command-center">Executive Command Center</a>
+        <a href="#soc-workbench">SOC Workbench</a>
+        <a href="#case-management">Case Management</a>
+        <a href="#response-governance">Response Governance</a>
+      </nav>
+
+      <div class="capability-grid">
+        <div class="capability-card">
+          <h3>Unified SOC Command</h3>
+          <p>Combines alert workflow, case handling, evidence, governed response, compliance posture, and lifecycle storage telemetry into one operational surface.</p>
+          <span class="capability-tag">Phase 9 UX</span>
+        </div>
+
+        <div class="capability-card">
+          <h3>Evidence-Backed Compliance</h3>
+          <p>Uses Phase 8 compliance evaluations, audit records, case evidence, response governance, and lifecycle snapshots rather than static reporting placeholders.</p>
+          <span class="capability-tag">Backend-backed</span>
+        </div>
+
+        <div class="capability-card">
+          <h3>Human-Governed Response</h3>
+          <p>Shows simulated containment and approval workflow outcomes without pretending to perform unsafe or unapproved endpoint actions.</p>
+          <span class="capability-tag">Controlled response</span>
+        </div>
+
+        <div class="capability-card">
+          <h3>Lifecycle Cost Visibility</h3>
+          <p>Surfaces index inventory, retained document counts, storage footprint, and hot/warm/cold retention recommendations for defensible storage planning.</p>
+          <span class="capability-tag">Cost aware</span>
+        </div>
       </div>
     </section>
+
 
     <section class="panel" id="executive-command-center">
       <div class="section-title">
