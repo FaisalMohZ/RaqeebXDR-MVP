@@ -2137,3 +2137,751 @@ def execute_response_action(action_id: str, payload: dict[str, Any]) -> dict[str
         "governance": governance,
     }
 
+
+# ---------------------------------------------------------------------------
+# Phase 8: Compliance, audit evidence, and lifecycle/storage snapshots
+# Scope: evidence-backed compliance readiness and storage lifecycle estimates.
+# Exclusion: no PDF/Word report builder in this phase.
+# ---------------------------------------------------------------------------
+
+PHASE8_COMPLIANCE_SCHEMA_VERSION = "raqeeb.compliance.evaluation.v1"
+PHASE8_COMPLIANCE_CONTROL_SCHEMA_VERSION = "raqeeb.compliance.controls.v1"
+PHASE8_LIFECYCLE_SCHEMA_VERSION = "raqeeb.lifecycle.snapshot.v1"
+PHASE8_AUDIT_SCHEMA_VERSION = "raqeeb.audit.compliance_lifecycle_event.v1"
+
+COMPLIANCE_INDEX = os.getenv("COMPLIANCE_INDEX", "sec-compliance-000001")
+LIFECYCLE_INDEX = os.getenv("LIFECYCLE_INDEX", "sec-lifecycle-000001")
+
+COMPLIANCE_CONTROLS = [
+    {
+        "control_id": "RXDR-COMP-001",
+        "name": "Audit Trail Integrity",
+        "domain": "auditability",
+        "mapped_frameworks": ["ISO 27001", "NIST CSF", "SOC 2"],
+        "evidence_sources": ["sec-audit-000001"],
+        "description": "Validates that workflow, case, evidence, approval, and response actions produce audit evidence.",
+    },
+    {
+        "control_id": "RXDR-COMP-002",
+        "name": "Case and Evidence Preservation",
+        "domain": "incident_evidence",
+        "mapped_frameworks": ["ISO 27001", "NIST CSF", "SOC 2"],
+        "evidence_sources": ["case_workflow_state", "case_evidence", "sec-evidence-000001"],
+        "description": "Validates that investigations preserve linked alerts, evidence metadata, and analyst notes.",
+    },
+    {
+        "control_id": "RXDR-COMP-003",
+        "name": "Governed Response Approval",
+        "domain": "response_governance",
+        "mapped_frameworks": ["ISO 27001", "NIST CSF", "SOC 2"],
+        "evidence_sources": ["response_actions", "response_approvals", "response_governance"],
+        "description": "Validates that simulated response actions require approval and governance records.",
+    },
+    {
+        "control_id": "RXDR-COMP-004",
+        "name": "Lifecycle Evidence Readiness",
+        "domain": "log_lifecycle",
+        "mapped_frameworks": ["ISO 27001", "NIST CSF", "SOC 2"],
+        "evidence_sources": ["sec-compliance-000001", "sec-lifecycle-000001"],
+        "description": "Validates that compliance and lifecycle snapshots can be persisted for later reporting.",
+    },
+    {
+        "control_id": "RXDR-COMP-005",
+        "name": "Storage Cost Awareness",
+        "domain": "storage_optimization",
+        "mapped_frameworks": ["ISO 27001", "NIST CSF", "SOC 2"],
+        "evidence_sources": ["OpenSearch index inventory"],
+        "description": "Validates that index inventory and lifecycle estimates are available for retention planning.",
+    },
+]
+
+
+def _ensure_phase8_tables() -> None:
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    create table if not exists compliance_evaluations (
+                      evaluation_id text primary key,
+                      framework text not null,
+                      scope text not null,
+                      status text not null,
+                      score numeric not null,
+                      passed_controls integer not null,
+                      partial_controls integer not null,
+                      failed_controls integer not null,
+                      results text not null,
+                      created_by text not null,
+                      created_at timestamptz not null default now()
+                    )
+                    """
+                )
+
+                cur.execute(
+                    """
+                    create table if not exists lifecycle_snapshots (
+                      snapshot_id text primary key,
+                      total_indices integer not null,
+                      total_docs bigint not null,
+                      total_store_bytes bigint not null,
+                      hot_days integer not null,
+                      warm_days integer not null,
+                      cold_days integer not null,
+                      estimated_monthly_growth_bytes bigint not null,
+                      recommendations text not null,
+                      created_by text not null,
+                      created_at timestamptz not null default now()
+                    )
+                    """
+                )
+
+
+def _phase8_json_text(value: Any) -> str:
+    import json as _json
+
+    return _json.dumps(_json_safe(value), sort_keys=True)
+
+
+def _phase8_json_loads(value: Any) -> Any:
+    import json as _json
+
+    if value is None:
+        return None
+    if isinstance(value, (dict, list)):
+        return value
+    return _json.loads(value)
+
+
+def _phase8_id(prefix: str, *parts: Any) -> str:
+    return _stable_id(prefix, *parts, _now_iso())
+
+
+def _phase8_index_doc(index: str, doc_id: str, doc: dict[str, Any]) -> None:
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{index}/_doc/{doc_id}",
+        json=_json_safe(doc),
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _phase8_os_count(index: str) -> int:
+    response = requests.get(f"{OPENSEARCH_URL}/{index}/_count", timeout=10)
+    if response.status_code == 404:
+        return 0
+    response.raise_for_status()
+    return int(response.json().get("count", 0))
+
+
+def _phase8_to_int(value: Any) -> int:
+    if value is None:
+        return 0
+    text = str(value).strip()
+    if not text:
+        return 0
+    if text.isdigit():
+        return int(text)
+    digits = "".join(ch for ch in text if ch.isdigit())
+    return int(digits or 0)
+
+
+def _phase8_pg_counts() -> dict[str, int]:
+    tables = [
+        "case_workflow_state",
+        "case_alerts",
+        "case_evidence",
+        "workflow_notes",
+        "response_actions",
+        "response_approvals",
+        "response_governance",
+        "compliance_evaluations",
+        "lifecycle_snapshots",
+    ]
+
+    counts: dict[str, int] = {}
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            for table in tables:
+                cur.execute(f"select count(*) as count from {table}")
+                counts[table] = int(cur.fetchone()["count"])
+
+    return counts
+
+
+def _phase8_index_inventory() -> list[dict[str, Any]]:
+    response = requests.get(
+        f"{OPENSEARCH_URL}/_cat/indices?format=json&bytes=b",
+        timeout=10,
+    )
+    response.raise_for_status()
+
+    rows = []
+    for item in response.json():
+        index_name = item.get("index", "")
+        docs_count = _phase8_to_int(item.get("docs.count"))
+        docs_deleted = _phase8_to_int(item.get("docs.deleted"))
+        store_bytes = _phase8_to_int(item.get("store.size"))
+        pri_store_bytes = _phase8_to_int(item.get("pri.store.size"))
+
+        tier = "hot"
+        if index_name.startswith("sec-archive") or index_name.endswith("-cold"):
+            tier = "cold"
+        elif index_name.endswith("-warm"):
+            tier = "warm"
+
+        rows.append(
+            {
+                "index": index_name,
+                "health": item.get("health"),
+                "status": item.get("status"),
+                "docs_count": docs_count,
+                "docs_deleted": docs_deleted,
+                "store_bytes": store_bytes,
+                "primary_store_bytes": pri_store_bytes,
+                "tier": tier,
+            }
+        )
+
+    rows.sort(key=lambda row: row["index"])
+    return rows
+
+
+def _phase8_write_audit(
+    *,
+    action: str,
+    target_type: str,
+    target_id: str,
+    actor: str,
+    details: dict[str, Any],
+) -> None:
+    audit_id = _stable_id("AUD", "phase08", action, target_id, actor, _now_iso())
+    event = {
+        "schema_version": PHASE8_AUDIT_SCHEMA_VERSION,
+        "@timestamp": _now_iso(),
+        "audit_id": audit_id,
+        "phase": "phase08",
+        "service": {"name": "dashboard-api"},
+        "action": action,
+        "actor": actor,
+        "target_type": target_type,
+        "target_id": target_id,
+        "details": _json_safe(details),
+    }
+
+    _phase8_index_doc(AUDIT_INDEX, audit_id, event)
+
+
+def _phase8_control_result(
+    *,
+    control_id: str,
+    status: str,
+    evidence: dict[str, Any],
+    summary: str,
+    remediation: str | None = None,
+) -> dict[str, Any]:
+    control = next(item for item in COMPLIANCE_CONTROLS if item["control_id"] == control_id)
+    result = {
+        **control,
+        "status": status,
+        "summary": summary,
+        "evidence": evidence,
+    }
+    if remediation:
+        result["remediation"] = remediation
+    return result
+
+
+
+
+def _phase8_service_name(doc: dict[str, Any]) -> str:
+    service = doc.get("service", "dashboard-api")
+    if isinstance(service, dict):
+        return str(service.get("name") or "dashboard-api")
+    return str(service or "dashboard-api")
+
+def _phase8_flatten_compliance_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema_version": doc["schema_version"],
+        "evaluation_id": doc["evaluation_id"],
+        "phase": doc["phase"],
+        "service_name": _phase8_service_name(doc),
+        "framework": doc["framework"],
+        "scope": doc["scope"],
+        "status": doc["status"],
+        "score": doc["score"],
+        "passed_controls": doc["passed_controls"],
+        "partial_controls": doc["partial_controls"],
+        "failed_controls": doc["failed_controls"],
+        "control_count": doc["control_count"],
+        "results_json": _phase8_json_text(doc["results"]),
+        "evidence_summary_json": _phase8_json_text(doc["evidence_summary"]),
+        "created_by": doc["created_by"],
+        "created_at": doc["created_at"],
+    }
+
+
+def _phase8_flatten_lifecycle_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema_version": doc["schema_version"],
+        "snapshot_id": doc["snapshot_id"],
+        "phase": doc["phase"],
+        "service_name": _phase8_service_name(doc),
+        "total_indices": doc["total_indices"],
+        "total_docs": doc["total_docs"],
+        "total_store_bytes": doc["total_store_bytes"],
+        "estimated_monthly_growth_bytes": doc["estimated_monthly_growth_bytes"],
+        "hot_days": doc["hot_days"],
+        "warm_days": doc["warm_days"],
+        "cold_days": doc["cold_days"],
+        "indices_json": _phase8_json_text(doc["indices"]),
+        "recommendations_json": _phase8_json_text(doc["recommendations"]),
+        "created_by": doc["created_by"],
+        "created_at": doc["created_at"],
+    }
+
+
+def _phase8_evaluate_controls() -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    _ensure_phase8_tables()
+
+    pg_counts = _phase8_pg_counts()
+    os_counts = {
+        "sec-audit-000001": _phase8_os_count(AUDIT_INDEX),
+        "sec-evidence-000001": _phase8_os_count(EVIDENCE_INDEX),
+        "sec-actions-000001": _phase8_os_count(ACTION_INDEX),
+        "sec-approvals-000001": _phase8_os_count(APPROVAL_INDEX),
+        "sec-governance-000001": _phase8_os_count(GOVERNANCE_INDEX),
+        "sec-compliance-000001": _phase8_os_count(COMPLIANCE_INDEX),
+        "sec-lifecycle-000001": _phase8_os_count(LIFECYCLE_INDEX),
+    }
+
+    indices = _phase8_index_inventory()
+    index_names = {item["index"] for item in indices}
+
+    results = []
+
+    audit_ready = os_counts["sec-audit-000001"] >= 7
+    results.append(
+        _phase8_control_result(
+            control_id="RXDR-COMP-001",
+            status="passed" if audit_ready else "failed",
+            summary="Audit index contains Phase 6 and Phase 7 workflow, case, evidence, and response events.",
+            evidence={"opensearch_counts": {"sec-audit-000001": os_counts["sec-audit-000001"]}},
+            remediation=None if audit_ready else "Generate workflow, case, evidence, and response audit events before compliance evaluation.",
+        )
+    )
+
+    evidence_ready = (
+        pg_counts["case_workflow_state"] >= 1
+        and pg_counts["case_evidence"] >= 1
+        and pg_counts["workflow_notes"] >= 1
+        and os_counts["sec-evidence-000001"] >= 1
+    )
+    results.append(
+        _phase8_control_result(
+            control_id="RXDR-COMP-002",
+            status="passed" if evidence_ready else "failed",
+            summary="Case and evidence records are available in PostgreSQL and OpenSearch.",
+            evidence={
+                "postgres_counts": {
+                    "case_workflow_state": pg_counts["case_workflow_state"],
+                    "case_evidence": pg_counts["case_evidence"],
+                    "workflow_notes": pg_counts["workflow_notes"],
+                },
+                "opensearch_counts": {"sec-evidence-000001": os_counts["sec-evidence-000001"]},
+            },
+            remediation=None if evidence_ready else "Create at least one case with linked evidence and analyst note.",
+        )
+    )
+
+    response_ready = (
+        pg_counts["response_actions"] >= 1
+        and pg_counts["response_approvals"] >= 1
+        and pg_counts["response_governance"] >= 3
+        and os_counts["sec-actions-000001"] >= 1
+        and os_counts["sec-approvals-000001"] >= 1
+        and os_counts["sec-governance-000001"] >= 3
+    )
+    results.append(
+        _phase8_control_result(
+            control_id="RXDR-COMP-003",
+            status="passed" if response_ready else "failed",
+            summary="Governed response action, approval, and simulated execution evidence are present.",
+            evidence={
+                "postgres_counts": {
+                    "response_actions": pg_counts["response_actions"],
+                    "response_approvals": pg_counts["response_approvals"],
+                    "response_governance": pg_counts["response_governance"],
+                },
+                "opensearch_counts": {
+                    "sec-actions-000001": os_counts["sec-actions-000001"],
+                    "sec-approvals-000001": os_counts["sec-approvals-000001"],
+                    "sec-governance-000001": os_counts["sec-governance-000001"],
+                },
+            },
+            remediation=None if response_ready else "Complete governed response approval and simulated execution before compliance evaluation.",
+        )
+    )
+
+    lifecycle_ready = {"sec-compliance-000001", "sec-lifecycle-000001"}.issubset(index_names)
+    results.append(
+        _phase8_control_result(
+            control_id="RXDR-COMP-004",
+            status="passed" if lifecycle_ready else "failed",
+            summary="Compliance and lifecycle indices are available for persistent snapshots.",
+            evidence={
+                "required_indices": ["sec-compliance-000001", "sec-lifecycle-000001"],
+                "present": sorted(index_names),
+            },
+            remediation=None if lifecycle_ready else "Create sec-compliance-000001 and sec-lifecycle-000001 before Phase 8 closure.",
+        )
+    )
+
+    total_store_bytes = sum(item["store_bytes"] for item in indices)
+    storage_ready = len(indices) >= 1 and total_store_bytes >= 0
+    results.append(
+        _phase8_control_result(
+            control_id="RXDR-COMP-005",
+            status="passed" if storage_ready else "failed",
+            summary="OpenSearch index inventory is available for lifecycle and cost estimation.",
+            evidence={
+                "index_count": len(indices),
+                "total_store_bytes": total_store_bytes,
+            },
+            remediation=None if storage_ready else "OpenSearch index inventory could not be collected.",
+        )
+    )
+
+    evidence_summary = {
+        "postgres_counts": pg_counts,
+        "opensearch_counts": os_counts,
+        "index_count": len(indices),
+        "total_store_bytes": total_store_bytes,
+    }
+
+    return results, evidence_summary
+
+
+@app.get("/api/compliance/controls")
+def compliance_controls() -> dict[str, Any]:
+    return {
+        "schema_version": PHASE8_COMPLIANCE_CONTROL_SCHEMA_VERSION,
+        "phase": "phase08",
+        "service": "dashboard-api",
+        "count": len(COMPLIANCE_CONTROLS),
+        "controls": COMPLIANCE_CONTROLS,
+    }
+
+
+@app.post("/api/compliance/evaluate")
+def evaluate_compliance(payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase8_tables()
+
+    framework = str(payload.get("framework", "")).strip() or "Raqeeb baseline"
+    scope = str(payload.get("scope", "")).strip() or "phase08-compliance-lifecycle"
+    created_by = str(payload.get("created_by", "")).strip() or "soc-lead-01"
+
+    results, evidence_summary = _phase8_evaluate_controls()
+
+    passed = sum(1 for item in results if item["status"] == "passed")
+    partial = sum(1 for item in results if item["status"] == "partial")
+    failed = sum(1 for item in results if item["status"] == "failed")
+
+    score = int(round(((passed * 100) + (partial * 50)) / max(len(results), 1)))
+    status = "ready" if score >= 85 else "ready_with_gaps" if score >= 60 else "not_ready"
+
+    evaluation_id = _phase8_id("CMP", framework, scope, created_by)
+
+    doc = {
+        "schema_version": PHASE8_COMPLIANCE_SCHEMA_VERSION,
+        "evaluation_id": evaluation_id,
+        "phase": "phase08",
+        "service": "dashboard-api",
+        "framework": framework,
+        "scope": scope,
+        "status": status,
+        "score": score,
+        "passed_controls": passed,
+        "partial_controls": partial,
+        "failed_controls": failed,
+        "control_count": len(results),
+        "results": results,
+        "evidence_summary": evidence_summary,
+        "created_by": created_by,
+        "created_at": _now_iso(),
+    }
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    insert into compliance_evaluations (
+                        evaluation_id,
+                        framework,
+                        scope,
+                        status,
+                        score,
+                        passed_controls,
+                        partial_controls,
+                        failed_controls,
+                        results,
+                        created_by,
+                        created_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                    returning created_at
+                    """,
+                    (
+                        evaluation_id,
+                        framework,
+                        scope,
+                        status,
+                        score,
+                        passed,
+                        partial,
+                        failed,
+                        _phase8_json_text(results),
+                        created_by,
+                    ),
+                )
+                created_at = cur.fetchone()["created_at"]
+
+    doc["created_at"] = created_at
+    _phase8_index_doc(COMPLIANCE_INDEX, evaluation_id, _phase8_flatten_compliance_doc(doc))
+
+    _phase8_write_audit(
+        action="evaluate_compliance",
+        target_type="compliance_evaluation",
+        target_id=evaluation_id,
+        actor=created_by,
+        details={
+            "framework": framework,
+            "scope": scope,
+            "status": status,
+            "score": score,
+            "passed_controls": passed,
+            "partial_controls": partial,
+            "failed_controls": failed,
+        },
+    )
+
+    return doc
+
+
+@app.get("/api/compliance/summary")
+def compliance_summary(limit: int = 10) -> dict[str, Any]:
+    _ensure_phase8_tables()
+    safe_limit = max(1, min(int(limit), 50))
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select
+                    evaluation_id,
+                    framework,
+                    scope,
+                    status,
+                    score,
+                    passed_controls,
+                    partial_controls,
+                    failed_controls,
+                    results,
+                    created_by,
+                    created_at
+                from compliance_evaluations
+                order by created_at desc
+                limit %s
+                """,
+                (safe_limit,),
+            )
+            rows = [dict(row) for row in cur.fetchall()]
+
+    evaluations = []
+    for row in rows:
+        row["results"] = _phase8_json_loads(row["results"])
+        evaluations.append(row)
+
+    return {
+        "schema_version": "raqeeb.compliance.summary.v1",
+        "phase": "phase08",
+        "service": "dashboard-api",
+        "count": len(evaluations),
+        "evaluations": evaluations,
+    }
+
+
+@app.get("/api/lifecycle/indices")
+def lifecycle_indices() -> dict[str, Any]:
+    indices = _phase8_index_inventory()
+    total_store_bytes = sum(item["store_bytes"] for item in indices)
+    total_docs = sum(item["docs_count"] for item in indices)
+
+    return {
+        "schema_version": "raqeeb.lifecycle.indices.v1",
+        "phase": "phase08",
+        "service": "dashboard-api",
+        "count": len(indices),
+        "total_docs": total_docs,
+        "total_store_bytes": total_store_bytes,
+        "indices": indices,
+    }
+
+
+@app.post("/api/lifecycle/snapshot")
+def lifecycle_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase8_tables()
+
+    created_by = str(payload.get("created_by", "")).strip() or "soc-lead-01"
+    hot_days = int(payload.get("hot_days", 30))
+    warm_days = int(payload.get("warm_days", 180))
+    cold_days = int(payload.get("cold_days", 365))
+
+    indices = _phase8_index_inventory()
+    total_indices = len(indices)
+    total_docs = sum(item["docs_count"] for item in indices)
+    total_store_bytes = sum(item["store_bytes"] for item in indices)
+
+    estimated_monthly_growth_bytes = max(total_store_bytes, 1) * 30
+
+    recommendations = {
+        "hot_tier": {
+            "days": hot_days,
+            "purpose": "Recent search, dashboards, SOC triage, and active investigations.",
+        },
+        "warm_tier": {
+            "days": warm_days,
+            "purpose": "Lower-cost searchable evidence and compliance lookback.",
+        },
+        "cold_tier": {
+            "days": cold_days,
+            "purpose": "Long-term retention evidence with reduced query expectations.",
+        },
+        "cost_controls": [
+            "Move verbose logs from hot to warm after active investigation period.",
+            "Retain audit, case, evidence, response, compliance, and lifecycle indices longer than noisy telemetry.",
+            "Use lifecycle snapshots to compare growth before expanding retention.",
+        ],
+    }
+
+    snapshot_id = _phase8_id("LFC", created_by, total_indices, total_docs, total_store_bytes)
+
+    doc = {
+        "schema_version": PHASE8_LIFECYCLE_SCHEMA_VERSION,
+        "snapshot_id": snapshot_id,
+        "phase": "phase08",
+        "service": "dashboard-api",
+        "total_indices": total_indices,
+        "total_docs": total_docs,
+        "total_store_bytes": total_store_bytes,
+        "estimated_monthly_growth_bytes": estimated_monthly_growth_bytes,
+        "hot_days": hot_days,
+        "warm_days": warm_days,
+        "cold_days": cold_days,
+        "indices": indices,
+        "recommendations": recommendations,
+        "created_by": created_by,
+        "created_at": _now_iso(),
+    }
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    insert into lifecycle_snapshots (
+                        snapshot_id,
+                        total_indices,
+                        total_docs,
+                        total_store_bytes,
+                        hot_days,
+                        warm_days,
+                        cold_days,
+                        estimated_monthly_growth_bytes,
+                        recommendations,
+                        created_by,
+                        created_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, now())
+                    returning created_at
+                    """,
+                    (
+                        snapshot_id,
+                        total_indices,
+                        total_docs,
+                        total_store_bytes,
+                        hot_days,
+                        warm_days,
+                        cold_days,
+                        estimated_monthly_growth_bytes,
+                        _phase8_json_text(recommendations),
+                        created_by,
+                    ),
+                )
+                created_at = cur.fetchone()["created_at"]
+
+    doc["created_at"] = created_at
+    _phase8_index_doc(LIFECYCLE_INDEX, snapshot_id, _phase8_flatten_lifecycle_doc(doc))
+
+    _phase8_write_audit(
+        action="create_lifecycle_snapshot",
+        target_type="lifecycle_snapshot",
+        target_id=snapshot_id,
+        actor=created_by,
+        details={
+            "total_indices": total_indices,
+            "total_docs": total_docs,
+            "total_store_bytes": total_store_bytes,
+            "hot_days": hot_days,
+            "warm_days": warm_days,
+            "cold_days": cold_days,
+        },
+    )
+
+    return doc
+
+
+@app.get("/api/lifecycle/summary")
+def lifecycle_summary(limit: int = 10) -> dict[str, Any]:
+    _ensure_phase8_tables()
+    safe_limit = max(1, min(int(limit), 50))
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select
+                    snapshot_id,
+                    total_indices,
+                    total_docs,
+                    total_store_bytes,
+                    hot_days,
+                    warm_days,
+                    cold_days,
+                    estimated_monthly_growth_bytes,
+                    recommendations,
+                    created_by,
+                    created_at
+                from lifecycle_snapshots
+                order by created_at desc
+                limit %s
+                """,
+                (safe_limit,),
+            )
+            rows = [dict(row) for row in cur.fetchall()]
+
+    snapshots = []
+    for row in rows:
+        row["recommendations"] = _phase8_json_loads(row["recommendations"])
+        snapshots.append(row)
+
+    return {
+        "schema_version": "raqeeb.lifecycle.summary.v1",
+        "phase": "phase08",
+        "service": "dashboard-api",
+        "count": len(snapshots),
+        "snapshots": snapshots,
+    }
+
