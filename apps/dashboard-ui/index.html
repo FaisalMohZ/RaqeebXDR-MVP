@@ -173,6 +173,104 @@
       .span-7, .span-5 { grid-column: span 12; }
       .actions { grid-template-columns: 1fr; }
     }
+
+    .command-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .command-card {
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.72);
+      border-radius: 14px;
+      padding: 14px;
+      min-height: 118px;
+    }
+
+    .command-card h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #cbd5e1;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .command-value {
+      font-size: 30px;
+      font-weight: 800;
+      color: #f8fafc;
+      line-height: 1.1;
+    }
+
+    .command-label {
+      color: #94a3b8;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .command-status {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 10px;
+      background: rgba(34, 197, 94, 0.12);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.28);
+    }
+
+    .command-status.warn {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.28);
+    }
+
+    .command-status.critical {
+      background: rgba(239, 68, 68, 0.12);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.28);
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .mini-table th,
+    .mini-table td {
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 8px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .mini-table th {
+      color: #94a3b8;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .executive-two-column {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    @media (max-width: 980px) {
+      .executive-two-column {
+        grid-template-columns: 1fr;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -194,6 +292,116 @@
         <span class="pill">OpenSearch Audit Trail</span>
       </div>
     </section>
+
+    <section class="panel" id="executive-command-center">
+      <div class="section-title">
+        <h2>Executive Command Center</h2>
+        <span>Phase 9 real-time SOC, compliance, lifecycle, and response posture</span>
+      </div>
+
+      <div class="command-grid">
+        <div class="command-card">
+          <h3>Compliance Readiness</h3>
+          <div class="command-value" id="exec-compliance-score">--</div>
+          <div class="command-label" id="exec-compliance-label">Waiting for compliance summary</div>
+          <span class="command-status" id="exec-compliance-status">unknown</span>
+        </div>
+
+        <div class="command-card">
+          <h3>Active Cases</h3>
+          <div class="command-value" id="exec-case-count">--</div>
+          <div class="command-label" id="exec-case-label">Waiting for case data</div>
+          <span class="command-status warn" id="exec-case-status">unknown</span>
+        </div>
+
+        <div class="command-card">
+          <h3>Governed Response</h3>
+          <div class="command-value" id="exec-response-count">--</div>
+          <div class="command-label" id="exec-response-label">Waiting for response actions</div>
+          <span class="command-status" id="exec-response-status">unknown</span>
+        </div>
+
+        <div class="command-card">
+          <h3>Lifecycle Storage</h3>
+          <div class="command-value" id="exec-storage-total">--</div>
+          <div class="command-label" id="exec-storage-label">Waiting for lifecycle inventory</div>
+          <span class="command-status" id="exec-storage-status">unknown</span>
+        </div>
+      </div>
+
+      <div class="executive-two-column">
+        <div class="command-card">
+          <h3>Compliance Readiness</h3>
+          <div id="compliance-readiness-summary">No compliance summary loaded.</div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Control</th>
+                <th>Status</th>
+                <th>Evidence</th>
+              </tr>
+            </thead>
+            <tbody id="compliance-readiness-table">
+              <tr><td colspan="3">Waiting for compliance data</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="command-card">
+          <h3>Lifecycle and Storage</h3>
+          <div id="lifecycle-storage-summary">No lifecycle summary loaded.</div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th>Docs</th>
+                <th>Store</th>
+              </tr>
+            </thead>
+            <tbody id="lifecycle-storage-table">
+              <tr><td colspan="3">Waiting for lifecycle data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="executive-two-column">
+        <div class="command-card">
+          <h3>Operational Risk Snapshot</h3>
+          <div id="operational-risk-summary">No operational risk snapshot loaded.</div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Signal</th>
+                <th>Value</th>
+                <th>Interpretation</th>
+              </tr>
+            </thead>
+            <tbody id="operational-risk-table">
+              <tr><td colspan="3">Waiting for operational data</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="command-card">
+          <h3>Analyst Queue</h3>
+          <div id="analyst-queue-summary">No analyst queue loaded.</div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Queue Item</th>
+                <th>Owner</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="analyst-queue-table">
+              <tr><td colspan="3">Waiting for analyst queue data</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
 
     <section class="card">
       <h2>Service Health</h2>
@@ -1137,6 +1345,185 @@
     loadResponsePlaybooks();
     loadResponseActions();
     loadCases();
+      loadExecutiveCommandCenter();
+
+
+    function formatBytes(bytes) {
+      const value = Number(bytes || 0);
+      if (value < 1024) return `${value} B`;
+      const units = ["KB", "MB", "GB", "TB"];
+      let size = value / 1024;
+      let unit = units[0];
+      for (let i = 1; i < units.length && size >= 1024; i += 1) {
+        size = size / 1024;
+        unit = units[i];
+      }
+      return `${size.toFixed(size >= 10 ? 1 : 2)} ${unit}`;
+    }
+
+    function setCommandStatus(elementId, value, kind = "ok") {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+      el.textContent = value;
+      el.classList.remove("warn", "critical");
+      if (kind === "warn") el.classList.add("warn");
+      if (kind === "critical") el.classList.add("critical");
+    }
+
+    function renderMiniTable(targetId, rows, emptyText) {
+      const target = document.getElementById(targetId);
+      if (!target) return;
+
+      if (!rows.length) {
+        target.innerHTML = `<tr><td colspan="3">${emptyText}</td></tr>`;
+        return;
+      }
+
+      target.innerHTML = rows
+        .map((row) => `
+          <tr>
+            <td>${escapeHtml(String(row[0] ?? ""))}</td>
+            <td>${escapeHtml(String(row[1] ?? ""))}</td>
+            <td>${escapeHtml(String(row[2] ?? ""))}</td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    async function loadExecutiveCommandCenter() {
+      const [
+        compliance,
+        lifecycle,
+        indices,
+        cases,
+        actions,
+        workbench,
+      ] = await Promise.all([
+        apiGet("api/compliance/summary?limit=5"),
+        apiGet("api/lifecycle/summary?limit=5"),
+        apiGet("api/lifecycle/indices"),
+        apiGet("api/cases?limit=10"),
+        apiGet("api/response/actions?limit=25"),
+        apiGet("api/soc/workbench?limit=10"),
+      ]);
+
+      const latestCompliance = compliance.evaluations?.[0] || {};
+      const latestLifecycle = lifecycle.snapshots?.[0] || {};
+
+      const score = Number(latestCompliance.score || 0);
+      const failedControls = Number(latestCompliance.failed_controls || 0);
+      const passedControls = Number(latestCompliance.passed_controls || 0);
+      const caseCount = Number(cases.count || 0);
+      const responseActions = actions.actions || [];
+      const executedResponses = responseActions.filter((item) => item.status === "executed_simulated").length;
+      const totalStorage = Number(indices.total_store_bytes || latestLifecycle.total_store_bytes || 0);
+
+      document.getElementById("exec-compliance-score").textContent = `${score}%`;
+      document.getElementById("exec-compliance-label").textContent =
+        `${passedControls} controls passed, ${failedControls} failed`;
+      setCommandStatus(
+        "exec-compliance-status",
+        latestCompliance.status || "unknown",
+        failedControls > 0 ? "critical" : score >= 85 ? "ok" : "warn"
+      );
+
+      document.getElementById("exec-case-count").textContent = String(caseCount);
+      document.getElementById("exec-case-label").textContent =
+        caseCount === 1 ? "1 active investigation case" : `${caseCount} active investigation cases`;
+      setCommandStatus("exec-case-status", caseCount > 0 ? "active" : "clear", caseCount > 0 ? "warn" : "ok");
+
+      document.getElementById("exec-response-count").textContent = String(executedResponses);
+      document.getElementById("exec-response-label").textContent =
+        `${responseActions.length} governed response action(s) tracked`;
+      setCommandStatus("exec-response-status", executedResponses > 0 ? "governed" : "none", "ok");
+
+      document.getElementById("exec-storage-total").textContent = formatBytes(totalStorage);
+      document.getElementById("exec-storage-label").textContent =
+        `${indices.count || 0} OpenSearch indices inventoried`;
+      setCommandStatus("exec-storage-status", "measured", "ok");
+
+      document.getElementById("compliance-readiness-summary").textContent =
+        `Latest evaluation ${latestCompliance.evaluation_id || "n/a"} for ${latestCompliance.framework || "unknown"} is ${latestCompliance.status || "unknown"} with score ${score}%.`;
+
+      renderMiniTable(
+        "compliance-readiness-table",
+        (latestCompliance.results || []).slice(0, 5).map((item) => [
+          item.control_id || "unknown",
+          item.status || "unknown",
+          item.summary || "No summary",
+        ]),
+        "No compliance controls available"
+      );
+
+      document.getElementById("lifecycle-storage-summary").textContent =
+        `Latest lifecycle snapshot ${latestLifecycle.snapshot_id || "n/a"} covers ${latestLifecycle.total_indices || indices.count || 0} indices, ${latestLifecycle.total_docs || indices.total_docs || 0} docs, ${formatBytes(totalStorage)} stored.`;
+
+      renderMiniTable(
+        "lifecycle-storage-table",
+        (indices.indices || [])
+          .filter((item) => String(item.index || "").startsWith("sec-"))
+          .sort((a, b) => Number(b.store_bytes || 0) - Number(a.store_bytes || 0))
+          .slice(0, 6)
+          .map((item) => [
+            item.index,
+            item.docs_count,
+            formatBytes(item.store_bytes),
+          ]),
+        "No lifecycle index inventory available"
+      );
+
+      document.getElementById("operational-risk-summary").textContent =
+        "Risk posture combines case pressure, response governance, compliance readiness, and storage visibility.";
+
+      renderMiniTable(
+        "operational-risk-table",
+        [
+          ["Compliance", `${score}%`, failedControls === 0 ? "Ready" : "Control gaps exist"],
+          ["Cases", caseCount, caseCount > 0 ? "Investigation active" : "No active cases"],
+          ["Response", executedResponses, executedResponses > 0 ? "Simulated containment validated" : "No response execution"],
+          ["Storage", formatBytes(totalStorage), "Lifecycle inventory available"],
+        ],
+        "No operational risk data available"
+      );
+
+      const workbenchAlerts = workbench.alerts || workbench.items || [];
+      const analystRows = [];
+
+      for (const item of workbenchAlerts.slice(0, 4)) {
+        analystRows.push([
+          item.display_id || item.alert_id || item.id || "alert",
+          item.assigned_to || item.owner || "unassigned",
+          item.status || "unknown",
+        ]);
+      }
+
+      for (const item of (cases.cases || []).slice(0, 3)) {
+        analystRows.push([
+          item.case_id || "case",
+          item.assigned_to || "unassigned",
+          item.status || "unknown",
+        ]);
+      }
+
+      document.getElementById("analyst-queue-summary").textContent =
+        `${analystRows.length} queue item(s) visible from SOC workbench and case management APIs.`;
+
+      renderMiniTable(
+        "analyst-queue-table",
+        analystRows,
+        "No analyst queue items available"
+      );
+    }
+
   </script>
 </body>
 </html>
