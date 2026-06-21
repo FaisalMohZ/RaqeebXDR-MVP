@@ -299,6 +299,12 @@
         <span>Phase 9 real-time SOC, compliance, lifecycle, and response posture</span>
       </div>
 
+      <div class="actions-row">
+        <button type="button" onclick="refreshExecutiveCommandCenter()">Refresh Command Center</button>
+        <span id="executive-command-center-health">Command Center waiting for data</span>
+      </div>
+
+
       <div class="command-grid">
         <div class="command-card">
           <h3>Compliance Readiness</h3>
@@ -1399,7 +1405,38 @@
         .replaceAll("'", "&#039;");
     }
 
+
+
+    function setTextIfPresent(elementId, value) {
+      const el = document.getElementById(elementId);
+      if (el) el.textContent = value;
+    }
+
+    function setCommandCenterHealth(message, kind = "ok") {
+      const el = document.getElementById("executive-command-center-health");
+      if (!el) return;
+      el.textContent = message;
+      el.className = "";
+      if (kind === "warn") el.classList.add("muted");
+      if (kind === "critical") el.classList.add("error");
+    }
+
+    async function safeApiGet(path, fallback) {
+      try {
+        return await apiGet(path);
+      } catch (error) {
+        console.error(`Command Center API failure for ${path}`, error);
+        return fallback;
+      }
+    }
+
+    async function refreshExecutiveCommandCenter() {
+      await loadExecutiveCommandCenter();
+    }
+
     async function loadExecutiveCommandCenter() {
+      setCommandCenterHealth("Command Center refreshing from live APIs", "warn");
+
       const [
         compliance,
         lifecycle,
@@ -1408,12 +1445,12 @@
         actions,
         workbench,
       ] = await Promise.all([
-        apiGet("api/compliance/summary?limit=5"),
-        apiGet("api/lifecycle/summary?limit=5"),
-        apiGet("api/lifecycle/indices"),
-        apiGet("api/cases?limit=10"),
-        apiGet("api/response/actions?limit=25"),
-        apiGet("api/soc/workbench?limit=10"),
+        safeApiGet("api/compliance/summary?limit=5", { evaluations: [], count: 0 }),
+        safeApiGet("api/lifecycle/summary?limit=5", { snapshots: [], count: 0 }),
+        safeApiGet("api/lifecycle/indices", { indices: [], count: 0, total_docs: 0, total_store_bytes: 0 }),
+        safeApiGet("api/cases?limit=10", { cases: [], count: 0 }),
+        safeApiGet("api/response/actions?limit=25", { actions: [], count: 0 }),
+        safeApiGet("api/soc/workbench?limit=10", { alerts: [], items: [], count: 0 }),
       ]);
 
       const latestCompliance = compliance.evaluations?.[0] || {};
@@ -1521,6 +1558,11 @@
         "analyst-queue-table",
         analystRows,
         "No analyst queue items available"
+      );
+
+      setCommandCenterHealth(
+        `Command Center live: compliance ${score}%, cases ${caseCount}, response actions ${responseActions.length}, storage ${formatBytes(totalStorage)}`,
+        failedControls > 0 ? "critical" : "ok"
       );
     }
 
