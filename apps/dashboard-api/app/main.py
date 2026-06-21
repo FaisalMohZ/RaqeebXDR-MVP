@@ -1286,3 +1286,854 @@ def add_case_evidence(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
         "evidence": evidence_doc,
     }
 
+
+# ---------------------------------------------------------------------------
+# Phase 7 continuation: Governed SOAR response and approval workflow
+# Scope: human-approved simulated response only. No destructive automation.
+# ---------------------------------------------------------------------------
+
+PHASE7_RESPONSE_SCHEMA_VERSION = "raqeeb.response.action.v1"
+PHASE7_APPROVAL_SCHEMA_VERSION = "raqeeb.response.approval.v1"
+PHASE7_GOVERNANCE_SCHEMA_VERSION = "raqeeb.response.governance.v1"
+PHASE7_RESPONSE_AUDIT_SCHEMA_VERSION = "raqeeb.audit.response_event.v1"
+
+ACTION_INDEX = os.getenv("ACTION_INDEX", "sec-actions-000001")
+APPROVAL_INDEX = os.getenv("APPROVAL_INDEX", "sec-approvals-000001")
+GOVERNANCE_INDEX = os.getenv("GOVERNANCE_INDEX", "sec-governance-000001")
+
+RESPONSE_ACTION_STATUSES = {
+    "pending_approval",
+    "approved",
+    "rejected",
+    "executed_simulated",
+    "cancelled",
+}
+
+RESPONSE_APPROVAL_DECISIONS = {
+    "approved",
+    "rejected",
+}
+
+RESPONSE_PLAYBOOKS = {
+    "PBK-CONTAIN-HOST-SIM": {
+        "playbook_id": "PBK-CONTAIN-HOST-SIM",
+        "name": "Simulated Host Isolation",
+        "action_type": "simulate_host_isolation",
+        "risk_level": "high",
+        "approval_required": True,
+        "description": "Simulates endpoint isolation approval and execution without touching a real host.",
+    },
+    "PBK-BLOCK-IP-SIM": {
+        "playbook_id": "PBK-BLOCK-IP-SIM",
+        "name": "Simulated IP Block",
+        "action_type": "simulate_ip_block",
+        "risk_level": "medium",
+        "approval_required": True,
+        "description": "Simulates a firewall/IP block request and execution without changing network controls.",
+    },
+    "PBK-DISABLE-USER-SIM": {
+        "playbook_id": "PBK-DISABLE-USER-SIM",
+        "name": "Simulated User Disable",
+        "action_type": "simulate_user_disable",
+        "risk_level": "high",
+        "approval_required": True,
+        "description": "Simulates an identity disable workflow without changing an identity provider.",
+    },
+    "PBK-COLLECT-FORENSICS-SIM": {
+        "playbook_id": "PBK-COLLECT-FORENSICS-SIM",
+        "name": "Simulated Forensic Collection",
+        "action_type": "simulate_forensic_collection",
+        "risk_level": "low",
+        "approval_required": False,
+        "description": "Simulates forensic collection metadata generation without collecting real files.",
+    },
+}
+
+
+def _json_text(value: Any) -> str:
+    import json as _json
+
+    return _json.dumps(_json_safe(value), sort_keys=True)
+
+
+def _ensure_phase7_response_tables() -> None:
+    _ensure_phase7_tables()
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    create table if not exists response_actions (
+                      action_id text primary key,
+                      case_id text not null,
+                      playbook_id text not null,
+                      action_type text not null,
+                      title text not null,
+                      description text,
+                      status text not null,
+                      requested_by text not null,
+                      approved_by text,
+                      approval_status text,
+                      created_at timestamptz not null default now(),
+                      updated_at timestamptz not null default now(),
+                      executed_at timestamptz
+                    )
+                    """
+                )
+
+                cur.execute(
+                    """
+                    create table if not exists response_approvals (
+                      approval_id text primary key,
+                      action_id text not null,
+                      case_id text not null,
+                      decision text not null,
+                      approver text not null,
+                      reason text,
+                      decided_at timestamptz not null default now()
+                    )
+                    """
+                )
+
+                cur.execute(
+                    """
+                    create table if not exists response_governance (
+                      governance_id text primary key,
+                      action_id text not null,
+                      case_id text not null,
+                      control text not null,
+                      decision text not null,
+                      actor text not null,
+                      details text,
+                      created_at timestamptz not null default now()
+                    )
+                    """
+                )
+
+
+def _require_case_exists(cur, case_id: str) -> dict[str, Any]:
+    cur.execute(
+        """
+        select
+            case_id,
+            status,
+            assigned_to,
+            severity,
+            title,
+            priority,
+            source_alert_id,
+            created_at,
+            updated_at,
+            version
+        from case_workflow_state
+        where case_id = %s
+        """,
+        (case_id,),
+    )
+    row = cur.fetchone()
+
+    if not row:
+        raise HTTPException(status_code=404, detail="case not found")
+
+    return dict(row)
+
+
+def _response_action_id(case_id: str, playbook_id: str, requested_by: str) -> str:
+    return _stable_id("ACT", case_id, playbook_id, requested_by, _now_iso())
+
+
+def _approval_id(action_id: str, decision: str, approver: str) -> str:
+    return _stable_id("APR", action_id, decision, approver, _now_iso())
+
+
+def _governance_id(action_id: str, control: str, decision: str, actor: str) -> str:
+    return _stable_id("GOV", action_id, control, decision, actor, _now_iso())
+
+
+def _response_action_doc(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "schema_version": PHASE7_RESPONSE_SCHEMA_VERSION,
+        "action_id": row["action_id"],
+        "case_id": row["case_id"],
+        "playbook_id": row["playbook_id"],
+        "action_type": row["action_type"],
+        "title": row["title"],
+        "description": row.get("description"),
+        "status": row["status"],
+        "requested_by": row["requested_by"],
+        "approved_by": row.get("approved_by"),
+        "approval_status": row.get("approval_status"),
+        "created_at": row.get("created_at"),
+        "updated_at": row.get("updated_at"),
+        "executed_at": row.get("executed_at"),
+    }
+
+
+def _index_response_action(row: dict[str, Any]) -> None:
+    doc = _response_action_doc(row)
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{ACTION_INDEX}/_doc/{doc['action_id']}",
+        json=_json_safe(doc),
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _index_response_approval(row: dict[str, Any]) -> None:
+    doc = {
+        "schema_version": PHASE7_APPROVAL_SCHEMA_VERSION,
+        **row,
+    }
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{APPROVAL_INDEX}/_doc/{doc['approval_id']}",
+        json=_json_safe(doc),
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _index_response_governance(row: dict[str, Any]) -> None:
+    doc = {
+        "schema_version": PHASE7_GOVERNANCE_SCHEMA_VERSION,
+        **row,
+    }
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{GOVERNANCE_INDEX}/_doc/{doc['governance_id']}",
+        json=_json_safe(doc),
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _write_response_audit(
+    *,
+    action: str,
+    action_id: str,
+    case_id: str,
+    actor: str,
+    details: dict[str, Any],
+) -> None:
+    audit_id = _stable_id("AUD", "response", action, action_id, actor, _now_iso())
+    event = {
+        "schema_version": PHASE7_RESPONSE_AUDIT_SCHEMA_VERSION,
+        "@timestamp": _now_iso(),
+        "audit_id": audit_id,
+        "phase": "phase07",
+        "service": {"name": "dashboard-api"},
+        "action": action,
+        "actor": actor,
+        "target_type": "response_action",
+        "target_id": action_id,
+        "case_id": case_id,
+        "details": _json_safe(details),
+    }
+
+    response = requests.put(
+        f"{OPENSEARCH_URL}/{AUDIT_INDEX}/_doc/{audit_id}",
+        json=event,
+        timeout=10,
+    )
+    response.raise_for_status()
+
+
+def _write_governance_record(
+    *,
+    action_id: str,
+    case_id: str,
+    control: str,
+    decision: str,
+    actor: str,
+    details: dict[str, Any],
+) -> dict[str, Any]:
+    governance_id = _governance_id(action_id, control, decision, actor)
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    insert into response_governance (
+                        governance_id,
+                        action_id,
+                        case_id,
+                        control,
+                        decision,
+                        actor,
+                        details,
+                        created_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, now())
+                    returning
+                        governance_id,
+                        action_id,
+                        case_id,
+                        control,
+                        decision,
+                        actor,
+                        details,
+                        created_at
+                    """,
+                    (
+                        governance_id,
+                        action_id,
+                        case_id,
+                        control,
+                        decision,
+                        actor,
+                        _json_text(details),
+                    ),
+                )
+                row = dict(cur.fetchone())
+
+    _index_response_governance(row)
+    return row
+
+
+@app.get("/api/response/playbooks")
+def list_response_playbooks() -> dict[str, Any]:
+    return {
+        "schema_version": "raqeeb.response.playbook_catalog.v1",
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "count": len(RESPONSE_PLAYBOOKS),
+        "playbooks": list(RESPONSE_PLAYBOOKS.values()),
+    }
+
+
+@app.post("/api/cases/{case_id}/response-actions")
+def create_response_action(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase7_response_tables()
+
+    playbook_id = str(payload.get("playbook_id", "")).strip() or "PBK-CONTAIN-HOST-SIM"
+    requested_by = str(payload.get("requested_by", "")).strip() or "l2-analyst-01"
+    title = str(payload.get("title", "")).strip()
+    description = str(payload.get("description", "")).strip()
+
+    playbook = RESPONSE_PLAYBOOKS.get(playbook_id)
+    if not playbook:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "invalid_playbook_id",
+                "allowed_playbooks": sorted(RESPONSE_PLAYBOOKS.keys()),
+            },
+        )
+
+    if not title:
+        title = f"{playbook['name']} for {case_id}"
+
+    action_id = _response_action_id(case_id, playbook_id, requested_by)
+    initial_status = "pending_approval" if playbook["approval_required"] else "approved"
+    approval_status = "pending" if playbook["approval_required"] else "not_required"
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                case_row = _require_case_exists(cur, case_id)
+
+                cur.execute(
+                    """
+                    insert into response_actions (
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        action_type,
+                        title,
+                        description,
+                        status,
+                        requested_by,
+                        approved_by,
+                        approval_status,
+                        created_at,
+                        updated_at,
+                        executed_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, %s, %s, null, %s, now(), now(), null)
+                    returning
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        action_type,
+                        title,
+                        description,
+                        status,
+                        requested_by,
+                        approved_by,
+                        approval_status,
+                        created_at,
+                        updated_at,
+                        executed_at
+                    """,
+                    (
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        playbook["action_type"],
+                        title,
+                        description,
+                        initial_status,
+                        requested_by,
+                        approval_status,
+                    ),
+                )
+                action_row = dict(cur.fetchone())
+
+    _index_response_action(action_row)
+
+    governance = _write_governance_record(
+        action_id=action_id,
+        case_id=case_id,
+        control="human_approval_required",
+        decision="pending" if playbook["approval_required"] else "not_required",
+        actor=requested_by,
+        details={
+            "playbook": playbook,
+            "case": case_row,
+            "policy": "No destructive response is executed without explicit human approval.",
+        },
+    )
+
+    _write_response_audit(
+        action="create_response_action",
+        action_id=action_id,
+        case_id=case_id,
+        actor=requested_by,
+        details={
+            "action": action_row,
+            "playbook": playbook,
+            "governance_id": governance["governance_id"],
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_RESPONSE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": "create_response_action",
+        "action": action_row,
+        "playbook": playbook,
+        "governance": governance,
+    }
+
+
+@app.get("/api/response/actions")
+def list_response_actions(limit: int = 25) -> dict[str, Any]:
+    _ensure_phase7_response_tables()
+    safe_limit = max(1, min(int(limit), 100))
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select
+                    a.action_id,
+                    a.case_id,
+                    a.playbook_id,
+                    a.action_type,
+                    a.title,
+                    a.description,
+                    a.status,
+                    a.requested_by,
+                    a.approved_by,
+                    a.approval_status,
+                    a.created_at,
+                    a.updated_at,
+                    a.executed_at,
+                    c.title as case_title,
+                    c.priority as case_priority
+                from response_actions a
+                left join case_workflow_state c on c.case_id = a.case_id
+                order by a.updated_at desc
+                limit %s
+                """,
+                (safe_limit,),
+            )
+            rows = [dict(row) for row in cur.fetchall()]
+
+    return {
+        "schema_version": "raqeeb.response.action_list.v1",
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "count": len(rows),
+        "actions": rows,
+    }
+
+
+@app.get("/api/response/actions/{action_id}")
+def response_action_detail(action_id: str) -> dict[str, Any]:
+    _ensure_phase7_response_tables()
+
+    with _pg_connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                select
+                    action_id,
+                    case_id,
+                    playbook_id,
+                    action_type,
+                    title,
+                    description,
+                    status,
+                    requested_by,
+                    approved_by,
+                    approval_status,
+                    created_at,
+                    updated_at,
+                    executed_at
+                from response_actions
+                where action_id = %s
+                """,
+                (action_id,),
+            )
+            action_row = cur.fetchone()
+
+            if not action_row:
+                raise HTTPException(status_code=404, detail="response action not found")
+
+            cur.execute(
+                """
+                select
+                    approval_id,
+                    action_id,
+                    case_id,
+                    decision,
+                    approver,
+                    reason,
+                    decided_at
+                from response_approvals
+                where action_id = %s
+                order by decided_at desc
+                """,
+                (action_id,),
+            )
+            approvals = cur.fetchall()
+
+            cur.execute(
+                """
+                select
+                    governance_id,
+                    action_id,
+                    case_id,
+                    control,
+                    decision,
+                    actor,
+                    details,
+                    created_at
+                from response_governance
+                where action_id = %s
+                order by created_at desc
+                """,
+                (action_id,),
+            )
+            governance = cur.fetchall()
+
+    action = dict(action_row)
+
+    return {
+        "schema_version": PHASE7_RESPONSE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "action": action,
+        "playbook": RESPONSE_PLAYBOOKS.get(action["playbook_id"]),
+        "approvals": approvals,
+        "governance": governance,
+    }
+
+
+def _decide_response_action(action_id: str, payload: dict[str, Any], decision: str) -> dict[str, Any]:
+    _ensure_phase7_response_tables()
+
+    approver = str(payload.get("approver", "")).strip() or "soc-lead-01"
+    reason = str(payload.get("reason", "")).strip()
+
+    if decision not in RESPONSE_APPROVAL_DECISIONS:
+        raise HTTPException(status_code=400, detail="invalid approval decision")
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    select
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        action_type,
+                        title,
+                        description,
+                        status,
+                        requested_by,
+                        approved_by,
+                        approval_status,
+                        created_at,
+                        updated_at,
+                        executed_at
+                    from response_actions
+                    where action_id = %s
+                    for update
+                    """,
+                    (action_id,),
+                )
+                previous = cur.fetchone()
+
+                if not previous:
+                    raise HTTPException(status_code=404, detail="response action not found")
+
+                previous_row = dict(previous)
+
+                if previous_row["status"] in {"executed_simulated", "cancelled"}:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"cannot decide action in status {previous_row['status']}",
+                    )
+
+                approval_id = _approval_id(action_id, decision, approver)
+                new_status = "approved" if decision == "approved" else "rejected"
+
+                cur.execute(
+                    """
+                    insert into response_approvals (
+                        approval_id,
+                        action_id,
+                        case_id,
+                        decision,
+                        approver,
+                        reason,
+                        decided_at
+                    )
+                    values (%s, %s, %s, %s, %s, %s, now())
+                    returning
+                        approval_id,
+                        action_id,
+                        case_id,
+                        decision,
+                        approver,
+                        reason,
+                        decided_at
+                    """,
+                    (
+                        approval_id,
+                        action_id,
+                        previous_row["case_id"],
+                        decision,
+                        approver,
+                        reason,
+                    ),
+                )
+                approval_row = dict(cur.fetchone())
+
+                cur.execute(
+                    """
+                    update response_actions
+                    set status = %s,
+                        approved_by = %s,
+                        approval_status = %s,
+                        updated_at = now()
+                    where action_id = %s
+                    returning
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        action_type,
+                        title,
+                        description,
+                        status,
+                        requested_by,
+                        approved_by,
+                        approval_status,
+                        created_at,
+                        updated_at,
+                        executed_at
+                    """,
+                    (
+                        new_status,
+                        approver,
+                        decision,
+                        action_id,
+                    ),
+                )
+                current_row = dict(cur.fetchone())
+
+    _index_response_approval(approval_row)
+    _index_response_action(current_row)
+
+    governance = _write_governance_record(
+        action_id=action_id,
+        case_id=current_row["case_id"],
+        control="human_approval_decision",
+        decision=decision,
+        actor=approver,
+        details={
+            "reason": reason,
+            "previous": previous_row,
+            "current": current_row,
+            "approval_id": approval_row["approval_id"],
+        },
+    )
+
+    _write_response_audit(
+        action=f"{decision}_response_action",
+        action_id=action_id,
+        case_id=current_row["case_id"],
+        actor=approver,
+        details={
+            "approval": approval_row,
+            "previous": previous_row,
+            "current": current_row,
+            "governance_id": governance["governance_id"],
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_APPROVAL_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": f"{decision}_response_action",
+        "action": current_row,
+        "approval": approval_row,
+        "governance": governance,
+    }
+
+
+@app.post("/api/response/actions/{action_id}/approve")
+def approve_response_action(action_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return _decide_response_action(action_id, payload, "approved")
+
+
+@app.post("/api/response/actions/{action_id}/reject")
+def reject_response_action(action_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return _decide_response_action(action_id, payload, "rejected")
+
+
+@app.post("/api/response/actions/{action_id}/execute")
+def execute_response_action(action_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_phase7_response_tables()
+
+    actor = str(payload.get("actor", "")).strip() or "soc-lead-01"
+    execution_mode = str(payload.get("execution_mode", "")).strip() or "simulated"
+
+    if execution_mode != "simulated":
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "unsupported_execution_mode",
+                "allowed_execution_mode": "simulated",
+                "policy": "Phase 7 forbids destructive or real containment execution.",
+            },
+        )
+
+    with _pg_connect() as conn:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    select
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        action_type,
+                        title,
+                        description,
+                        status,
+                        requested_by,
+                        approved_by,
+                        approval_status,
+                        created_at,
+                        updated_at,
+                        executed_at
+                    from response_actions
+                    where action_id = %s
+                    for update
+                    """,
+                    (action_id,),
+                )
+                previous = cur.fetchone()
+
+                if not previous:
+                    raise HTTPException(status_code=404, detail="response action not found")
+
+                previous_row = dict(previous)
+
+                if previous_row["status"] != "approved":
+                    raise HTTPException(
+                        status_code=409,
+                        detail={
+                            "error": "action_not_approved",
+                            "current_status": previous_row["status"],
+                            "required_status": "approved",
+                        },
+                    )
+
+                cur.execute(
+                    """
+                    update response_actions
+                    set status = 'executed_simulated',
+                        updated_at = now(),
+                        executed_at = now()
+                    where action_id = %s
+                    returning
+                        action_id,
+                        case_id,
+                        playbook_id,
+                        action_type,
+                        title,
+                        description,
+                        status,
+                        requested_by,
+                        approved_by,
+                        approval_status,
+                        created_at,
+                        updated_at,
+                        executed_at
+                    """,
+                    (action_id,),
+                )
+                current_row = dict(cur.fetchone())
+
+    simulated_result = {
+        "execution_mode": "simulated",
+        "result": "success",
+        "safety_control": "No real endpoint, firewall, identity, or network control was modified.",
+        "action_type": current_row["action_type"],
+    }
+
+    _index_response_action(current_row)
+
+    governance = _write_governance_record(
+        action_id=action_id,
+        case_id=current_row["case_id"],
+        control="simulated_execution_only",
+        decision="executed_simulated",
+        actor=actor,
+        details={
+            "previous": previous_row,
+            "current": current_row,
+            "simulated_result": simulated_result,
+        },
+    )
+
+    _write_response_audit(
+        action="execute_response_action_simulated",
+        action_id=action_id,
+        case_id=current_row["case_id"],
+        actor=actor,
+        details={
+            "previous": previous_row,
+            "current": current_row,
+            "simulated_result": simulated_result,
+            "governance_id": governance["governance_id"],
+        },
+    )
+
+    return {
+        "schema_version": PHASE7_RESPONSE_SCHEMA_VERSION,
+        "phase": "phase07",
+        "service": "dashboard-api",
+        "operation": "execute_response_action_simulated",
+        "action": current_row,
+        "simulated_result": simulated_result,
+        "governance": governance,
+    }
+
