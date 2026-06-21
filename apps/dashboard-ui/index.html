@@ -352,6 +352,73 @@
       </div>
     </section>
 
+
+    <section class="grid">
+      <div class="card span-7">
+        <h2>Response Governance</h2>
+        <p class="muted">
+          Governed SOAR response workflow with playbook selection, human approval,
+          simulated execution, and governance audit records. No destructive response is executed.
+        </p>
+
+        <div class="actions">
+          <div>
+            <label>Selected Case for Response</label>
+            <input id="response-case-id" readonly placeholder="Select a case from Case Management first">
+          </div>
+          <div>
+            <label>Response Playbook</label>
+            <select id="response-playbook">
+              <option value="PBK-CONTAIN-HOST-SIM">PBK-CONTAIN-HOST-SIM</option>
+              <option value="PBK-BLOCK-IP-SIM">PBK-BLOCK-IP-SIM</option>
+              <option value="PBK-DISABLE-USER-SIM">PBK-DISABLE-USER-SIM</option>
+              <option value="PBK-COLLECT-FORENSICS-SIM">PBK-COLLECT-FORENSICS-SIM</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Response Action Title</label>
+        <input id="response-action-title" placeholder="Simulated host isolation for active investigation">
+
+        <label>Response Action Description</label>
+        <textarea id="response-action-description" placeholder="Describe why the response action is required..."></textarea>
+
+        <button onclick="createResponseActionFromSelectedCase()">Create Response Action</button>
+        <button class="secondary" onclick="loadResponseActions()">Refresh Response Actions</button>
+        <button class="secondary" onclick="loadResponsePlaybooks()">Refresh Playbooks</button>
+
+        <div id="response-message" class="message">Loading response actions...</div>
+        <div id="response-actions-table"></div>
+      </div>
+
+      <div class="card span-5">
+        <h2>Approval and Execution</h2>
+        <p class="muted">
+          Response actions must be approved before simulated execution. Real containment is intentionally blocked.
+        </p>
+
+        <label>Selected Response Action</label>
+        <input id="selected-response-action" readonly placeholder="No response action selected">
+
+        <label>Approval Reason</label>
+        <textarea id="response-approval-reason" placeholder="Reason for approval or rejection...">Approved for simulated containment validation only.</textarea>
+
+        <button onclick="approveSelectedResponseAction()">Approve</button>
+        <button class="secondary" onclick="rejectSelectedResponseAction()">Reject</button>
+        <button onclick="executeSelectedResponseAction()">Execute Simulated Action</button>
+
+        <div id="response-action-message" class="message">No response action submitted yet.</div>
+
+        <h3>Playbook Catalog</h3>
+        <pre id="response-playbooks">Playbook catalog not loaded yet.</pre>
+      </div>
+
+      <div class="card span-12">
+        <h2>Selected Response Detail</h2>
+        <pre id="response-action-detail">Select a response action to view approval and governance records.</pre>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -652,6 +719,12 @@
     async function selectCase(caseId) {
       selectedCaseId = caseId;
       document.getElementById("selected-case").value = caseId;
+
+      const responseCaseId = document.getElementById("response-case-id");
+      if (responseCaseId) {
+        responseCaseId.value = caseId;
+      }
+
       await loadCaseDetail();
     }
 
@@ -815,8 +888,254 @@
       }
     }
 
+
+    let selectedResponseActionId = "";
+
+    async function loadResponsePlaybooks() {
+      const target = document.getElementById("response-playbooks");
+
+      if (!target) {
+        return;
+      }
+
+      try {
+        const data = await fetchJson(`${API_BASE}/api/response/playbooks`);
+        target.textContent = JSON.stringify(data, null, 2);
+
+        const select = document.getElementById("response-playbook");
+        if (select && data.playbooks) {
+          const current = select.value;
+          select.innerHTML = data.playbooks.map((playbook) => {
+            const selected = playbook.playbook_id === current ? "selected" : "";
+            return `<option value="${escapeHtml(playbook.playbook_id)}" ${selected}>${escapeHtml(playbook.playbook_id)} - ${escapeHtml(playbook.name)}</option>`;
+          }).join("");
+        }
+      } catch (error) {
+        target.textContent = `Playbook catalog unavailable: ${error.message}`;
+      }
+    }
+
+    async function loadResponseActions() {
+      const message = document.getElementById("response-message");
+      const target = document.getElementById("response-actions-table");
+
+      if (!message || !target) {
+        return;
+      }
+
+      try {
+        message.textContent = "Loading response actions...";
+        message.className = "message";
+
+        const data = await fetchJson(`${API_BASE}/api/response/actions?limit=25`);
+        renderResponseActions(data.actions || []);
+
+        message.textContent = `Loaded ${data.count || 0} response action(s).`;
+        message.className = "message ok";
+      } catch (error) {
+        target.innerHTML = "";
+        message.textContent = `Response actions unavailable: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    function renderResponseActions(actions) {
+      const target = document.getElementById("response-actions-table");
+
+      if (!actions.length) {
+        target.innerHTML = "<p class='muted'>No response actions available. Create one from a selected case.</p>";
+        return;
+      }
+
+      const rows = actions.map((item) => {
+        const status = String(item.status || "").toLowerCase();
+        return `
+          <tr class="alert-row" onclick="selectResponseAction('${escapeHtml(item.action_id)}')">
+            <td><strong>${escapeHtml(item.action_id)}</strong><br><span class="muted">${escapeHtml(item.case_id || "")}</span></td>
+            <td>${escapeHtml(item.title || "")}</td>
+            <td>${escapeHtml(item.playbook_id || "")}</td>
+            <td><span class="pill ${escapeHtml(status)}">${escapeHtml(item.status || "")}</span></td>
+            <td>${escapeHtml(item.approval_status || "")}</td>
+            <td>${escapeHtml(item.approved_by || "pending")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      target.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Title</th>
+              <th>Playbook</th>
+              <th>Status</th>
+              <th>Approval</th>
+              <th>Approved By</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    async function selectResponseAction(actionId) {
+      selectedResponseActionId = actionId;
+      document.getElementById("selected-response-action").value = actionId;
+      await loadResponseActionDetail();
+    }
+
+    async function loadResponseActionDetail() {
+      const target = document.getElementById("response-action-detail");
+
+      if (!selectedResponseActionId) {
+        target.textContent = "Select a response action to view approval and governance records.";
+        return;
+      }
+
+      try {
+        const data = await fetchJson(`${API_BASE}/api/response/actions/${encodeURIComponent(selectedResponseActionId)}`);
+        target.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        target.textContent = `Response action detail unavailable: ${error.message}`;
+      }
+    }
+
+    function requireSelectedResponseAction() {
+      if (!selectedResponseActionId) {
+        throw new Error("Select a response action first.");
+      }
+    }
+
+    function requireSelectedCaseForResponse() {
+      if (!selectedCaseId) {
+        throw new Error("Select a case from Case Management first.");
+      }
+    }
+
+    async function createResponseActionFromSelectedCase() {
+      const message = document.getElementById("response-action-message");
+
+      try {
+        requireSelectedCaseForResponse();
+
+        const playbookId = document.getElementById("response-playbook").value;
+        const titleInput = document.getElementById("response-action-title");
+        const descriptionInput = document.getElementById("response-action-description");
+
+        const title = titleInput.value.trim() || `Governed response action for ${selectedCaseId}`;
+        const description = descriptionInput.value.trim() || "Human-approved simulated response action.";
+
+        const data = await fetchJson(`${API_BASE}/api/cases/${encodeURIComponent(selectedCaseId)}/response-actions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            playbook_id: playbookId,
+            requested_by: "l2-analyst-01",
+            title,
+            description
+          })
+        });
+
+        selectedResponseActionId = data.action.action_id;
+        document.getElementById("selected-response-action").value = selectedResponseActionId;
+
+        message.textContent = `Created response action ${selectedResponseActionId}.`;
+        message.className = "message ok";
+
+        await loadResponseActions();
+        await loadResponseActionDetail();
+      } catch (error) {
+        message.textContent = `Create response action failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function approveSelectedResponseAction() {
+      const message = document.getElementById("response-action-message");
+
+      try {
+        requireSelectedResponseAction();
+
+        const reason = document.getElementById("response-approval-reason").value.trim() || "Approved for simulated containment validation only.";
+
+        const data = await fetchJson(`${API_BASE}/api/response/actions/${encodeURIComponent(selectedResponseActionId)}/approve`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            approver: "soc-lead-01",
+            reason
+          })
+        });
+
+        message.textContent = `Approved response action ${data.action.action_id}.`;
+        message.className = "message ok";
+
+        await loadResponseActions();
+        await loadResponseActionDetail();
+      } catch (error) {
+        message.textContent = `Approval failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function rejectSelectedResponseAction() {
+      const message = document.getElementById("response-action-message");
+
+      try {
+        requireSelectedResponseAction();
+
+        const reason = document.getElementById("response-approval-reason").value.trim() || "Rejected by SOC lead.";
+
+        const data = await fetchJson(`${API_BASE}/api/response/actions/${encodeURIComponent(selectedResponseActionId)}/reject`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            approver: "soc-lead-01",
+            reason
+          })
+        });
+
+        message.textContent = `Rejected response action ${data.action.action_id}.`;
+        message.className = "message ok";
+
+        await loadResponseActions();
+        await loadResponseActionDetail();
+      } catch (error) {
+        message.textContent = `Rejection failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
+    async function executeSelectedResponseAction() {
+      const message = document.getElementById("response-action-message");
+
+      try {
+        requireSelectedResponseAction();
+
+        const data = await fetchJson(`${API_BASE}/api/response/actions/${encodeURIComponent(selectedResponseActionId)}/execute`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            actor: "soc-lead-01",
+            execution_mode: "simulated"
+          })
+        });
+
+        message.textContent = `Executed simulated response action ${data.action.action_id}.`;
+        message.className = "message ok";
+
+        await loadResponseActions();
+        await loadResponseActionDetail();
+      } catch (error) {
+        message.textContent = `Simulated execution failed: ${error.message}`;
+        message.className = "message error";
+      }
+    }
+
     loadHealth();
     loadWorkbench();
+    loadResponsePlaybooks();
+    loadResponseActions();
     loadCases();
   </script>
 </body>
