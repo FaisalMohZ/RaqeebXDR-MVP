@@ -2885,3 +2885,273 @@ def lifecycle_summary(limit: int = 10) -> dict[str, Any]:
         "snapshots": snapshots,
     }
 
+
+# ---------------------------------------------------------------------------
+# Phase 10: Demo simulator, reset, replay, and pipeline status API
+# Scope: backend-backed demo control for repeatable SOC/XDR demo execution.
+# ---------------------------------------------------------------------------
+
+PHASE10_DEMO_STATUS_SCHEMA_VERSION = "raqeeb.demo.status.v1"
+PHASE10_DEMO_RESET_SCHEMA_VERSION = "raqeeb.demo.reset.v1"
+PHASE10_DEMO_RUN_SCHEMA_VERSION = "raqeeb.demo.run.v1"
+PHASE10_PIPELINE_STATUS_SCHEMA_VERSION = "raqeeb.system.pipeline_status.v1"
+
+ENDPOINT_SIMULATOR_URL = os.getenv("ENDPOINT_SIMULATOR_URL", "http://endpoint-simulator:8096").rstrip("/")
+RAW_ENDPOINT_TOPIC = os.getenv("RAW_ENDPOINT_TOPIC", "raw.endpoint")
+
+PHASE10_DEMO_INDICES = [
+    "sec-events-000001",
+    "sec-alerts-000001",
+    "sec-detections-000001",
+    "sec-risk-000001",
+    "sec-ml-000001",
+    "sec-xai-000001",
+    "sec-ti-matches-000001",
+    "sec-dlq-000001",
+]
+
+
+def _phase10_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _phase10_http_json(name: str, url: str, method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    try:
+        if method == "POST":
+            response = requests.post(url, json=payload or {}, timeout=10)
+        else:
+            response = requests.get(url, timeout=5)
+
+        if not response.ok:
+            return {
+                "name": name,
+                "status": "degraded",
+                "detail": f"http_{response.status_code}",
+                "url": url,
+            }
+
+        data = response.json()
+        return {
+            "name": name,
+            "status": "healthy",
+            "detail": "ok",
+            "url": url,
+            "data": data,
+        }
+    except Exception as exc:
+        return {
+            "name": name,
+            "status": "unhealthy",
+            "detail": str(exc),
+            "url": url,
+        }
+
+
+def _phase10_opensearch_count(index_name: str) -> int:
+    opensearch_url = os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
+    try:
+        response = requests.get(f"{opensearch_url}/{index_name}/_count", timeout=5)
+        if not response.ok:
+            return 0
+        return int(response.json().get("count", 0))
+    except Exception:
+        return 0
+
+
+def _phase10_delete_demo_docs(demo_run_id: str) -> list[dict[str, Any]]:
+    opensearch_url = os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
+    query = {
+        "conflicts": "proceed",
+        "query": {
+            "bool": {
+                "should": [
+                    {"term": {"demo_run_id.keyword": demo_run_id}},
+                    {"term": {"demo_run_id": demo_run_id}},
+                ],
+                "minimum_should_match": 1,
+            }
+        },
+    }
+
+    results: list[dict[str, Any]] = []
+
+    for index_name in PHASE10_DEMO_INDICES:
+        try:
+            response = requests.post(
+                f"{opensearch_url}/{index_name}/_delete_by_query?refresh=true",
+                json=query,
+                timeout=20,
+            )
+            if response.ok:
+                body = response.json()
+                results.append({
+                    "index": index_name,
+                    "status": "ok",
+                    "deleted": int(body.get("deleted", 0)),
+                })
+            else:
+                results.append({
+                    "index": index_name,
+                    "status": "degraded",
+                    "detail": f"http_{response.status_code}",
+                    "deleted": 0,
+                })
+        except Exception as exc:
+            results.append({
+                "index": index_name,
+                "status": "unhealthy",
+                "detail": str(exc),
+                "deleted": 0,
+            })
+
+    return results
+
+
+@app.get("/api/system/pipeline/status")
+def phase10_pipeline_status() -> dict[str, Any]:
+    endpoint_health = _phase10_http_json("endpoint-simulator", f"{ENDPOINT_SIMULATOR_URL}/health")
+    endpoint_scenarios = _phase10_http_json("endpoint-simulator-scenarios", f"{ENDPOINT_SIMULATOR_URL}/scenarios")
+
+    service_checks = [
+        ok("dashboard-api"),
+        kafka_check(),
+        postgres_check(),
+        http_check("opensearch", os.getenv("OPENSEARCH_URL", "http://opensearch:9200")),
+        endpoint_health,
+        endpoint_scenarios,
+    ]
+
+    index_counts = {
+        index_name: _phase10_opensearch_count(index_name)
+        for index_name in PHASE10_DEMO_INDICES
+    }
+
+    unhealthy = [item for item in service_checks if item.get("status") != "healthy"]
+    status = "healthy" if not unhealthy else "degraded"
+
+    return {
+        "schema_version": PHASE10_PIPELINE_STATUS_SCHEMA_VERSION,
+        "phase": "phase10",
+        "status": status,
+        "timestamp": _phase10_now(),
+        "raw_endpoint_topic": RAW_ENDPOINT_TOPIC,
+        "services": service_checks,
+        "indices": index_counts,
+    }
+
+
+@app.get("/api/demo/status")
+def phase10_demo_status() -> dict[str, Any]:
+    endpoint_health = _phase10_http_json("endpoint-simulator", f"{ENDPOINT_SIMULATOR_URL}/health")
+    scenarios = _phase10_http_json("endpoint-simulator-scenarios", f"{ENDPOINT_SIMULATOR_URL}/scenarios")
+    pipeline = phase10_pipeline_status()
+
+    scenario_data = scenarios.get("data", {})
+    scenario_count = int(scenario_data.get("count", 0)) if isinstance(scenario_data, dict) else 0
+
+    status = "ready" if endpoint_health.get("status") == "healthy" and pipeline.get("status") in {"healthy", "degraded"} else "not_ready"
+
+    return {
+        "schema_version": PHASE10_DEMO_STATUS_SCHEMA_VERSION,
+        "phase": "phase10",
+        "status": status,
+        "timestamp": _phase10_now(),
+        "endpoint_simulator_url": ENDPOINT_SIMULATOR_URL,
+        "raw_endpoint_topic": RAW_ENDPOINT_TOPIC,
+        "scenario_count": scenario_count,
+        "endpoint_simulator": endpoint_health,
+        "scenarios": scenario_data.get("scenarios", []) if isinstance(scenario_data, dict) else [],
+        "pipeline_status": pipeline,
+    }
+
+
+@app.post("/api/demo/reset")
+def phase10_demo_reset(payload: dict[str, Any]) -> dict[str, Any]:
+    demo_run_id = str(payload.get("demo_run_id", "")).strip()
+
+    if not demo_run_id:
+        raise HTTPException(status_code=400, detail="demo_run_id is required")
+
+    results = _phase10_delete_demo_docs(demo_run_id)
+    deleted_total = sum(int(item.get("deleted", 0)) for item in results)
+
+    return {
+        "schema_version": PHASE10_DEMO_RESET_SCHEMA_VERSION,
+        "phase": "phase10",
+        "status": "completed",
+        "timestamp": _phase10_now(),
+        "demo_run_id": demo_run_id,
+        "deleted_total": deleted_total,
+        "results": results,
+    }
+
+
+@app.post("/api/demo/run-scenario")
+def phase10_demo_run_scenario(payload: dict[str, Any]) -> dict[str, Any]:
+    scenario_id = str(payload.get("scenario_id", "")).strip()
+    demo_run_id = str(payload.get("demo_run_id", "")).strip() or f"demo-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+
+    if not scenario_id:
+        raise HTTPException(status_code=400, detail="scenario_id is required")
+
+    try:
+        response = requests.post(
+            f"{ENDPOINT_SIMULATOR_URL}/scenarios/{scenario_id}/emit",
+            params={"demo_run_id": demo_run_id},
+            timeout=20,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    if not response.ok:
+        raise HTTPException(status_code=response.status_code, detail=response.text)
+
+    simulator_result = response.json()
+
+    return {
+        "schema_version": PHASE10_DEMO_RUN_SCHEMA_VERSION,
+        "phase": "phase10",
+        "action": "run_scenario",
+        "status": "completed",
+        "timestamp": _phase10_now(),
+        "demo_run_id": demo_run_id,
+        "scenario_id": scenario_id,
+        "simulator_result": simulator_result,
+    }
+
+
+@app.post("/api/demo/run-full")
+def phase10_demo_run_full(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    payload = payload or {}
+    demo_run_id = str(payload.get("demo_run_id", "")).strip() or f"demo-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    scenario_ids = payload.get("scenario_ids")
+
+    replay_payload: dict[str, Any] = {"demo_run_id": demo_run_id}
+
+    if scenario_ids:
+        replay_payload["scenario_ids"] = scenario_ids
+
+    try:
+        response = requests.post(
+            f"{ENDPOINT_SIMULATOR_URL}/replay",
+            json=replay_payload,
+            timeout=30,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    if not response.ok:
+        raise HTTPException(status_code=response.status_code, detail=response.text)
+
+    simulator_result = response.json()
+
+    return {
+        "schema_version": PHASE10_DEMO_RUN_SCHEMA_VERSION,
+        "phase": "phase10",
+        "action": "run_full",
+        "status": "completed",
+        "timestamp": _phase10_now(),
+        "demo_run_id": demo_run_id,
+        "simulator_result": simulator_result,
+    }
+
