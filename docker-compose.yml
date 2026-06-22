@@ -1,6 +1,19 @@
 name: raqeebxdr_v2
 
 services:
+  endpoint-simulator:
+    build:
+      context: ./services/endpoint-simulator
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      RAW_ENDPOINT_TOPIC: raw.endpoint
+    ports:
+      - "8096:8096"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
+
   kafka:
     image: apache/kafka:3.7.0
     ports:
