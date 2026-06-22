@@ -3155,3 +3155,299 @@ def phase10_demo_run_full(payload: dict[str, Any] | None = None) -> dict[str, An
         "simulator_result": simulator_result,
     }
 
+
+# ---------------------------------------------------------------------------
+# Phase 11: Connectors, GitOps readiness, source health, tuning, suppression
+# Scope: API-backed operational readiness for connector onboarding and tuning.
+# ---------------------------------------------------------------------------
+
+PHASE11_CONNECTOR_CATALOG_SCHEMA_VERSION = "raqeeb.connectors.catalog.v1"
+PHASE11_CONNECTOR_HEALTH_SCHEMA_VERSION = "raqeeb.connectors.health.v1"
+PHASE11_SOURCE_HEALTH_SCHEMA_VERSION = "raqeeb.source_health.summary.v1"
+PHASE11_TUNING_RECOMMENDATION_SCHEMA_VERSION = "raqeeb.tuning.recommendations.v1"
+PHASE11_SUPPRESSION_RULE_SCHEMA_VERSION = "raqeeb.suppressions.rules.v1"
+PHASE11_GITOPS_STATUS_SCHEMA_VERSION = "raqeeb.gitops.status.v1"
+
+CONNECTOR_CATALOG_PATH = os.getenv("CONNECTOR_CATALOG_PATH", "configs/connectors/catalog.json")
+GITOPS_STATUS_PATH = os.getenv("GITOPS_STATUS_PATH", "gitops/status.json")
+SOURCE_HEALTH_INDEX = os.getenv("SOURCE_HEALTH_INDEX", "sec-source-health-000001")
+SUPPRESSIONS_INDEX = os.getenv("SUPPRESSIONS_INDEX", "sec-suppressions-000001")
+SUPPRESSED_INDEX = os.getenv("SUPPRESSED_INDEX", "sec-suppressed-000001")
+
+
+def _phase11_pg_dsn() -> str:
+    return os.getenv(
+        "POSTGRES_DSN",
+        "postgresql://"
+        + os.getenv("POSTGRES_USER", "raqeeb")
+        + ":"
+        + os.getenv("POSTGRES_PASSWORD", "raqeeb_demo_password")
+        + "@"
+        + os.getenv("POSTGRES_HOST", "postgres")
+        + ":"
+        + os.getenv("POSTGRES_PORT", "5432")
+        + "/"
+        + os.getenv("POSTGRES_DB", "raqeebxdr"),
+    )
+
+
+def _phase11_json_safe(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value.isoformat().replace("+00:00", "Z")
+    return value
+
+
+def _phase11_row_json(row: dict[str, Any]) -> dict[str, Any]:
+    return {key: _phase11_json_safe(value) for key, value in row.items()}
+
+
+def _phase11_table_columns(table_name: str) -> list[str]:
+    allowed = {"tuning_recommendations", "suppression_rules"}
+    if table_name not in allowed:
+        raise HTTPException(status_code=400, detail="unsupported table")
+
+    with psycopg.connect(_phase11_pg_dsn(), connect_timeout=5) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                """
+                select column_name
+                from information_schema.columns
+                where table_schema = 'public'
+                  and table_name = %s
+                order by ordinal_position
+                """,
+                (table_name,),
+            )
+            return [str(row["column_name"]) for row in cur.fetchall()]
+
+
+def _phase11_fetch_table_rows(table_name: str, limit: int) -> tuple[list[str], list[dict[str, Any]]]:
+    allowed = {"tuning_recommendations", "suppression_rules"}
+    if table_name not in allowed:
+        raise HTTPException(status_code=400, detail="unsupported table")
+
+    safe_limit = max(1, min(int(limit), 100))
+    columns = _phase11_table_columns(table_name)
+
+    if not columns:
+        return [], []
+
+    if "created_at" in columns:
+        order_clause = " order by created_at desc"
+    elif "id" in columns:
+        order_clause = " order by id desc"
+    else:
+        order_clause = ""
+
+    query = f"select * from {table_name}{order_clause} limit %s"
+
+    with psycopg.connect(_phase11_pg_dsn(), connect_timeout=5) as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(query, (safe_limit,))
+            rows = [_phase11_row_json(dict(row)) for row in cur.fetchall()]
+
+    return columns, rows
+
+
+def _phase11_json_file(path: str) -> dict[str, Any]:
+    import json
+    from pathlib import Path
+
+    file_path = Path(path)
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail=f"missing file: {path}")
+
+    return json.loads(file_path.read_text())
+
+
+def _phase11_index_count(index_name: str) -> int:
+    opensearch_url = os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
+    try:
+        response = requests.get(f"{opensearch_url}/{index_name}/_count", timeout=5)
+        if not response.ok:
+            return 0
+        return int(response.json().get("count", 0))
+    except Exception:
+        return 0
+
+
+def _phase11_connector_check(connector: dict[str, Any]) -> dict[str, Any]:
+    connector_id = connector.get("connector_id", "unknown")
+    status = connector.get("status", "unknown")
+    mode = connector.get("mode", "unknown")
+    health_url = connector.get("health_url")
+
+    if mode == "design_stub" or status == "planned":
+        return {
+            "connector_id": connector_id,
+            "name": connector.get("name"),
+            "type": connector.get("type"),
+            "status": "planned",
+            "mode": mode,
+            "detail": "design-level connector; runtime health not expected",
+        }
+
+    if not health_url:
+        return {
+            "connector_id": connector_id,
+            "name": connector.get("name"),
+            "type": connector.get("type"),
+            "status": "degraded",
+            "mode": mode,
+            "detail": "missing health_url",
+        }
+
+    if str(health_url).startswith("http://") or str(health_url).startswith("https://"):
+        result = _phase10_http_json(str(connector.get("name", connector_id)), str(health_url))
+        return {
+            "connector_id": connector_id,
+            "name": connector.get("name"),
+            "type": connector.get("type"),
+            "status": result["status"],
+            "mode": mode,
+            "detail": result.get("detail"),
+            "health_url": health_url,
+        }
+
+    if str(health_url).startswith("tcp://"):
+        try:
+            host_port = str(health_url).replace("tcp://", "", 1)
+            host, port = host_port.split(":", 1)
+            with socket.create_connection((host, int(port)), timeout=3):
+                status_value = "healthy"
+                detail = "tcp_connect_ok"
+        except Exception as exc:
+            status_value = "unhealthy"
+            detail = str(exc)
+
+        return {
+            "connector_id": connector_id,
+            "name": connector.get("name"),
+            "type": connector.get("type"),
+            "status": status_value,
+            "mode": mode,
+            "detail": detail,
+            "health_url": health_url,
+        }
+
+    if str(health_url).startswith("postgresql://"):
+        pg = postgres_check()
+        return {
+            "connector_id": connector_id,
+            "name": connector.get("name"),
+            "type": connector.get("type"),
+            "status": pg["status"],
+            "mode": mode,
+            "detail": pg.get("detail"),
+            "health_url": health_url,
+        }
+
+    return {
+        "connector_id": connector_id,
+        "name": connector.get("name"),
+        "type": connector.get("type"),
+        "status": "degraded",
+        "mode": mode,
+        "detail": "unsupported health_url scheme",
+        "health_url": health_url,
+    }
+
+
+@app.get("/api/connectors/catalog")
+def phase11_connectors_catalog() -> dict[str, Any]:
+    catalog = _phase11_json_file(CONNECTOR_CATALOG_PATH)
+    connectors = catalog.get("connectors", [])
+
+    return {
+        "schema_version": PHASE11_CONNECTOR_CATALOG_SCHEMA_VERSION,
+        "phase": "phase11",
+        "count": len(connectors),
+        "connectors": connectors,
+    }
+
+
+@app.get("/api/connectors/health")
+def phase11_connectors_health() -> dict[str, Any]:
+    catalog = _phase11_json_file(CONNECTOR_CATALOG_PATH)
+    connectors = catalog.get("connectors", [])
+    checks = [_phase11_connector_check(connector) for connector in connectors]
+
+    active_checks = [item for item in checks if item.get("status") != "planned"]
+    unhealthy = [item for item in active_checks if item.get("status") != "healthy"]
+
+    return {
+        "schema_version": PHASE11_CONNECTOR_HEALTH_SCHEMA_VERSION,
+        "phase": "phase11",
+        "status": "healthy" if not unhealthy else "degraded",
+        "count": len(checks),
+        "healthy_count": sum(1 for item in checks if item.get("status") == "healthy"),
+        "planned_count": sum(1 for item in checks if item.get("status") == "planned"),
+        "checks": checks,
+    }
+
+
+@app.get("/api/source-health/summary")
+def phase11_source_health_summary() -> dict[str, Any]:
+    connector_health = phase11_connectors_health()
+
+    index_counts = {
+        SOURCE_HEALTH_INDEX: _phase11_index_count(SOURCE_HEALTH_INDEX),
+        SUPPRESSIONS_INDEX: _phase11_index_count(SUPPRESSIONS_INDEX),
+        SUPPRESSED_INDEX: _phase11_index_count(SUPPRESSED_INDEX),
+    }
+
+    return {
+        "schema_version": PHASE11_SOURCE_HEALTH_SCHEMA_VERSION,
+        "phase": "phase11",
+        "status": connector_health["status"],
+        "connector_health": connector_health,
+        "indices": index_counts,
+    }
+
+
+@app.get("/api/tuning/recommendations")
+def phase11_tuning_recommendations(limit: int = 25) -> dict[str, Any]:
+    try:
+        columns, rows = _phase11_fetch_table_rows("tuning_recommendations", limit)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return {
+        "schema_version": PHASE11_TUNING_RECOMMENDATION_SCHEMA_VERSION,
+        "phase": "phase11",
+        "table": "tuning_recommendations",
+        "columns": columns,
+        "count": len(rows),
+        "recommendations": rows,
+    }
+
+
+@app.get("/api/suppressions/rules")
+def phase11_suppression_rules(limit: int = 25) -> dict[str, Any]:
+    try:
+        columns, rows = _phase11_fetch_table_rows("suppression_rules", limit)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    return {
+        "schema_version": PHASE11_SUPPRESSION_RULE_SCHEMA_VERSION,
+        "phase": "phase11",
+        "table": "suppression_rules",
+        "columns": columns,
+        "count": len(rows),
+        "rules": rows,
+    }
+
+
+@app.get("/api/gitops/status")
+def phase11_gitops_status() -> dict[str, Any]:
+    status = _phase11_json_file(GITOPS_STATUS_PATH)
+
+    return {
+        "schema_version": PHASE11_GITOPS_STATUS_SCHEMA_VERSION,
+        "phase": "phase11",
+        "status": status.get("status", "unknown"),
+        "strategy": status.get("strategy"),
+        "controls": status.get("controls", []),
+    }
+

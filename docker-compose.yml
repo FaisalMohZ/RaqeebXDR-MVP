@@ -218,6 +218,8 @@ services:
       KAFKA_HOST: "${KAFKA_HOST:-kafka}"
       KAFKA_PORT: "${KAFKA_PORT:-9092}"
       ML_MODEL_CARD_URL: "http://layer3-ml:8087/model-card"
+      CONNECTOR_CATALOG_PATH: /configs/connectors/catalog.json
+      GITOPS_STATUS_PATH: /gitops/status.json
     depends_on:
       kafka:
         condition: service_healthy
@@ -233,6 +235,9 @@ services:
       timeout: 5s
       retries: 12
 
+    volumes:
+      - ./configs:/configs:ro
+      - ./gitops:/gitops:ro
   dashboard-ui:
     image: nginx:1.27-alpine
     ports:

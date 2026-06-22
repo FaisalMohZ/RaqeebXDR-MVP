@@ -1,0 +1,17 @@
+global:
+  phase: phase11
+
+dashboardApi:
+  enabled: true
+  image: raqeebxdr/dashboard-api
+  tag: "0.11.0"
+
+dashboardUi:
+  enabled: true
+  image: raqeebxdr/dashboard-ui
+  tag: "0.11.0"
+
+endpointSimulator:
+  enabled: true
+  image: raqeebxdr/endpoint-simulator
+  tag: "0.11.0"

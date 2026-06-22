@@ -1,0 +1,25 @@
+name: Raqeeb XDR Validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "phase/**"
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python syntax
+        run: |
+          python -m py_compile apps/dashboard-api/app/main.py
+          python -m py_compile services/endpoint-simulator/app.py
+      - name: Validate shell scripts
+        run: |
+          bash -n scripts/reset_demo_data.sh
+          bash -n scripts/run_full_demo.sh
+          bash -n scripts/validate_phase.sh
+      - name: Validate compose file
+        run: docker compose config >/tmp/raqeeb-compose.yml

@@ -1,0 +1,61 @@
+{
+  "schema_version": "raqeeb.connectors.catalog.v1",
+  "phase": "phase11",
+  "connectors": [
+    {
+      "connector_id": "conn-endpoint-simulator",
+      "name": "Endpoint Simulator",
+      "type": "endpoint",
+      "mode": "active",
+      "status": "enabled",
+      "health_url": "http://endpoint-simulator:8096/health",
+      "data_topics": ["raw.endpoint"],
+      "owner": "security-engineering",
+      "description": "Phase 10 simulator connector for repeatable endpoint telemetry replay."
+    },
+    {
+      "connector_id": "conn-kafka",
+      "name": "Kafka Event Bus",
+      "type": "message_bus",
+      "mode": "active",
+      "status": "enabled",
+      "health_url": "tcp://kafka:9092",
+      "data_topics": ["raw.endpoint", "normalized.security", "enriched.security", "alerts.security", "ml.findings"],
+      "owner": "platform-engineering",
+      "description": "Core event backbone for telemetry, enrichment, detection, ML, and alert flow."
+    },
+    {
+      "connector_id": "conn-opensearch",
+      "name": "OpenSearch Security Data Store",
+      "type": "data_store",
+      "mode": "active",
+      "status": "enabled",
+      "health_url": "http://opensearch:9200",
+      "data_topics": [],
+      "owner": "platform-engineering",
+      "description": "Search and analytics backend for events, detections, cases, evidence, audit, and lifecycle records."
+    },
+    {
+      "connector_id": "conn-postgres",
+      "name": "PostgreSQL Workflow Store",
+      "type": "workflow_store",
+      "mode": "active",
+      "status": "enabled",
+      "health_url": "postgresql://postgres:5432/raqeebxdr",
+      "data_topics": [],
+      "owner": "soc-platform",
+      "description": "Transactional store for SOC workflow, cases, response governance, tuning, and suppression state."
+    },
+    {
+      "connector_id": "conn-darkweb-design",
+      "name": "Dark Web Intel Connector",
+      "type": "threat_intel",
+      "mode": "design_stub",
+      "status": "planned",
+      "health_url": null,
+      "data_topics": ["enriched.security"],
+      "owner": "threat-intelligence",
+      "description": "Design-level placeholder for future dark web monitoring integration. No live scraping or unsafe collection is implemented."
+    }
+  ]
+}
