@@ -1,0 +1,36 @@
+{
+  "schema_version": "raqeeb.rule_tuning.export.v1",
+  "phase": "phase11",
+  "status": "generated",
+  "scope": "detection-rule-tuning",
+  "recommendations": [
+    {
+      "recommendation_id": "TUNE-phase11-bruteforce-window",
+      "rule_id": "RXDR-RULE-0001",
+      "rule_name": "Brute Force to Successful Login",
+      "reason": "Phase 11 tuning recommends making the brute-force rule more explicit about failed-login threshold, successful-login follow-up, and source-IP reputation.",
+      "proposed_patch": {
+        "correlation_window": "5m",
+        "minimum_failed_logins": 5,
+        "requires_successful_login_after_failures": true,
+        "risk_adjustment": {
+          "ioc_match_bonus": 15,
+          "privileged_user_bonus": 10,
+          "demo_noise_suppression_allowed": true
+        }
+      },
+      "expected_outcome": "Reduce false positives from repeated demo replays while preserving the high-risk credential-access detection path."
+    }
+  ],
+  "suppression_rules": [
+    {
+      "suppression_id": "SUP-phase11-demo-noise",
+      "scope": "demo-noise-control",
+      "active": true,
+      "criteria": {
+        "demo_run_id_prefix": "phase10-",
+        "reason": "Suppress repeated demo replay noise only; never suppress production telemetry."
+      }
+    }
+  ]
+}
