@@ -1,0 +1,32 @@
+{
+    "schema_version": "raqeeb.roles.catalog.v1",
+    "phase": "flight2b",
+    "status": "ready",
+    "roles": [
+        {
+            "role": "soc_l1",
+            "name": "SOC Analyst L1",
+            "purpose": "Initial alert triage, assignment, notes, case creation, and escalation."
+        },
+        {
+            "role": "soc_l2",
+            "name": "SOC Analyst L2",
+            "purpose": "Advanced investigation of escalated, high-risk, or privileged-user alerts."
+        },
+        {
+            "role": "soc_lead",
+            "name": "SOC Lead",
+            "purpose": "Governance, review approvals, response approval, false-positive approval, workload control."
+        },
+        {
+            "role": "incident_commander",
+            "name": "Incident Commander",
+            "purpose": "Major incident coordination for business-impacting or multi-case incidents."
+        },
+        {
+            "role": "executive_ciso",
+            "name": "Executive / CISO",
+            "purpose": "Operational risk posture, noise reduction, compliance, cost, ML/XAI value."
+        }
+    ]
+}

@@ -1,0 +1,17 @@
+419:              <button class="danger" id="demo-reset">Reset Demo Data</button>
+420:              <button id="demo-run-full">Run Full Demo</button>
+421:              <button class="secondary" id="demo-bruteforce">Run Brute Force</button>
+422:              <button class="secondary" id="demo-staging">Run Data Staging</button>
+672:    const state = {
+808:    async function loadDemo() {
+816:          ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
+826:    async function runDemoAction(label, path, body = {}) {
+832:        await Promise.all([loadDemo(), loadExecutive(), loadSoc()]);
+1198:      if (view === "demo") return loadDemo();
+1217:      document.getElementById("demo-refresh").addEventListener("click", loadDemo);
+1218:      document.getElementById("demo-reset").addEventListener("click", () => {
+1219:        if (confirm("Reset demo data? Continue only if this is a demo dataset.")) runDemoAction("Reset demo data", "/api/demo/reset", {});
+1221:      document.getElementById("demo-run-full").addEventListener("click", () => runDemoAction("Run full demo", "/api/demo/run-full", {}));
+1222:      document.getElementById("demo-bruteforce").addEventListener("click", () => runDemoAction("Run brute force scenario", "/api/demo/run-scenario", {
+1226:      document.getElementById("demo-staging").addEventListener("click", () => runDemoAction("Run data staging scenario", "/api/demo/run-scenario", {
+1371:        loadDemo(),

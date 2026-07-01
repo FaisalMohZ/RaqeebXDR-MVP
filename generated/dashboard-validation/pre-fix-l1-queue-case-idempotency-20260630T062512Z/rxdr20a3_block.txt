@@ -1,0 +1,198 @@
+    aw["status"] = display_status
+    aw["raw_status"] = db_raw_status or canonical_status
+    aw["assigned_to"] = assigned_to
+    aw["queue"] = owner_queue
+    aw["lock"] = lock_text
+    aw["case_id"] = wf.get("case_id") or aw.get("case_id")
+    aw["closure_disposition"] = wf.get("closure_disposition") or aw.get("closure_disposition")
+    aw["updated_at"] = _rxdr20a3_safe(wf.get("updated_at"))
+
+    row["authoritative_workflow"] = aw
+    row["workflow_status"] = display_status
+    row["status"] = display_status
+
+    if assigned_to:
+        row["assigned_to"] = assigned_to
+
+    row["lock_reason"] = lock_text
+    row["lock"] = lock_text
+    row["queue"] = owner_queue
+
+    routing = dict(row.get("routing") or {})
+    routing["recommended_queue"] = owner_queue
+    row["routing"] = routing
+
+    if wf.get("closure_disposition"):
+        row["closure_disposition"] = wf.get("closure_disposition")
+
+    return row
+
+
+async def _rxdr20a3_canonicalize_role_queue_payload(data):
+    if not isinstance(data, dict):
+        return data
+
+    role = str(data.get("role") or "").strip().lower()
+
+    queue = data.get("queue")
+    reviews = data.get("pending_reviews")
+
+    if not isinstance(queue, list):
+        queue = []
+
+    if not isinstance(reviews, list):
+        reviews = []
+
+    alert_ids = []
+
+    for row in queue + reviews:
+        alert_id = _rxdr20a3_alert_id(row)
+        if alert_id and alert_id not in alert_ids:
+            alert_ids.append(alert_id)
+
+    if not alert_ids:
+        return data
+
+    conn = await _rxdr20a3_connect()
+
+    try:
+        workflows = await _rxdr20a3_latest_workflows(conn, alert_ids)
+        pending_ids = await _rxdr20a3_pending_review_ids(conn, alert_ids)
+    finally:
+        await conn.close()
+
+    def _rxdr20a3_row_status(row):
+        aw = row.get("authoritative_workflow") or {}
+        wf = row.get("workflow") or {}
+        return str(
+            aw.get("status")
+            or row.get("workflow_status")
+            or row.get("status")
+            or wf.get("status")
+            or wf.get("workflow_status")
+            or ""
+        ).strip().lower()
+
+    def _rxdr20a3_row_assigned(row):
+        aw = row.get("authoritative_workflow") or {}
+        wf = row.get("workflow") or {}
+        return str(
+            aw.get("assigned_to")
+            or row.get("assigned_to")
+            or row.get("assigned")
+            or row.get("assignee")
+            or wf.get("assigned_to")
+            or wf.get("assigned")
+            or wf.get("assignee")
+            or ""
+        ).strip().lower()
+
+    def _rxdr20a3_row_visible_for_role(row):
+        st = _rxdr20a3_row_status(row)
+        assigned = _rxdr20a3_row_assigned(row)
+
+        # Reopened pending assignment is SOC Lead-owned until explicitly assigned.
+        if st == "reopened_pending_assignment":
+            return role == "soc_lead"
+
+        # SOC L2 queue must not contain L1-owned returned/open/resolved rows.
+        # L2 sees L2-assigned work, escalated work, submitted L2 work, and L2 closed archive.
+        if role == "soc_l2":
+            if assigned == "soc-lead-01":
+                return False
+            if assigned.startswith("l1-"):
+                return False
+            return assigned.startswith("l2-") or st in {"escalated", "escalated_to_l2"}
+
+        # Keep L1 broad for now because the UI uses this data for L2-count visibility.
+        # L2-owned rows are rendered read-only/With L2 in L1, not actionable.
+        if role == "soc_l1":
+            return True
+
+        # SOC Lead keeps broad visibility for Pending Review / Open Analyst Work / Archive.
+        if role == "soc_lead":
+            return True
+
+        return True
+
+    data["pending_reviews"] = [
+        r for r in reviews
+        if _rxdr20a3_alert_id(r) in pending_ids
+    ]
+
+    canonical_queue = [
+        _rxdr20a3_apply_workflow_to_row(row, workflows.get(_rxdr20a3_alert_id(row)), pending_ids)
+        for row in queue
+    ]
+
+    data["queue"] = [
+        row for row in canonical_queue
+        if _rxdr20a3_row_visible_for_role(row)
+    ]
+
+    if isinstance(data.get("counts"), dict):
+        data["counts"]["pending_lead_reviews"] = len(data["pending_reviews"])
+        data["counts"]["queue_total_after_archive_merge"] = len(data["queue"])
+        if role == "soc_l2":
+            data["counts"]["l2_visible"] = len(data["queue"])
+
+    data["rxdr_fix20a3_authoritative_status"] = True
+    data["rxdr_fix20a3_role_visibility"] = {
+        "status": "applied",
+        "role": role,
+        "rule": "soc_l2_excludes_l1_owned_rows_after_authoritative_workflow_applied"
+    }
+
+    return data
+
+@app.middleware("http")
+async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+    path = request.url.path
+
+    if request.method.upper() != "GET" or path != "/api/soc/role-workflow/queue":
+        return await call_next(request)
+
+    response = await call_next(request)
+
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk
+
+    headers = {
+        k: v for k, v in dict(response.headers).items()
+        if k.lower() not in {"content-length", "transfer-encoding"}
+    }
+
+    content_type = str(response.headers.get("content-type") or "")
+
+    if response.status_code != 200 or "application/json" not in content_type.lower():
+        return _RXDR20A3Response(
+            content=body,
+            status_code=response.status_code,
+            headers=headers,
+            media_type=response.media_type,
+        )
+
+    try:
+        data = _rxdr20a3_json.loads(body.decode("utf-8"))
+        data = await _rxdr20a3_canonicalize_role_queue_payload(data)
+        return _RXDR20A3JSONResponse(
+            _rxdr20a3_safe(data),
+            status_code=response.status_code,
+            headers=headers,
+        )
+    except Exception as exc:
+        return _RXDR20A3JSONResponse(
+            {
+                "schema_version": "raqeeb.soc.role_workflow.queue.fix20a3.v1",
+                "status": "error",
+                "error": "fix20a3_authoritative_queue_failed",
+                "detail": str(exc),
+            },
+            status_code=500,
+        )
+# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS END
+
+# RXDR FIX 20A-4 Clear Stale Lock
+
+# RXDR FIX 20D-CORS SOC Action POST Headers

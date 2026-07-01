@@ -1,0 +1,6 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.action.v1",
+    "status": "blocked",
+    "alert_id": "RXDR-ALERT-1131FDCF",
+    "reason": "submitted_to_soc_lead"
+}

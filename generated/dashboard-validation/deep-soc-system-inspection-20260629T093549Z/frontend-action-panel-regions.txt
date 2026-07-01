@@ -1,0 +1,1015 @@
+
+---- region around line 3088 ----
+  3008	      `;
+  3009	    }).join("");
+  3010	  }
+  3011	
+  3012	  function reviewRows(rs) {
+  3013	    rs = rxdr19UniqueRows(rs || []);
+  3014	
+  3015	    if (!rs || !rs.length) return `<tr><td colspan="7">No pending SOC Lead reviews.</td></tr>`;
+  3016	
+  3017	    return rs.slice(0, 80).map(function (r) {
+  3018	      var alertId = rxdr19AlertId(r);
+  3019	      var rowClass = alertId === selectedAlert ? "selected" : "";
+  3020	      var reviewType = r.review_type || r.type || "closure";
+  3021	
+  3022	      return `
+  3023	        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">
+  3024	          <td><button type="button" data-buyer-select="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">${esc(alertId)}</button></td>
+  3025	          <td>${esc(reviewType)}</td>
+  3026	          <td>${esc(r.label || "")}</td>
+  3027	          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+  3028	          <td>${esc(r.reason || "")}</td>
+  3029	          <td>${esc(r.comment || "")}</td>
+  3030	          <td><span class="badge">${esc(reviewType === "false_positive" ? "FP approval" : "closure approval")}</span></td>
+  3031	        </tr>
+  3032	      `;
+  3033	    }).join("");
+  3034	  }
+  3035	
+  3036	function buttonsHtml() {
+  3037	    var a = arguments[0] || {};
+  3038	    var reviewType = String(arguments[1] || a.review_type || a.type || a.label || "").toLowerCase();
+  3039	
+  3040	    function safeStatus(x) {
+  3041	      try {
+  3042	        return rxdr19Status(x);
+  3043	      } catch (e) {
+  3044	        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+  3045	      }
+  3046	    }
+  3047	
+  3048	    function safeBucket(x) {
+  3049	      try {
+  3050	        return rxdr19Bucket(x);
+  3051	      } catch (e) {
+  3052	        var st = safeStatus(x);
+  3053	        if (st === "pending_lead_review") return "submitted";
+  3054	        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+  3055	        return "active";
+  3056	      }
+  3057	    }
+  3058	
+  3059	    function safeActionState(x) {
+  3060	      try {
+  3061	        return rxdr19ActionState(x);
+  3062	      } catch (e) {
+  3063	        return "Read-only";
+  3064	      }
+  3065	    }
+  3066	
+  3067	    function currentView() {
+  3068	      try {
+  3069	        return rxdr19CurrentView();
+  3070	      } catch (e) {
+  3071	        return "";
+  3072	      }
+  3073	    }
+  3074	
+  3075	    function readOnly(reason) {
+  3076	      return `
+  3077	        <div class="rxdr-actions">
+  3078	          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+  3079	          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+  3080	        </div>
+  3081	      `;
+  3082	    }
+  3083	
+  3084	    function analystButtonsL1() {
+  3085	      return `
+  3086	        <div class="rxdr-actions">
+  3087	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3088	          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+  3089	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3090	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3091	        </div>
+  3092	      `;
+  3093	    }
+  3094	
+  3095	    function analystButtonsL2() {
+  3096	      return `
+  3097	        <div class="rxdr-actions">
+  3098	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3099	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3100	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3101	        </div>
+  3102	      `;
+  3103	    }
+  3104	
+  3105	    function leadPendingButtons() {
+  3106	      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+  3107	
+  3108	      var approve = isFp
+  3109	        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+  3110	        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+  3111	
+  3112	      return `
+  3113	        <div class="rxdr-actions">
+  3114	          ${approve}
+  3115	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3116	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3117	          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+  3118	        </div>
+  3119	      `;
+  3120	    }
+  3121	
+  3122	    function leadReopenButtons() {
+  3123	      return `
+  3124	        <div class="rxdr-actions">
+  3125	          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+  3126	          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+  3127	        </div>
+  3128	      `;
+  3129	    }
+  3130	
+  3131	    function leadAssignmentButtons() {
+  3132	      return `
+  3133	        <div class="rxdr-actions">
+  3134	          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+  3135	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3136	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3137	        </div>
+  3138	      `;
+  3139	    }
+  3140	
+  3141	    var bucket = safeBucket(a);
+  3142	    var actionState = safeActionState(a);
+  3143	    var st = safeStatus(a);
+  3144	    var view = currentView();
+  3145	
+  3146	    if (role === "soc_l1") {
+  3147	      if (actionState !== "Actionable") return readOnly(actionState);
+  3148	      return analystButtonsL1();
+  3149	    }
+  3150	
+  3151	    if (role === "soc_l2") {
+  3152	      if (actionState !== "Actionable") return readOnly(actionState);
+  3153	      return analystButtonsL2();
+  3154	    }
+  3155	
+  3156	    if (role === "soc_lead") {
+  3157	      if (view === "pending_review" || bucket === "submitted" || st === "pending_lead_review") {
+  3158	        return leadPendingButtons();
+  3159	      }
+  3160	
+  3161	      if (view === "closed" || bucket === "closed") {
+  3162	        return leadReopenButtons();
+  3163	      }
+  3164	
+  3165	      if (st === "reopened_pending_assignment") {
+  3166	        return leadAssignmentButtons();
+  3167	      }
+  3168	
+  3169	      return readOnly("Read-only");
+  3170	    }
+  3171	
+  3172	    return readOnly(actionState || "Read-only");
+  3173	  }
+  3174	
+  3175	function render() {
+  3176	    var panel = ensurePanel();
+  3177	    if (!panel) return;
+  3178	
+  3179	    hideOldSocCards();
+  3180	
+  3181	    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+  3182	                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+  3183	                "SOC Lead Pending Review Queue";
+  3184	
+  3185	    var table = workflowTableHtml();
+  3186	
+  3187	    panel.innerHTML = `
+  3188	      <div class="rxdr-head">
+  3189	        <div>
+  3190	          <div class="rxdr-title">SOC Role Workflow</div>
+  3191	          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+  3192	        </div>
+  3193	        <div class="rxdr-tabs">
+  3194	          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+  3195	          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+  3196	          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+  3197	          <button data-buyer-refresh="1">Refresh</button>
+  3198	        </div>
+  3199	      </div>
+  3200	
+  3201	      ${countsHtml(lastData ? lastData.counts : {})}
+  3202	        ${workflowViewTabsHtml()}
+  3203	
+  3204	      <div class="rxdr-layout">
+  3205	        <div class="rxdr-box">
+  3206	          <div style="font-weight:900;margin-bottom:8px;">${esc(title)}</div>
+  3207	          ${lastData ? table : "<p>Loading role queue...</p>"}
+  3208	        </div>
+
+---- region around line 3090 ----
+  3010	  }
+  3011	
+  3012	  function reviewRows(rs) {
+  3013	    rs = rxdr19UniqueRows(rs || []);
+  3014	
+  3015	    if (!rs || !rs.length) return `<tr><td colspan="7">No pending SOC Lead reviews.</td></tr>`;
+  3016	
+  3017	    return rs.slice(0, 80).map(function (r) {
+  3018	      var alertId = rxdr19AlertId(r);
+  3019	      var rowClass = alertId === selectedAlert ? "selected" : "";
+  3020	      var reviewType = r.review_type || r.type || "closure";
+  3021	
+  3022	      return `
+  3023	        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">
+  3024	          <td><button type="button" data-buyer-select="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">${esc(alertId)}</button></td>
+  3025	          <td>${esc(reviewType)}</td>
+  3026	          <td>${esc(r.label || "")}</td>
+  3027	          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+  3028	          <td>${esc(r.reason || "")}</td>
+  3029	          <td>${esc(r.comment || "")}</td>
+  3030	          <td><span class="badge">${esc(reviewType === "false_positive" ? "FP approval" : "closure approval")}</span></td>
+  3031	        </tr>
+  3032	      `;
+  3033	    }).join("");
+  3034	  }
+  3035	
+  3036	function buttonsHtml() {
+  3037	    var a = arguments[0] || {};
+  3038	    var reviewType = String(arguments[1] || a.review_type || a.type || a.label || "").toLowerCase();
+  3039	
+  3040	    function safeStatus(x) {
+  3041	      try {
+  3042	        return rxdr19Status(x);
+  3043	      } catch (e) {
+  3044	        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+  3045	      }
+  3046	    }
+  3047	
+  3048	    function safeBucket(x) {
+  3049	      try {
+  3050	        return rxdr19Bucket(x);
+  3051	      } catch (e) {
+  3052	        var st = safeStatus(x);
+  3053	        if (st === "pending_lead_review") return "submitted";
+  3054	        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+  3055	        return "active";
+  3056	      }
+  3057	    }
+  3058	
+  3059	    function safeActionState(x) {
+  3060	      try {
+  3061	        return rxdr19ActionState(x);
+  3062	      } catch (e) {
+  3063	        return "Read-only";
+  3064	      }
+  3065	    }
+  3066	
+  3067	    function currentView() {
+  3068	      try {
+  3069	        return rxdr19CurrentView();
+  3070	      } catch (e) {
+  3071	        return "";
+  3072	      }
+  3073	    }
+  3074	
+  3075	    function readOnly(reason) {
+  3076	      return `
+  3077	        <div class="rxdr-actions">
+  3078	          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+  3079	          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+  3080	        </div>
+  3081	      `;
+  3082	    }
+  3083	
+  3084	    function analystButtonsL1() {
+  3085	      return `
+  3086	        <div class="rxdr-actions">
+  3087	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3088	          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+  3089	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3090	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3091	        </div>
+  3092	      `;
+  3093	    }
+  3094	
+  3095	    function analystButtonsL2() {
+  3096	      return `
+  3097	        <div class="rxdr-actions">
+  3098	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3099	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3100	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3101	        </div>
+  3102	      `;
+  3103	    }
+  3104	
+  3105	    function leadPendingButtons() {
+  3106	      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+  3107	
+  3108	      var approve = isFp
+  3109	        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+  3110	        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+  3111	
+  3112	      return `
+  3113	        <div class="rxdr-actions">
+  3114	          ${approve}
+  3115	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3116	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3117	          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+  3118	        </div>
+  3119	      `;
+  3120	    }
+  3121	
+  3122	    function leadReopenButtons() {
+  3123	      return `
+  3124	        <div class="rxdr-actions">
+  3125	          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+  3126	          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+  3127	        </div>
+  3128	      `;
+  3129	    }
+  3130	
+  3131	    function leadAssignmentButtons() {
+  3132	      return `
+  3133	        <div class="rxdr-actions">
+  3134	          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+  3135	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3136	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3137	        </div>
+  3138	      `;
+  3139	    }
+  3140	
+  3141	    var bucket = safeBucket(a);
+  3142	    var actionState = safeActionState(a);
+  3143	    var st = safeStatus(a);
+  3144	    var view = currentView();
+  3145	
+  3146	    if (role === "soc_l1") {
+  3147	      if (actionState !== "Actionable") return readOnly(actionState);
+  3148	      return analystButtonsL1();
+  3149	    }
+  3150	
+  3151	    if (role === "soc_l2") {
+  3152	      if (actionState !== "Actionable") return readOnly(actionState);
+  3153	      return analystButtonsL2();
+  3154	    }
+  3155	
+  3156	    if (role === "soc_lead") {
+  3157	      if (view === "pending_review" || bucket === "submitted" || st === "pending_lead_review") {
+  3158	        return leadPendingButtons();
+  3159	      }
+  3160	
+  3161	      if (view === "closed" || bucket === "closed") {
+  3162	        return leadReopenButtons();
+  3163	      }
+  3164	
+  3165	      if (st === "reopened_pending_assignment") {
+  3166	        return leadAssignmentButtons();
+  3167	      }
+  3168	
+  3169	      return readOnly("Read-only");
+  3170	    }
+  3171	
+  3172	    return readOnly(actionState || "Read-only");
+  3173	  }
+  3174	
+  3175	function render() {
+  3176	    var panel = ensurePanel();
+  3177	    if (!panel) return;
+  3178	
+  3179	    hideOldSocCards();
+  3180	
+  3181	    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+  3182	                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+  3183	                "SOC Lead Pending Review Queue";
+  3184	
+  3185	    var table = workflowTableHtml();
+  3186	
+  3187	    panel.innerHTML = `
+  3188	      <div class="rxdr-head">
+  3189	        <div>
+  3190	          <div class="rxdr-title">SOC Role Workflow</div>
+  3191	          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+  3192	        </div>
+  3193	        <div class="rxdr-tabs">
+  3194	          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+  3195	          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+  3196	          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+  3197	          <button data-buyer-refresh="1">Refresh</button>
+  3198	        </div>
+  3199	      </div>
+  3200	
+  3201	      ${countsHtml(lastData ? lastData.counts : {})}
+  3202	        ${workflowViewTabsHtml()}
+  3203	
+  3204	      <div class="rxdr-layout">
+  3205	        <div class="rxdr-box">
+  3206	          <div style="font-weight:900;margin-bottom:8px;">${esc(title)}</div>
+  3207	          ${lastData ? table : "<p>Loading role queue...</p>"}
+  3208	        </div>
+  3209	
+  3210	        <div class="rxdr-box">
+
+---- region around line 3100 ----
+  3020	      var reviewType = r.review_type || r.type || "closure";
+  3021	
+  3022	      return `
+  3023	        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">
+  3024	          <td><button type="button" data-buyer-select="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">${esc(alertId)}</button></td>
+  3025	          <td>${esc(reviewType)}</td>
+  3026	          <td>${esc(r.label || "")}</td>
+  3027	          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+  3028	          <td>${esc(r.reason || "")}</td>
+  3029	          <td>${esc(r.comment || "")}</td>
+  3030	          <td><span class="badge">${esc(reviewType === "false_positive" ? "FP approval" : "closure approval")}</span></td>
+  3031	        </tr>
+  3032	      `;
+  3033	    }).join("");
+  3034	  }
+  3035	
+  3036	function buttonsHtml() {
+  3037	    var a = arguments[0] || {};
+  3038	    var reviewType = String(arguments[1] || a.review_type || a.type || a.label || "").toLowerCase();
+  3039	
+  3040	    function safeStatus(x) {
+  3041	      try {
+  3042	        return rxdr19Status(x);
+  3043	      } catch (e) {
+  3044	        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+  3045	      }
+  3046	    }
+  3047	
+  3048	    function safeBucket(x) {
+  3049	      try {
+  3050	        return rxdr19Bucket(x);
+  3051	      } catch (e) {
+  3052	        var st = safeStatus(x);
+  3053	        if (st === "pending_lead_review") return "submitted";
+  3054	        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+  3055	        return "active";
+  3056	      }
+  3057	    }
+  3058	
+  3059	    function safeActionState(x) {
+  3060	      try {
+  3061	        return rxdr19ActionState(x);
+  3062	      } catch (e) {
+  3063	        return "Read-only";
+  3064	      }
+  3065	    }
+  3066	
+  3067	    function currentView() {
+  3068	      try {
+  3069	        return rxdr19CurrentView();
+  3070	      } catch (e) {
+  3071	        return "";
+  3072	      }
+  3073	    }
+  3074	
+  3075	    function readOnly(reason) {
+  3076	      return `
+  3077	        <div class="rxdr-actions">
+  3078	          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+  3079	          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+  3080	        </div>
+  3081	      `;
+  3082	    }
+  3083	
+  3084	    function analystButtonsL1() {
+  3085	      return `
+  3086	        <div class="rxdr-actions">
+  3087	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3088	          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+  3089	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3090	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3091	        </div>
+  3092	      `;
+  3093	    }
+  3094	
+  3095	    function analystButtonsL2() {
+  3096	      return `
+  3097	        <div class="rxdr-actions">
+  3098	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3099	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3100	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3101	        </div>
+  3102	      `;
+  3103	    }
+  3104	
+  3105	    function leadPendingButtons() {
+  3106	      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+  3107	
+  3108	      var approve = isFp
+  3109	        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+  3110	        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+  3111	
+  3112	      return `
+  3113	        <div class="rxdr-actions">
+  3114	          ${approve}
+  3115	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3116	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3117	          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+  3118	        </div>
+  3119	      `;
+  3120	    }
+  3121	
+  3122	    function leadReopenButtons() {
+  3123	      return `
+  3124	        <div class="rxdr-actions">
+  3125	          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+  3126	          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+  3127	        </div>
+  3128	      `;
+  3129	    }
+  3130	
+  3131	    function leadAssignmentButtons() {
+  3132	      return `
+  3133	        <div class="rxdr-actions">
+  3134	          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+  3135	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3136	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3137	        </div>
+  3138	      `;
+  3139	    }
+  3140	
+  3141	    var bucket = safeBucket(a);
+  3142	    var actionState = safeActionState(a);
+  3143	    var st = safeStatus(a);
+  3144	    var view = currentView();
+  3145	
+  3146	    if (role === "soc_l1") {
+  3147	      if (actionState !== "Actionable") return readOnly(actionState);
+  3148	      return analystButtonsL1();
+  3149	    }
+  3150	
+  3151	    if (role === "soc_l2") {
+  3152	      if (actionState !== "Actionable") return readOnly(actionState);
+  3153	      return analystButtonsL2();
+  3154	    }
+  3155	
+  3156	    if (role === "soc_lead") {
+  3157	      if (view === "pending_review" || bucket === "submitted" || st === "pending_lead_review") {
+  3158	        return leadPendingButtons();
+  3159	      }
+  3160	
+  3161	      if (view === "closed" || bucket === "closed") {
+  3162	        return leadReopenButtons();
+  3163	      }
+  3164	
+  3165	      if (st === "reopened_pending_assignment") {
+  3166	        return leadAssignmentButtons();
+  3167	      }
+  3168	
+  3169	      return readOnly("Read-only");
+  3170	    }
+  3171	
+  3172	    return readOnly(actionState || "Read-only");
+  3173	  }
+  3174	
+  3175	function render() {
+  3176	    var panel = ensurePanel();
+  3177	    if (!panel) return;
+  3178	
+  3179	    hideOldSocCards();
+  3180	
+  3181	    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+  3182	                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+  3183	                "SOC Lead Pending Review Queue";
+  3184	
+  3185	    var table = workflowTableHtml();
+  3186	
+  3187	    panel.innerHTML = `
+  3188	      <div class="rxdr-head">
+  3189	        <div>
+  3190	          <div class="rxdr-title">SOC Role Workflow</div>
+  3191	          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+  3192	        </div>
+  3193	        <div class="rxdr-tabs">
+  3194	          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+  3195	          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+  3196	          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+  3197	          <button data-buyer-refresh="1">Refresh</button>
+  3198	        </div>
+  3199	      </div>
+  3200	
+  3201	      ${countsHtml(lastData ? lastData.counts : {})}
+  3202	        ${workflowViewTabsHtml()}
+  3203	
+  3204	      <div class="rxdr-layout">
+  3205	        <div class="rxdr-box">
+  3206	          <div style="font-weight:900;margin-bottom:8px;">${esc(title)}</div>
+  3207	          ${lastData ? table : "<p>Loading role queue...</p>"}
+  3208	        </div>
+  3209	
+  3210	        <div class="rxdr-box">
+  3211	          <div style="font-weight:900;margin-bottom:8px;">Selected Alert Action</div>
+  3212	          <span class="badge">${esc(roleLabel(role))}</span>
+  3213	          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+  3214	          ${role === "soc_lead" && selectedReviewType ? '<div style="margin-top:6px;"><span class="badge">' + esc(selectedReviewType) + '</span></div>' : ""}
+  3215	          <textarea id="rxdr-buyer-note" placeholder="Resolution note / false-positive reason / escalation context"></textarea>
+  3216	          <div style="display:flex;gap:8px;flex-wrap:wrap;">${buttonsHtml()}</div>
+  3217	          <pre id="rxdr-buyer-result">No action yet.</pre>
+  3218	        </div>
+  3219	      </div>
+  3220	    `;
+
+---- region around line 3117 ----
+  3037	    var a = arguments[0] || {};
+  3038	    var reviewType = String(arguments[1] || a.review_type || a.type || a.label || "").toLowerCase();
+  3039	
+  3040	    function safeStatus(x) {
+  3041	      try {
+  3042	        return rxdr19Status(x);
+  3043	      } catch (e) {
+  3044	        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+  3045	      }
+  3046	    }
+  3047	
+  3048	    function safeBucket(x) {
+  3049	      try {
+  3050	        return rxdr19Bucket(x);
+  3051	      } catch (e) {
+  3052	        var st = safeStatus(x);
+  3053	        if (st === "pending_lead_review") return "submitted";
+  3054	        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+  3055	        return "active";
+  3056	      }
+  3057	    }
+  3058	
+  3059	    function safeActionState(x) {
+  3060	      try {
+  3061	        return rxdr19ActionState(x);
+  3062	      } catch (e) {
+  3063	        return "Read-only";
+  3064	      }
+  3065	    }
+  3066	
+  3067	    function currentView() {
+  3068	      try {
+  3069	        return rxdr19CurrentView();
+  3070	      } catch (e) {
+  3071	        return "";
+  3072	      }
+  3073	    }
+  3074	
+  3075	    function readOnly(reason) {
+  3076	      return `
+  3077	        <div class="rxdr-actions">
+  3078	          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+  3079	          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+  3080	        </div>
+  3081	      `;
+  3082	    }
+  3083	
+  3084	    function analystButtonsL1() {
+  3085	      return `
+  3086	        <div class="rxdr-actions">
+  3087	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3088	          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+  3089	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3090	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3091	        </div>
+  3092	      `;
+  3093	    }
+  3094	
+  3095	    function analystButtonsL2() {
+  3096	      return `
+  3097	        <div class="rxdr-actions">
+  3098	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3099	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3100	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3101	        </div>
+  3102	      `;
+  3103	    }
+  3104	
+  3105	    function leadPendingButtons() {
+  3106	      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+  3107	
+  3108	      var approve = isFp
+  3109	        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+  3110	        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+  3111	
+  3112	      return `
+  3113	        <div class="rxdr-actions">
+  3114	          ${approve}
+  3115	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3116	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3117	          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+  3118	        </div>
+  3119	      `;
+  3120	    }
+  3121	
+  3122	    function leadReopenButtons() {
+  3123	      return `
+  3124	        <div class="rxdr-actions">
+  3125	          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+  3126	          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+  3127	        </div>
+  3128	      `;
+  3129	    }
+  3130	
+  3131	    function leadAssignmentButtons() {
+  3132	      return `
+  3133	        <div class="rxdr-actions">
+  3134	          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+  3135	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3136	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3137	        </div>
+  3138	      `;
+  3139	    }
+  3140	
+  3141	    var bucket = safeBucket(a);
+  3142	    var actionState = safeActionState(a);
+  3143	    var st = safeStatus(a);
+  3144	    var view = currentView();
+  3145	
+  3146	    if (role === "soc_l1") {
+  3147	      if (actionState !== "Actionable") return readOnly(actionState);
+  3148	      return analystButtonsL1();
+  3149	    }
+  3150	
+  3151	    if (role === "soc_l2") {
+  3152	      if (actionState !== "Actionable") return readOnly(actionState);
+  3153	      return analystButtonsL2();
+  3154	    }
+  3155	
+  3156	    if (role === "soc_lead") {
+  3157	      if (view === "pending_review" || bucket === "submitted" || st === "pending_lead_review") {
+  3158	        return leadPendingButtons();
+  3159	      }
+  3160	
+  3161	      if (view === "closed" || bucket === "closed") {
+  3162	        return leadReopenButtons();
+  3163	      }
+  3164	
+  3165	      if (st === "reopened_pending_assignment") {
+  3166	        return leadAssignmentButtons();
+  3167	      }
+  3168	
+  3169	      return readOnly("Read-only");
+  3170	    }
+  3171	
+  3172	    return readOnly(actionState || "Read-only");
+  3173	  }
+  3174	
+  3175	function render() {
+  3176	    var panel = ensurePanel();
+  3177	    if (!panel) return;
+  3178	
+  3179	    hideOldSocCards();
+  3180	
+  3181	    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+  3182	                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+  3183	                "SOC Lead Pending Review Queue";
+  3184	
+  3185	    var table = workflowTableHtml();
+  3186	
+  3187	    panel.innerHTML = `
+  3188	      <div class="rxdr-head">
+  3189	        <div>
+  3190	          <div class="rxdr-title">SOC Role Workflow</div>
+  3191	          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+  3192	        </div>
+  3193	        <div class="rxdr-tabs">
+  3194	          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+  3195	          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+  3196	          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+  3197	          <button data-buyer-refresh="1">Refresh</button>
+  3198	        </div>
+  3199	      </div>
+  3200	
+  3201	      ${countsHtml(lastData ? lastData.counts : {})}
+  3202	        ${workflowViewTabsHtml()}
+  3203	
+  3204	      <div class="rxdr-layout">
+  3205	        <div class="rxdr-box">
+  3206	          <div style="font-weight:900;margin-bottom:8px;">${esc(title)}</div>
+  3207	          ${lastData ? table : "<p>Loading role queue...</p>"}
+  3208	        </div>
+  3209	
+  3210	        <div class="rxdr-box">
+  3211	          <div style="font-weight:900;margin-bottom:8px;">Selected Alert Action</div>
+  3212	          <span class="badge">${esc(roleLabel(role))}</span>
+  3213	          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+  3214	          ${role === "soc_lead" && selectedReviewType ? '<div style="margin-top:6px;"><span class="badge">' + esc(selectedReviewType) + '</span></div>' : ""}
+  3215	          <textarea id="rxdr-buyer-note" placeholder="Resolution note / false-positive reason / escalation context"></textarea>
+  3216	          <div style="display:flex;gap:8px;flex-wrap:wrap;">${buttonsHtml()}</div>
+  3217	          <pre id="rxdr-buyer-result">No action yet.</pre>
+  3218	        </div>
+  3219	      </div>
+  3220	    `;
+  3221	  }
+  3222	
+  3223	  async function loadRole() {
+  3224	    if (!isSocQueuePage()) return;
+  3225	    if (loading) return;
+  3226	
+  3227	    loading = true;
+  3228	    render();
+  3229	
+  3230	    try {
+  3231	      lastData = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role));
+  3232	
+  3233	      // RXDR FIX 14B lead supervisory merged queue
+  3234	      // SOC Lead needs combined L1/L2 workflow data for Open Analyst Work, Closed Archive, and All SOC Alerts.
+  3235	      if (role === "soc_lead") {
+  3236	        try {
+  3237	          const rxdrFix14bL1 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l1").catch(() => ({}));
+
+---- region around line 3126 ----
+  3046	    }
+  3047	
+  3048	    function safeBucket(x) {
+  3049	      try {
+  3050	        return rxdr19Bucket(x);
+  3051	      } catch (e) {
+  3052	        var st = safeStatus(x);
+  3053	        if (st === "pending_lead_review") return "submitted";
+  3054	        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+  3055	        return "active";
+  3056	      }
+  3057	    }
+  3058	
+  3059	    function safeActionState(x) {
+  3060	      try {
+  3061	        return rxdr19ActionState(x);
+  3062	      } catch (e) {
+  3063	        return "Read-only";
+  3064	      }
+  3065	    }
+  3066	
+  3067	    function currentView() {
+  3068	      try {
+  3069	        return rxdr19CurrentView();
+  3070	      } catch (e) {
+  3071	        return "";
+  3072	      }
+  3073	    }
+  3074	
+  3075	    function readOnly(reason) {
+  3076	      return `
+  3077	        <div class="rxdr-actions">
+  3078	          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+  3079	          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+  3080	        </div>
+  3081	      `;
+  3082	    }
+  3083	
+  3084	    function analystButtonsL1() {
+  3085	      return `
+  3086	        <div class="rxdr-actions">
+  3087	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3088	          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+  3089	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3090	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3091	        </div>
+  3092	      `;
+  3093	    }
+  3094	
+  3095	    function analystButtonsL2() {
+  3096	      return `
+  3097	        <div class="rxdr-actions">
+  3098	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3099	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3100	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3101	        </div>
+  3102	      `;
+  3103	    }
+  3104	
+  3105	    function leadPendingButtons() {
+  3106	      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+  3107	
+  3108	      var approve = isFp
+  3109	        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+  3110	        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+  3111	
+  3112	      return `
+  3113	        <div class="rxdr-actions">
+  3114	          ${approve}
+  3115	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3116	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3117	          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+  3118	        </div>
+  3119	      `;
+  3120	    }
+  3121	
+  3122	    function leadReopenButtons() {
+  3123	      return `
+  3124	        <div class="rxdr-actions">
+  3125	          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+  3126	          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+  3127	        </div>
+  3128	      `;
+  3129	    }
+  3130	
+  3131	    function leadAssignmentButtons() {
+  3132	      return `
+  3133	        <div class="rxdr-actions">
+  3134	          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+  3135	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3136	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3137	        </div>
+  3138	      `;
+  3139	    }
+  3140	
+  3141	    var bucket = safeBucket(a);
+  3142	    var actionState = safeActionState(a);
+  3143	    var st = safeStatus(a);
+  3144	    var view = currentView();
+  3145	
+  3146	    if (role === "soc_l1") {
+  3147	      if (actionState !== "Actionable") return readOnly(actionState);
+  3148	      return analystButtonsL1();
+  3149	    }
+  3150	
+  3151	    if (role === "soc_l2") {
+  3152	      if (actionState !== "Actionable") return readOnly(actionState);
+  3153	      return analystButtonsL2();
+  3154	    }
+  3155	
+  3156	    if (role === "soc_lead") {
+  3157	      if (view === "pending_review" || bucket === "submitted" || st === "pending_lead_review") {
+  3158	        return leadPendingButtons();
+  3159	      }
+  3160	
+  3161	      if (view === "closed" || bucket === "closed") {
+  3162	        return leadReopenButtons();
+  3163	      }
+  3164	
+  3165	      if (st === "reopened_pending_assignment") {
+  3166	        return leadAssignmentButtons();
+  3167	      }
+  3168	
+  3169	      return readOnly("Read-only");
+  3170	    }
+  3171	
+  3172	    return readOnly(actionState || "Read-only");
+  3173	  }
+  3174	
+  3175	function render() {
+  3176	    var panel = ensurePanel();
+  3177	    if (!panel) return;
+  3178	
+  3179	    hideOldSocCards();
+  3180	
+  3181	    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+  3182	                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+  3183	                "SOC Lead Pending Review Queue";
+  3184	
+  3185	    var table = workflowTableHtml();
+  3186	
+  3187	    panel.innerHTML = `
+  3188	      <div class="rxdr-head">
+  3189	        <div>
+  3190	          <div class="rxdr-title">SOC Role Workflow</div>
+  3191	          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+  3192	        </div>
+  3193	        <div class="rxdr-tabs">
+  3194	          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+  3195	          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+  3196	          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+  3197	          <button data-buyer-refresh="1">Refresh</button>
+  3198	        </div>
+  3199	      </div>
+  3200	
+  3201	      ${countsHtml(lastData ? lastData.counts : {})}
+  3202	        ${workflowViewTabsHtml()}
+  3203	
+  3204	      <div class="rxdr-layout">
+  3205	        <div class="rxdr-box">
+  3206	          <div style="font-weight:900;margin-bottom:8px;">${esc(title)}</div>
+  3207	          ${lastData ? table : "<p>Loading role queue...</p>"}
+  3208	        </div>
+  3209	
+  3210	        <div class="rxdr-box">
+  3211	          <div style="font-weight:900;margin-bottom:8px;">Selected Alert Action</div>
+  3212	          <span class="badge">${esc(roleLabel(role))}</span>
+  3213	          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+  3214	          ${role === "soc_lead" && selectedReviewType ? '<div style="margin-top:6px;"><span class="badge">' + esc(selectedReviewType) + '</span></div>' : ""}
+  3215	          <textarea id="rxdr-buyer-note" placeholder="Resolution note / false-positive reason / escalation context"></textarea>
+  3216	          <div style="display:flex;gap:8px;flex-wrap:wrap;">${buttonsHtml()}</div>
+  3217	          <pre id="rxdr-buyer-result">No action yet.</pre>
+  3218	        </div>
+  3219	      </div>
+  3220	    `;
+  3221	  }
+  3222	
+  3223	  async function loadRole() {
+  3224	    if (!isSocQueuePage()) return;
+  3225	    if (loading) return;
+  3226	
+  3227	    loading = true;
+  3228	    render();
+  3229	
+  3230	    try {
+  3231	      lastData = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role));
+  3232	
+  3233	      // RXDR FIX 14B lead supervisory merged queue
+  3234	      // SOC Lead needs combined L1/L2 workflow data for Open Analyst Work, Closed Archive, and All SOC Alerts.
+  3235	      if (role === "soc_lead") {
+  3236	        try {
+  3237	          const rxdrFix14bL1 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l1").catch(() => ({}));
+  3238	          const rxdrFix14bL2 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l2").catch(() => ({}));
+  3239	
+  3240	          const rxdrFix14bRows = []
+  3241	            .concat(Array.isArray(rxdrFix14bL1.queue) ? rxdrFix14bL1.queue : [])
+  3242	            .concat(Array.isArray(rxdrFix14bL2.queue) ? rxdrFix14bL2.queue : []);
+  3243	
+  3244	          const rxdrFix14bSeen = {};
+  3245	          const rxdrFix14bMerged = [];
+  3246	

@@ -1,0 +1,59 @@
+{
+    "schema_version": "raqeeb.governance.ml_feedback_list.v1",
+    "phase": "flight1b",
+    "count": 4,
+    "feedback": [
+        {
+            "feedback_id": "MLFB-5a8ebfec44e14a98",
+            "alert_id": "RXDR-ALERT-4AADA233",
+            "case_id": null,
+            "rule_id": "RXDR-RULE-0001",
+            "source_review_id": "REV-8ddedb04d6d547d3",
+            "analyst_label": "false_positive",
+            "approved_by": "soc-lead-01",
+            "reason": "authorized_activity",
+            "comment": "SOC lead approved false positive and queued label for ML feedback.",
+            "status": "approved",
+            "created_at": "2026-06-24T06:03:08.614448+00:00"
+        },
+        {
+            "feedback_id": "MLFB-7821c646645a47d9",
+            "alert_id": "RXDR-ALERT-40713796",
+            "case_id": null,
+            "rule_id": "RXDR-RULE-0001",
+            "source_review_id": "REV-fdf4d07fa7cc4008",
+            "analyst_label": "true_positive",
+            "approved_by": "soc-lead-01",
+            "reason": "validated_true_positive",
+            "comment": "SOC lead approved closure as true positive.",
+            "status": "approved",
+            "created_at": "2026-06-24T06:03:06.892516+00:00"
+        },
+        {
+            "feedback_id": "MLFB-eea869065b4d4723",
+            "alert_id": "RXDR-ALERT-4AADA233",
+            "case_id": null,
+            "rule_id": "RXDR-RULE-0001",
+            "source_review_id": "REV-132998439913497a",
+            "analyst_label": "false_positive",
+            "approved_by": "soc-lead-01",
+            "reason": "authorized_activity",
+            "comment": "SOC lead approved false positive and queued label for ML feedback.",
+            "status": "approved",
+            "created_at": "2026-06-24T06:02:08.345502+00:00"
+        },
+        {
+            "feedback_id": "MLFB-83ecd5d012cf490c",
+            "alert_id": "RXDR-ALERT-40713796",
+            "case_id": null,
+            "rule_id": "RXDR-RULE-0001",
+            "source_review_id": "REV-6a630c3e88b14d30",
+            "analyst_label": "true_positive",
+            "approved_by": "soc-lead-01",
+            "reason": "validated_true_positive",
+            "comment": "SOC lead approved closure as true positive.",
+            "status": "approved",
+            "created_at": "2026-06-24T06:02:07.359383+00:00"
+        }
+    ]
+}

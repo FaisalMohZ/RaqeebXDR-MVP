@@ -1,0 +1,25 @@
+{
+    "schema_version": "raqeeb.demo.run.v1",
+    "phase": "phase10",
+    "action": "run_scenario",
+    "status": "completed",
+    "timestamp": "2026-06-23T05:31:19.914872Z",
+    "demo_run_id": "phase12-dlq-rootcause-20260623T053119Z",
+    "scenario_id": "brute_force_success",
+    "simulator_result": {
+        "schema_version": "raqeeb.demo.emit.v1",
+        "service": "endpoint-simulator",
+        "phase": "phase10",
+        "demo_run_id": "phase12-dlq-rootcause-20260623T053119Z",
+        "topic": "raw.endpoint",
+        "scenario_ids": [
+            "brute_force_success"
+        ],
+        "emitted_count": 3,
+        "event_ids": [
+            "EVT-8eefdc57462748e9",
+            "EVT-f12b9796718e4d88",
+            "EVT-aaf840b030134a53"
+        ]
+    }
+}

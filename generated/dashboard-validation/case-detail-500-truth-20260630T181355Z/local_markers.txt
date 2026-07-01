@@ -1,0 +1,5 @@
+1281:@app.get("/api/cases/{case_id}")
+1282:def case_detail(case_id: str) -> dict[str, Any]:
+10169:# RXDR CASE DETAIL V4C MIDDLEWARE START
+10318:                "schema_version": "raqeeb.case.detail.v4c.middleware",
+10333:                "detail": f"case detail v4c middleware failed: {e}",

@@ -1,0 +1,247 @@
+----- Detection service code refs -----
+services/layer3-storage-ml-analytics/detection/app/main.py:14:app = FastAPI(title="Raqeeb XDR Layer 3 Detection", version="0.4.0")
+services/layer3-storage-ml-analytics/detection/app/main.py:18:RULES_PATH = Path(os.getenv("RULES_PATH", "/configs/detections/rules.yaml"))
+services/layer3-storage-ml-analytics/detection/app/main.py:21:ALERTS_TOPIC = "alerts.security"
+services/layer3-storage-ml-analytics/detection/app/main.py:24:    "service": "layer3-detection",
+services/layer3-storage-ml-analytics/detection/app/main.py:28:    "detections_written": 0,
+services/layer3-storage-ml-analytics/detection/app/main.py:29:    "alerts_written": 0,
+services/layer3-storage-ml-analytics/detection/app/main.py:43:def event_message(event):
+services/layer3-storage-ml-analytics/detection/app/main.py:44:    return str(event.get("message", "")).lower()
+services/layer3-storage-ml-analytics/detection/app/main.py:47:def event_dataset(event):
+services/layer3-storage-ml-analytics/detection/app/main.py:57:    wanted_dataset = str(conditions.get("event_dataset", "")).lower()
+services/layer3-storage-ml-analytics/detection/app/main.py:58:    if wanted_dataset and wanted_dataset != event_dataset(event):
+services/layer3-storage-ml-analytics/detection/app/main.py:61:    msg = event_message(event)
+services/layer3-storage-ml-analytics/detection/app/main.py:62:    terms = [str(x).lower() for x in conditions.get("message_contains_any", [])]
+services/layer3-storage-ml-analytics/detection/app/main.py:65:    message_match = any(term in msg for term in terms) if terms else True
+services/layer3-storage-ml-analytics/detection/app/main.py:68:    if message_match and ip_match:
+services/layer3-storage-ml-analytics/detection/app/main.py:69:        return True, "message and source_ip matched"
+services/layer3-storage-ml-analytics/detection/app/main.py:70:    if message_match:
+services/layer3-storage-ml-analytics/detection/app/main.py:71:        return True, "message matched"
+services/layer3-storage-ml-analytics/detection/app/main.py:78:def make_detection(rule, event, reason):
+services/layer3-storage-ml-analytics/detection/app/main.py:80:    detection_id = "det-" + str(uuid5(NAMESPACE_DNS, f"{rule['rule_id']}:{event_id}"))
+services/layer3-storage-ml-analytics/detection/app/main.py:82:        "schema_version": "raqeeb.detection.v1",
+services/layer3-storage-ml-analytics/detection/app/main.py:84:        "detection_id": detection_id,
+services/layer3-storage-ml-analytics/detection/app/main.py:86:        "demo_run_id": event.get("demo_run_id"),
+services/layer3-storage-ml-analytics/detection/app/main.py:90:        "pipeline_stage": "layer3.detection",
+services/layer3-storage-ml-analytics/detection/app/main.py:92:        "service": {"name": "layer3-detection"},
+services/layer3-storage-ml-analytics/detection/app/main.py:111:def make_alert(rule, event, detection):
+services/layer3-storage-ml-analytics/detection/app/main.py:112:    alert_id = "rxdr-alert-" + str(uuid5(NAMESPACE_DNS, f"alert:{rule['rule_id']}:{event.get('event_id')}"))
+services/layer3-storage-ml-analytics/detection/app/main.py:113:    display_suffix = alert_id[-8:].upper()
+services/layer3-storage-ml-analytics/detection/app/main.py:115:        "schema_version": "raqeeb.alert.v1",
+services/layer3-storage-ml-analytics/detection/app/main.py:117:        "alert_id": alert_id,
+services/layer3-storage-ml-analytics/detection/app/main.py:118:        "display_id": "RXDR-ALERT-" + display_suffix,
+services/layer3-storage-ml-analytics/detection/app/main.py:120:        "detection_id": detection.get("detection_id"),
+services/layer3-storage-ml-analytics/detection/app/main.py:121:        "demo_run_id": event.get("demo_run_id"),
+services/layer3-storage-ml-analytics/detection/app/main.py:125:        "pipeline_stage": "layer3.alert",
+services/layer3-storage-ml-analytics/detection/app/main.py:127:        "service": {"name": "layer3-detection"},
+services/layer3-storage-ml-analytics/detection/app/main.py:132:        "mitre": detection.get("mitre"),
+services/layer3-storage-ml-analytics/detection/app/main.py:162:                group_id="layer3-detection",
+services/layer3-storage-ml-analytics/detection/app/main.py:174:                    detection = make_detection(rule, event, reason)
+services/layer3-storage-ml-analytics/detection/app/main.py:175:                    alert = make_alert(rule, event, detection)
+services/layer3-storage-ml-analytics/detection/app/main.py:177:                    index_doc("sec-detections-000001", detection["detection_id"], detection)
+services/layer3-storage-ml-analytics/detection/app/main.py:178:                    index_doc("sec-alerts-000001", alert["alert_id"], alert)
+services/layer3-storage-ml-analytics/detection/app/main.py:179:                    producer.send(ALERTS_TOPIC, alert)
+services/layer3-storage-ml-analytics/detection/app/main.py:182:                    stats["detections_written"] += 1
+services/layer3-storage-ml-analytics/detection/app/main.py:183:                    stats["alerts_written"] += 1
+configs/connectors/catalog.json:19:      "type": "message_bus",
+configs/connectors/catalog.json:23:      "data_topics": ["raw.endpoint", "normalized.security", "enriched.security", "alerts.security", "ml.findings"],
+configs/connectors/catalog.json:25:      "description": "Core event backbone for telemetry, enrichment, detection, ML, and alert flow."
+configs/connectors/catalog.json:36:      "description": "Search and analytics backend for events, detections, cases, evidence, audit, and lifecycle records."
+configs/detections/rules.yaml:1:schema_version: raqeeb.detection.rules.v1
+configs/detections/rules.yaml:4:    rule_name: Brute Force to Successful Login
+configs/detections/rules.yaml:5:    description: Detects a brute-force pattern followed by successful authentication.
+configs/detections/rules.yaml:12:      event_dataset: auth
+configs/detections/rules.yaml:13:      message_contains_any:
+configs/detections/rules.yaml:14:        - brute force success
+configs/detections/rules.yaml:15:        - failed login count
+configs/detections/rules.yaml:16:        - multiple failed logins
+configs/detections/rules.yaml:22:    mitre_name: Brute Force
+configs/detections/rules.yaml:26:      - demo-phase04-bruteforce-success
+configs/detections/rules.yaml:27:    owner: detection-engineering
+configs/ml/model_card.json:13:    "is_failed_login",
+configs/ml/model_card.json:14:    "is_login_success",
+configs/ml/model_card.json:17:    "failed_login_count_5m",
+configs/ml/model_card.json:18:    "success_after_failures_5m",
+configs/ml/model_card.json:33:  "evaluation_notes": "Phase 5 model card skeleton. The Docker training script replaces this locally with a generated model card after successful training.",
+
+----- Detection service main.py head -----
+import json
+import os
+import threading
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from uuid import uuid5, NAMESPACE_DNS
+
+import requests
+import yaml
+from fastapi import FastAPI
+from kafka import KafkaConsumer, KafkaProducer
+
+app = FastAPI(title="Raqeeb XDR Layer 3 Detection", version="0.4.0")
+
+KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
+OPENSEARCH_URL = os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
+RULES_PATH = Path(os.getenv("RULES_PATH", "/configs/detections/rules.yaml"))
+
+INPUT_TOPIC = "enriched.security"
+ALERTS_TOPIC = "alerts.security"
+
+stats = {
+    "service": "layer3-detection",
+    "phase": "phase04",
+    "status": "starting",
+    "enriched_seen": 0,
+    "detections_written": 0,
+    "alerts_written": 0,
+    "last_error": None
+}
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def load_rules():
+    data = yaml.safe_load(RULES_PATH.read_text()) or {}
+    return [r for r in data.get("rules", []) if r.get("enabled") is True]
+
+
+def event_message(event):
+    return str(event.get("message", "")).lower()
+
+
+def event_dataset(event):
+    return str(event.get("event", {}).get("dataset", "")).lower()
+
+
+def source_ip(event):
+    return str(event.get("source", {}).get("ip", ""))
+
+
+def rule_matches(rule, event):
+    conditions = rule.get("conditions", {})
+    wanted_dataset = str(conditions.get("event_dataset", "")).lower()
+    if wanted_dataset and wanted_dataset != event_dataset(event):
+        return False, "event dataset did not match"
+
+    msg = event_message(event)
+    terms = [str(x).lower() for x in conditions.get("message_contains_any", [])]
+    ip_list = [str(x) for x in conditions.get("source_ip_in", [])]
+
+    message_match = any(term in msg for term in terms) if terms else True
+    ip_match = source_ip(event) in ip_list if ip_list else True
+
+    if message_match and ip_match:
+        return True, "message and source_ip matched"
+    if message_match:
+        return True, "message matched"
+    if ip_match:
+        return True, "source_ip matched"
+
+    return False, "no rule condition matched"
+
+
+def make_detection(rule, event, reason):
+    event_id = event.get("event_id")
+    detection_id = "det-" + str(uuid5(NAMESPACE_DNS, f"{rule['rule_id']}:{event_id}"))
+    return {
+        "schema_version": "raqeeb.detection.v1",
+        "@timestamp": now_iso(),
+        "detection_id": detection_id,
+        "event_id": event_id,
+        "demo_run_id": event.get("demo_run_id"),
+        "data_origin": event.get("data_origin"),
+        "correlation_id": event.get("correlation_id"),
+        "lineage_id": event.get("lineage_id"),
+        "pipeline_stage": "layer3.detection",
+        "source_type": event.get("source_type"),
+        "service": {"name": "layer3-detection"},
+        "rule_id": rule.get("rule_id"),
+        "rule_name": rule.get("rule_name"),
+        "rule_version": str(rule.get("version")),
+        "severity": rule.get("severity"),
+        "mitre": {
+            "tactic": rule.get("mitre_tactic"),
+            "technique": rule.get("mitre_technique"),
+            "name": rule.get("mitre_name")
+        },
+        "match_reason": reason,
+        "host": event.get("host", {}),
+        "user": event.get("user", {}),
+        "source": event.get("source", {}),
+        "event": event.get("event", {}),
+        "processing_timestamp": now_iso()
+    }
+
+
+def make_alert(rule, event, detection):
+    alert_id = "rxdr-alert-" + str(uuid5(NAMESPACE_DNS, f"alert:{rule['rule_id']}:{event.get('event_id')}"))
+    display_suffix = alert_id[-8:].upper()
+    return {
+        "schema_version": "raqeeb.alert.v1",
+        "@timestamp": now_iso(),
+        "alert_id": alert_id,
+        "display_id": "RXDR-ALERT-" + display_suffix,
+        "event_id": event.get("event_id"),
+        "detection_id": detection.get("detection_id"),
+        "demo_run_id": event.get("demo_run_id"),
+        "data_origin": event.get("data_origin"),
+        "correlation_id": event.get("correlation_id"),
+        "lineage_id": event.get("lineage_id"),
+        "pipeline_stage": "layer3.alert",
+        "source_type": event.get("source_type"),
+        "service": {"name": "layer3-detection"},
+        "rule_id": rule.get("rule_id"),
+        "rule_name": rule.get("rule_name"),
+        "severity": rule.get("severity"),
+        "status": "new",
+        "mitre": detection.get("mitre"),
+        "host": event.get("host", {}),
+        "user": event.get("user", {}),
+        "source": event.get("source", {}),
+        "event": event.get("event", {}),
+        "asset_criticality_score": int(event.get("asset_criticality_score", 0)),
+        "user_privilege_score": int(event.get("user_privilege_score", 0)),
+        "risk_score": 0,
+        "processing_timestamp": now_iso()
+    }
+
+
+def index_doc(index, doc_id, doc):
+    url = f"{OPENSEARCH_URL}/{index}/_doc/{doc_id}"
+    r = requests.put(url, json=doc, timeout=5)
+    r.raise_for_status()
+
+
+def loop():
+    while True:
+        try:
+            producer = KafkaProducer(
+                bootstrap_servers=KAFKA_BOOTSTRAP,
+                value_serializer=lambda v: json.dumps(v).encode("utf-8"),
+            )
+            consumer = KafkaConsumer(
+                INPUT_TOPIC,
+                bootstrap_servers=KAFKA_BOOTSTRAP,
+                auto_offset_reset="earliest",
+                enable_auto_commit=True,
+                group_id="layer3-detection",
+                value_deserializer=lambda b: json.loads(b.decode("utf-8")),
+            )
+            stats["status"] = "healthy"
+            for msg in consumer:
+                stats["enriched_seen"] += 1
+                event = msg.value
+                for rule in load_rules():
+                    matched, reason = rule_matches(rule, event)
+                    if not matched:
+                        continue
+
+                    detection = make_detection(rule, event, reason)
+                    alert = make_alert(rule, event, detection)
+
+                    index_doc("sec-detections-000001", detection["detection_id"], detection)
+                    index_doc("sec-alerts-000001", alert["alert_id"], alert)
+                    producer.send(ALERTS_TOPIC, alert)
+                    producer.flush()

@@ -1,0 +1,50 @@
+RXDR workflow polish bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1 bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1B bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+ROUTES:
+GET                  /api/soc/workbench                                                               soc_workbench
+GET                  /api/workflow/alerts/{alert_id}                                                  workflow_alert_detail
+POST                 /api/workflow/alerts/{alert_id}/assign                                           assign_alert
+POST                 /api/workflow/alerts/{alert_id}/status                                           update_alert_status
+POST                 /api/workflow/alerts/{alert_id}/notes                                            add_workflow_note
+GET                  /api/soc/role-workflow/queue                                                     rxdr_f2c_role_workflow_queue
+POST                 /api/soc/role-workflow/alerts/{alert_id}/action                                  rxdr_f2c_role_workflow_action
+GET                  /api/soc/lead/resolved                                                           rxdr_soc_lead_resolved
+GET                  /api/soc/completed-history                                                       rxdr_soc_completed_history
+
+USER MIDDLEWARE ORDER:
+index= 0
+  cls= BaseHTTPMiddleware
+  args= ()
+  kwargs= {'dispatch': <function rxdr_fix20a3_authoritative_role_queue_status_middleware at 0x76b8b9916520>}
+  raw= Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_fix20a3_authoritative_role_queue_status_middleware at 0x76b8b9916520>)
+index= 1
+  cls= BaseHTTPMiddleware
+  args= ()
+  kwargs= {'dispatch': <function rxdr_fix20a_soc_lead_action_middleware at 0x76b8b9915d00>}
+  raw= Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_fix20a_soc_lead_action_middleware at 0x76b8b9915d00>)
+index= 2
+  cls= BaseHTTPMiddleware
+  args= ()
+  kwargs= {'dispatch': <function _rxdr_fix15_role_queue_closed_archive_middleware at 0x76b8b9915260>}
+  raw= Middleware(BaseHTTPMiddleware, dispatch=<function _rxdr_fix15_role_queue_closed_archive_middleware at 0x76b8b9915260>)
+index= 3
+  cls= BaseHTTPMiddleware
+  args= ()
+  kwargs= {'dispatch': <function rxdr_fix5_authoritative_role_queue_middleware at 0x76b8b9914900>}
+  raw= Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_fix5_authoritative_role_queue_middleware at 0x76b8b9914900>)
+index= 4
+  cls= BaseHTTPMiddleware
+  args= ()
+  kwargs= {'dispatch': <function rxdr_workflow_polish_middleware at 0x76b8b99031a0>}
+  raw= Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_workflow_polish_middleware at 0x76b8b99031a0>)
+index= 5
+  cls= BaseHTTPMiddleware
+  args= ()
+  kwargs= {'dispatch': <function rxdr_case_governance_middleware at 0x76b8b9901c60>}
+  raw= Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_case_governance_middleware at 0x76b8b9901c60>)
+index= 6
+  cls= CORSMiddleware
+  args= ()
+  kwargs= {'allow_origins': ['*'], 'allow_credentials': False, 'allow_methods': ['*'], 'allow_headers': ['*']}
+  raw= Middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=False, allow_methods=['*'], allow_headers=['*'])

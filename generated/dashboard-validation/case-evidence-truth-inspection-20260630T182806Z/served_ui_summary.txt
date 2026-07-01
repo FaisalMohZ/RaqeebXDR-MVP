@@ -1,0 +1,6 @@
+served_ui_lines=5060
+served_rxdrCaseIsOpen_count=2
+served_rxdrCasesReadSelectedAlertId_count=5
+served_case_sync_hook_count=1
+served_old_clean_mode_count=0
+served_old_hard_clean_count=0

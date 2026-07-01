@@ -1,0 +1,6 @@
+ui_lines=5060
+reader_count=1
+normalize_count=3
+case_selected_key_refs=3
+buyer_alert_key_refs=15
+sync_hook_count=1

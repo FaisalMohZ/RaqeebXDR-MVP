@@ -1,0 +1,14 @@
+       table_name       
+------------------------
+ alert_workflow_state
+ case_alerts
+ case_evidence
+ case_evidence_registry
+ case_workflow_state
+ response_actions
+ response_approvals
+ response_governance
+ soc_lead_reviews
+ workflow_notes
+(10 rows)
+

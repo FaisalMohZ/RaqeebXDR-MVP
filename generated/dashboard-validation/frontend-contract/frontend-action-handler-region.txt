@@ -1,0 +1,341 @@
+          { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+          { label: "Priority", value: c => c.priority || c.severity || "" },
+          { label: "Title", value: c => c.title || "" },
+          { label: "Alert", value: c => c.source_alert_id || "" },
+          { label: "Evidence", value: c => c.evidence_count ?? 0 }
+        ], "No cases returned."));
+
+        document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+          row.addEventListener("click", () => selectCase(row.dataset.rowId));
+        });
+      } catch (error) {
+        setHtml("cases-table", errorBox("Cases", error));
+      }
+    }
+
+    async function selectCase(caseId) {
+      state.selectedCaseId = caseId;
+      try {
+        const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+        setHtml("selected-case-box", kv([
+          ["Case", caseId],
+          ["Status", data.status || data.case?.status || ""],
+          ["Assigned", data.assigned_to || data.case?.assigned_to || ""],
+          ["Severity", data.severity || data.case?.severity || ""],
+          ["Title", data.title || data.case?.title || ""]
+        ]) + jsonBlock(data));
+        toast(`Selected case ${caseId}`);
+      } catch (error) {
+        setHtml("selected-case-box", errorBox("Case detail", error));
+      }
+    }
+
+    async function loadResponse() {
+      const [playbooks, actions] = await Promise.all([
+        safe("/api/response/playbooks", { playbooks: [] }),
+        safe("/api/response/actions?limit=25", { actions: [] })
+      ]);
+
+      const playbookList = playbooks.playbooks || playbooks.items || [];
+      setHtml("playbooks-box", table(playbookList, [
+        { label: "Playbook", value: p => p.playbook_id || p.id },
+        { label: "Name", value: p => p.name || p.title || "" },
+        { label: "Type", value: p => p.action_type || p.type || "" }
+      ], "No playbooks returned."));
+
+      state.responses = actions.actions || [];
+      setHtml("response-actions-table", table(state.responses, [
+        { label: "Action", value: a => a.action_id },
+        { label: "Case", value: a => a.case_id },
+        { label: "Playbook", value: a => a.playbook_id },
+        { label: "Status", html: a => badge(a.status, a.status === "executed_simulated" ? "good" : "warn") },
+        { label: "Approval", value: a => a.approval_status || "" }
+      ], "No response actions returned."));
+
+      document.querySelectorAll("#response-actions-table tr.clickable").forEach(row => {
+        row.addEventListener("click", () => selectResponse(row.dataset.rowId));
+      });
+    }
+
+    async function selectResponse(actionId) {
+      state.selectedResponseActionId = actionId;
+      try {
+        const data = await get(`/api/response/actions/${encodeURIComponent(actionId)}`);
+        setHtml("selected-response-box", kv([
+          ["Action", actionId],
+          ["Status", data.status || data.action?.status || ""],
+          ["Approval", data.approval_status || data.action?.approval_status || ""],
+          ["Case", data.case_id || data.action?.case_id || ""],
+          ["Playbook", data.playbook_id || data.action?.playbook_id || ""]
+        ]) + jsonBlock(data));
+        toast(`Selected response ${actionId}`);
+      } catch (error) {
+        setHtml("selected-response-box", errorBox("Response detail", error));
+      }
+    }
+
+    async function responsePost(action) {
+      if (!state.selectedResponseActionId) return toast("Select a response action first", "bad");
+      try {
+        const result = await post(`/api/response/actions/${encodeURIComponent(state.selectedResponseActionId)}/${action}`, {
+          actor: actor(),
+          approved_by: actor(),
+          executed_by: actor(),
+          reason: "Phase 12 dashboard action"
+        });
+        toast(`Response ${action} completed`);
+        await loadResponse();
+        await selectResponse(state.selectedResponseActionId);
+        return result;
+      } catch (error) {
+        toast(`Response ${action} failed`, "bad");
+        setHtml("selected-response-box", errorBox(`Response ${action}`, error));
+      }
+    }
+
+    async function loadThreat() {
+      const [model, lifecycle, tuning, suppressions] = await Promise.all([
+        safe("/api/ml/model-card", {}),
+        safe("/api/lifecycle/indices", { indices: [] }),
+        safe("/api/tuning/recommendations", { recommendations: [] }),
+        safe("/api/suppressions/rules", { rules: [] })
+      ]);
+
+      const indices = lifecycle.indices || [];
+      const byName = name => indices.find(i => i.index === name) || {};
+      setHtml("threat-signal-counts", kv([
+        ["TI matches", byName("sec-ti-matches-000001").docs_count ?? "not reported"],
+        ["ML findings", byName("sec-ml-000001").docs_count ?? "not reported"],
+        ["XAI explanations", byName("sec-xai-000001").docs_count ?? "not reported"],
+        ["NLP findings", byName("sec-nlp-000001").docs_count ?? "not reported"]
+      ]));
+
+      setHtml("model-card-box", model._error ? errorBox("Model card", model._error) : jsonBlock(model));
+
+      const recs = tuning.recommendations || tuning.items || [];
+      setHtml("tuning-box", table(recs, [
+        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+        { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
+        { label: "Status", value: r => r.status || r.state || "candidate" }
+      ], "No tuning recommendations returned."));
+
+      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+      setHtml("suppression-box", table(rules, [
+        { label: "Suppression", value: r => r.suppression_id || r.id || "n/a" },
+        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+        { label: "Active", value: r => r.active ?? r.status ?? "n/a" },
+        { label: "Hits", value: r => r.hit_count ?? 0 }
+      ], "No suppression rules returned."));
+    }
+
+    async function loadCompliance() {
+      const [summary, controls, lifecycle, indices] = await Promise.all([
+        safe("/api/compliance/summary?limit=5", { evaluations: [] }),
+        safe("/api/compliance/controls", { controls: [] }),
+        safe("/api/lifecycle/summary?limit=5", {}),
+        safe("/api/lifecycle/indices", { indices: [] })
+      ]);
+
+      const latest = summary.evaluations?.[0] || {};
+      setHtml("compliance-summary-box", kv([
+        ["Evaluations", summary.count ?? "Unavailable"],
+        ["Latest Score", latest.score ?? "not evaluated"],
+        ["Status", latest.status ?? "not reported"],
+        ["Framework", latest.framework ?? "not reported"],
+        ["Passed Controls", latest.passed_controls ?? "not reported"],
+        ["Failed Controls", latest.failed_controls ?? "not reported"]
+      ]));
+
+      const controlRows = controls.controls || controls.results || latest.results || [];
+      setHtml("compliance-controls-box", table(controlRows, [
+        { label: "Control", value: c => c.control_id || c.id || "" },
+        { label: "Name", value: c => c.name || c.domain || "" },
+        { label: "Status", html: c => badge(c.status || "unknown", c.status === "passed" ? "good" : "warn") },
+        { label: "Frameworks", value: c => Array.isArray(c.mapped_frameworks) ? c.mapped_frameworks.join(", ") : "" }
+      ], "No controls returned."));
+
+      setHtml("lifecycle-summary-box", jsonBlock(lifecycle));
+      setHtml("indices-box", kv([
+        ["Index Count", indices.count ?? indices.indices?.length ?? 0],
+        ["Total Docs", indices.total_docs ?? "not reported"],
+        ["Total Store Bytes", indices.total_store_bytes ?? "not reported"]
+      ]) + table((indices.indices || []).slice(0, 25), [
+        { label: "Index", value: i => i.index },
+        { label: "Health", value: i => i.health },
+        { label: "Docs", value: i => i.docs_count },
+        { label: "Bytes", value: i => i.store_bytes },
+        { label: "Tier", value: i => i.tier || "hot" }
+      ], "No index inventory returned."));
+    }
+
+    async function loadPlatform() {
+      const [health, pipeline, catalog, connHealth, source, gitops, tuning, suppressions] = await Promise.all([
+        safe("/api/health/services", {}),
+        safe("/api/system/pipeline/status", {}),
+        safe("/api/connectors/catalog", {}),
+        safe("/api/connectors/health", {}),
+        safe("/api/source-health/summary", {}),
+        safe("/api/gitops/status", {}),
+        safe("/api/tuning/recommendations", { recommendations: [] }),
+        safe("/api/suppressions/rules", { rules: [] })
+      ]);
+
+      setHtml("health-box", jsonBlock(health));
+      setHtml("pipeline-box", jsonBlock(pipeline));
+      setHtml("source-health-box", jsonBlock(source));
+      setHtml("gitops-box", jsonBlock(gitops));
+
+      const catalogItems = catalog.connectors || catalog.catalog || catalog.items || [];
+      setHtml("connector-catalog-box", table(catalogItems, [
+        { label: "Connector", value: c => c.name || c.connector_id || c.id || "" },
+        { label: "Mode", value: c => c.mode || c.type || "" },
+        { label: "Status", value: c => c.status || c.health || "" }
+      ], catalog._error ? `Connector catalog unavailable: ${catalog._error}` : "No connector catalog records returned."));
+
+      const healthItems = connHealth.checks || connHealth.connectors || connHealth.items || [];
+      setHtml("connector-health-box", table(healthItems, [
+        { label: "Connector", value: c => c.name || c.connector_id || c.id || "" },
+        { label: "Status", html: c => badge(c.status || c.health || "unknown", String(c.status || c.health).includes("healthy") ? "good" : "warn") },
+        { label: "Detail", value: c => c.message || c.detail || c.mode || "" }
+      ], connHealth._error ? `Connector health unavailable: ${connHealth._error}` : "No connector health records returned."));
+
+      const recs = tuning.recommendations || tuning.items || [];
+      setHtml("platform-tuning-box", table(recs, [
+        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+        { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
+        { label: "Status", value: r => r.status || r.state || "candidate" }
+      ], "No tuning recommendations returned."));
+
+      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+      setHtml("platform-suppressions-box", table(rules, [
+        { label: "Suppression", value: r => r.suppression_id || r.id || "n/a" },
+        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+        { label: "Active", value: r => r.active ?? r.status ?? "n/a" },
+        { label: "Hits", value: r => r.hit_count ?? 0 }
+      ], "No suppression rules returned."));
+    }
+
+    async function loadView(view) {
+      if (view === "demo") return loadDemo();
+      if (view === "executive") return loadExecutive();
+      if (view === "soc") return loadSoc();
+      if (view === "investigation") return loadInvestigation();
+      if (view === "cases") return loadCases();
+      if (view === "response") return loadResponse();
+      if (view === "threat") return loadThreat();
+      if (view === "compliance") return loadCompliance();
+      if (view === "platform") return loadPlatform();
+    }
+
+    function wireEvents() {
+      document.querySelectorAll(".nav button").forEach(btn => {
+        btn.addEventListener("click", () => setView(btn.dataset.view));
+      });
+
+      document.getElementById("refresh-current").addEventListener("click", () => loadView(state.view));
+      document.getElementById("data-scope").addEventListener("change", () => loadView(state.view));
+
+      document.getElementById("demo-refresh").addEventListener("click", loadDemo);
+      document.getElementById("demo-reset").addEventListener("click", () => {
+        if (confirm("Reset demo data? Continue only if this is a demo dataset.")) runDemoAction("Reset demo data", "/api/demo/reset", {});
+      });
+      document.getElementById("demo-run-full").addEventListener("click", () => runDemoAction("Run full demo", "/api/demo/run-full", {}));
+      document.getElementById("demo-bruteforce").addEventListener("click", () => runDemoAction("Run brute force scenario", "/api/demo/run-scenario", {
+        scenario_id: "brute_force_success",
+        scenario: "brute_force_success"
+      }));
+      document.getElementById("demo-staging").addEventListener("click", () => runDemoAction("Run data staging scenario", "/api/demo/run-scenario", {
+        scenario_id: "data_staging",
+        scenario: "data_staging"
+      }));
+
+      document.getElementById("assign-alert").addEventListener("click", () => workflowPost("assign", {
+        assigned_to: actor(),
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("set-investigating").addEventListener("click", () => workflowPost("status", {
+        status: "investigating",
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("set-alert-status").addEventListener("click", () => workflowPost("status", {
+        status: document.getElementById("alert-status").value,
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("add-alert-note").addEventListener("click", () => workflowPost("notes", {
+        note: document.getElementById("alert-note").value,
+        author: actor(),
+        actor: actor(),
+        actor_role: actor()
+      }));
+
+      document.getElementById("create-case-from-alert").addEventListener("click", async () => {
+        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+        try {
+          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+            title: `Investigation for ${state.selectedAlertId}`,
+            priority: "high",
+            severity: "high",
+            assigned_to: actor(),
+            actor: actor()
+          });
+          toast("Case created");
+          await loadCases();
+          if (result.case_id) await selectCase(result.case_id);
+        } catch (error) {
+          toast("Case creation failed", "bad");
+          setHtml("selected-case-box", errorBox("Create case", error));
+        }
+      });
+
+      document.getElementById("set-case-status").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+            status: document.getElementById("case-status").value,
+            actor: actor()
+          });
+          toast("Case status updated");
+          await loadCases();
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Case status", error));
+        }
+      });
+
+      document.getElementById("add-case-note").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+            note: document.getElementById("case-note").value,
+            author: actor(),
+            actor: actor()
+          });
+          toast("Case note added");
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Case note", error));
+        }
+      });
+
+      document.getElementById("add-evidence").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+            title: document.getElementById("evidence-title").value || "Dashboard evidence metadata",
+            description: document.getElementById("evidence-description").value || "Evidence metadata added from dashboard",
+            evidence_type: "dashboard_note",
+            source_uri: `dashboard://case/${state.selectedCaseId}`,
+            actor: actor()
+          });
+          toast("Evidence metadata added");
+          await loadCases();
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Add evidence", error));
+        }
+      });
+
+      document.getElementById("create-response-action").addEventListener("click", async () => {

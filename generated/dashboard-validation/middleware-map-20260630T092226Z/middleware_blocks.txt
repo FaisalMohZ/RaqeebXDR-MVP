@@ -1,0 +1,321 @@
+
+--- Middleware 1 ---
+lines=5712-6347
+title=async def rxdr_case_governance_middleware(request, call_next):
+5704:         "case_id": case_id,
+5705:         "returned_to": returned_to,
+5706:         "returned_by": returned_by,
+5707:         "reason": reason,
+5708:         "comment": comment,
+5709:         "created_at": now,
+5710:     }
+5711: 
+5712: @app.middleware("http")
+5713: async def rxdr_case_governance_middleware(request, call_next):
+5714:     path = str(request.url.path)
+5715:     method = str(request.method).upper()
+5716: 
+5717:     body_payload = {}
+5718:     alert_id = None
+5719: 
+5720:     if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+5721:         try:
+5722:             raw = await request.body()
+5723:             body_payload = _rxdr_case_json.loads(raw.decode("utf-8")) if raw else {}
+5724:         except Exception:
+5725:             body_payload = {}
+5726: 
+5727:         m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+5728:         if m:
+5729:             alert_id = m.group(1)
+5730: 
+5731:     response = await call_next(request)
+5732: 
+5733:     try:
+5734:         if alert_id and response.status_code < 400:
+5735:             action = str(body_payload.get("action", "")).strip().lower()
+5736:             role = str(body_payload.get("role", "")).strip().lower()
+5737:             note = body_payload.get("note") or ""
+5738:             reason = body_payload.get("reason") or "workflow_action"
+5739:             requested_by = body_payload.get("requested_by") or ("l2-analyst-01" if role == "soc_l2" else "l1-analyst-01")
+5740:             reviewed_by = body_payload.get("reviewed_by") or "soc-lead-01"
+5741: 
+5742:             if action in ["submit_resolved", "submit_false_positive"]:
+5743:                 _rxdr_case_ensure_case(
+5744:                     alert_id=alert_id,
+5745:                     requested_by=requested_by,
+5746:                     status="pending_lead_review",
+5747:                     reason=reason,
+
+--- Middleware 2 ---
+lines=6348-7526
+title=async def rxdr_workflow_polish_middleware(request, call_next):
+6340:         _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l1-analyst-01")
+6341:         return
+6342: 
+6343:     if action == "lead_assign_l2":
+6344:         _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l2-analyst-01")
+6345:         return
+6346: 
+6347: 
+6348: @app.middleware("http")
+6349: async def rxdr_workflow_polish_middleware(request, call_next):
+6350:     path = str(request.url.path)
+6351: 
+6352:     if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+6353:         body = await request.body()
+6354: 
+6355:         try:
+6356:             payload = _rxdr_polish_json.loads(body.decode("utf-8") or "{}")
+6357:         except Exception:
+6358:             payload = {}
+6359: 
+6360:         async def receive():
+6361:             return {"type": "http.request", "body": body, "more_body": False}
+6362: 
+6363:         request._receive = receive
+6364: 
+6365:         response = await call_next(request)
+6366: 
+6367:         try:
+6368:             alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+6369:             if response.status_code < 400:
+6370:                 _rxdr_polish_apply_role_action(alert_id, payload)
+6371:         except Exception as e:
+6372:             print("RXDR workflow polish middleware warning:", e)
+6373: 
+6374:         return response
+6375: 
+6376:     return await call_next(request)
+6377: 
+6378: 
+6379: def _rxdr_polish_fetch_alert(alert_id):
+6380:     if not alert_id or not _rxdr_polish_requests:
+6381:         return {}
+6382: 
+6383:     bodies = [
+
+--- Middleware 3 ---
+lines=7527-8067
+title=async def rxdr_fix5_authoritative_role_queue_middleware(request, call_next):
+7519: 
+7520:     for value in list(obj.values()):
+7521:         if isinstance(value, (dict, list)):
+7522:             _rxdr_fix5_patch_object(value, requested_role)
+7523: 
+7524:     return obj
+7525: 
+7526: 
+7527: @app.middleware("http")
+7528: async def rxdr_fix5_authoritative_role_queue_middleware(request, call_next):
+7529:     path = str(request.url.path)
+7530: 
+7531:     if request.method.upper() == "GET" and path == "/api/soc/role-workflow/queue":
+7532:         response = await call_next(request)
+7533: 
+7534:         try:
+7535:             body = b""
+7536:             async for chunk in response.body_iterator:
+7537:                 body += chunk
+7538: 
+7539:             data = _rxdr_fix5_json.loads(body.decode("utf-8") or "{}")
+7540:             requested_role = request.query_params.get("role", "")
+7541: 
+7542:             _rxdr_fix5_patch_object(data, requested_role)
+7543: 
+7544:             return _rxdr_fix5_JSONResponse(
+7545:                 data,
+7546:                 status_code=response.status_code,
+7547:                 headers={
+7548:                     "Cache-Control": "no-store",
+7549:                     "Access-Control-Allow-Origin": "*",
+7550:                     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+7551:                     "Access-Control-Allow-Headers": "*"
+7552:                 }
+7553:             )
+7554:         except Exception as e:
+7555:             return _rxdr_fix5_JSONResponse(
+7556:                 {
+7557:                     "schema_version": "raqeeb.soc.role_workflow.queue.fix5_error",
+7558:                     "status": "error",
+7559:                     "error": str(e)
+7560:                 },
+7561:                 status_code=500,
+7562:                 headers={
+
+--- Middleware 4 ---
+lines=8068-8833
+title=async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+8060:         "role": role,
+8061:         "closed_archive_count": len(archive_rows),
+8062:         "queue_total_after_archive_merge": len(merged)
+8063:     }
+8064: 
+8065:     return data
+8066: 
+8067: 
+8068: @app.middleware("http")
+8069: async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+8070:     response = await call_next(request)
+8071: 
+8072:     try:
+8073:         if request.method.upper() != "GET":
+8074:             return response
+8075: 
+8076:         if request.url.path != "/api/soc/role-workflow/queue":
+8077:             return response
+8078: 
+8079:         role = request.query_params.get("role") or "soc_l1"
+8080:         if role not in ("soc_l1", "soc_l2", "soc_lead"):
+8081:             return response
+8082: 
+8083:         body = b""
+8084:         async for chunk in response.body_iterator:
+8085:             body += chunk
+8086: 
+8087:         try:
+8088:             data = _rxdr_fix15_json.loads(body.decode("utf-8"))
+8089:         except Exception:
+8090:             headers = dict(response.headers)
+8091:             headers.pop("content-length", None)
+8092:             return _rxdr_fix15_Response(
+8093:                 content=body,
+8094:                 status_code=response.status_code,
+8095:                 headers=headers,
+8096:                 media_type=getattr(response, "media_type", None)
+8097:             )
+8098: 
+8099:         data = _rxdr_fix15_patch_queue_response(data, role)
+8100: 
+8101:         return _rxdr_fix15_JSONResponse(
+8102:             data,
+8103:             status_code=response.status_code,
+
+--- Middleware 5 ---
+lines=8834-9344
+title=async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+8826:                 "ml_feedback": ml_feedback,
+8827:                 "suppression_candidate": suppression_candidate,
+8828:             }
+8829: 
+8830:     finally:
+8831:         await conn.close()
+8832: 
+8833: 
+8834: @app.middleware("http")
+8835: async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+8836:     path = request.url.path
+8837: 
+8838:     if request.method.upper() != "POST":
+8839:         return await call_next(request)
+8840: 
+8841:     if not (
+8842:         path.startswith("/api/soc/")
+8843:         or path.startswith("/api/governance/")
+8844:         or "role-workflow" in path
+8845:     ):
+8846:         return await call_next(request)
+8847: 
+8848:     try:
+8849:         raw = await request.body()
+8850:         payload = _rxdr20_json.loads(raw.decode("utf-8") or "{}") if raw else {}
+8851:         if not isinstance(payload, dict):
+8852:             payload = {}
+8853:     except Exception:
+8854:         payload = {}
+8855: 
+8856:     action = _rxdr20_action_from_request(path, payload)
+8857: 
+8858:     if action not in _RXDR20_ACTIONS:
+8859:         return await call_next(request)
+8860: 
+8861:     try:
+8862:         result = await _rxdr20_apply_lead_action(payload, path)
+8863: 
+8864:         if result is None:
+8865:             return await call_next(request)
+8866: 
+8867:         status_code = int(result.pop("status_code", 200))
+8868:         return _RXDR20JSONResponse(
+8869:             _rxdr20_json_safe(result),
+
+--- Middleware 6 ---
+lines=9345-9481
+title=async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+9337:     data["rxdr_fix20a3_role_visibility"] = {
+9338:         "status": "applied",
+9339:         "role": role,
+9340:         "rule": "soc_l2_excludes_l1_owned_rows_after_authoritative_workflow_applied"
+9341:     }
+9342: 
+9343:     return data
+9344: 
+9345: @app.middleware("http")
+9346: async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+9347:     path = request.url.path
+9348: 
+9349:     if request.method.upper() != "GET" or path != "/api/soc/role-workflow/queue":
+9350:         return await call_next(request)
+9351: 
+9352:     response = await call_next(request)
+9353: 
+9354:     body = b""
+9355:     async for chunk in response.body_iterator:
+9356:         body += chunk
+9357: 
+9358:     headers = {
+9359:         k: v for k, v in dict(response.headers).items()
+9360:         if k.lower() not in {"content-length", "transfer-encoding"}
+9361:     }
+9362: 
+9363:     content_type = str(response.headers.get("content-type") or "")
+9364: 
+9365:     if response.status_code != 200 or "application/json" not in content_type.lower():
+9366:         return _RXDR20A3Response(
+9367:             content=body,
+9368:             status_code=response.status_code,
+9369:             headers=headers,
+9370:             media_type=response.media_type,
+9371:         )
+9372: 
+9373:     try:
+9374:         data = _rxdr20a3_json.loads(body.decode("utf-8"))
+9375:         data = await _rxdr20a3_canonicalize_role_queue_payload(data)
+9376:         return _RXDR20A3JSONResponse(
+9377:             _rxdr20a3_safe(data),
+9378:             status_code=response.status_code,
+9379:             headers=headers,
+9380:         )
+
+--- Middleware 7 ---
+lines=9482-9502
+title=async def _rxdr_terminal_owner_guard_middleware(request, call_next):
+9474:                     """,
+9475:                     (owner, alert_id, owner),
+9476:                 )
+9477:             conn.commit()
+9478:     except Exception as e:
+9479:         print("RXDR TERMINAL OWNER GUARD repair warning:", alert_id, owner, e)
+9480: 
+9481: 
+9482: @app.middleware("http")
+9483: async def _rxdr_terminal_owner_guard_middleware(request, call_next):
+9484:     response = await call_next(request)
+9485: 
+9486:     try:
+9487:         path = str(request.url.path or "")
+9488:         prefix = "/api/soc/role-workflow/alerts/"
+9489:         suffix = "/action"
+9490: 
+9491:         if request.method.upper() == "POST" and path.startswith(prefix) and path.endswith(suffix):
+9492:             from urllib.parse import unquote
+9493: 
+9494:             alert_id = unquote(path[len(prefix):-len(suffix)]).strip("/")
+9495:             if alert_id:
+9496:                 _rxdr_terminal_owner_guard_repair_alert(alert_id)
+9497:     except Exception as e:
+9498:         print("RXDR TERMINAL OWNER GUARD middleware warning:", e)
+9499: 
+9500:     return response
+9501: # RXDR TERMINAL OWNER GUARD END
+9502: 

@@ -1,0 +1,2 @@
+bad_l2_owned_rows_in_soc_l1= 0
+bad_l1_owned_rows_in_soc_l2= 0

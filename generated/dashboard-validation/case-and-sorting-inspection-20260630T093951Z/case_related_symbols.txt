@@ -1,0 +1,151 @@
+638:def _case_id_from_alert(alert_id: str) -> str:
+642:def _evidence_id(case_id: str, title: str, evidence_type: str) -> str:
+652:                    create table if not exists case_workflow_state (
+665:                    alter table case_workflow_state
+672:                    alter table case_workflow_state
+679:                    alter table case_workflow_state
+686:                    alter table case_workflow_state
+693:                    create table if not exists case_alerts (
+758:def _write_case_audit(
+787:def _index_case_document(case_doc: dict[str, Any]) -> None:
+805:def _case_row_to_doc(row: dict[str, Any]) -> dict[str, Any]:
+821:@app.post("/api/cases/from-alert/{alert_id}")
+822:def create_case_from_alert(alert_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+854:                    insert into case_workflow_state (
+874:                        version = case_workflow_state.version + 1
+900:                    insert into case_alerts (case_id, alert_id, linked_at)
+914:        action="create_case_from_alert",
+927:        "operation": "create_case_from_alert",
+932:@app.get("/api/cases")
+933:def list_cases(limit: int = 25) -> dict[str, Any]:
+955:                from case_workflow_state c
+958:                    from case_alerts
+987:@app.get("/api/cases/{case_id}")
+988:def case_detail(case_id: str) -> dict[str, Any]:
+1006:                from case_workflow_state
+1019:                from case_alerts
+1069:@app.post("/api/cases/{case_id}/status")
+1070:def update_case_status(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+1101:                    from case_workflow_state
+1114:                    update case_workflow_state
+1155:@app.post("/api/cases/{case_id}/notes")
+1156:def add_case_note(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+1170:                cur.execute("select case_id from case_workflow_state where case_id = %s", (case_id,))
+1209:@app.post("/api/cases/{case_id}/evidence")
+1210:def add_case_evidence(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+1228:                cur.execute("select case_id from case_workflow_state where case_id = %s", (case_id,))
+1423:def _require_case_exists(cur, case_id: str) -> dict[str, Any]:
+1437:        from case_workflow_state
+1450:def _response_action_id(case_id: str, playbook_id: str, requested_by: str) -> str:
+1612:@app.post("/api/cases/{case_id}/response-actions")
+1613:def create_response_action(case_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+1754:                left join case_workflow_state c on c.case_id = a.case_id
+2177:        "evidence_sources": ["case_workflow_state", "case_evidence", "sec-evidence-000001"],
+2299:        "case_workflow_state",
+2300:        "case_alerts",
+2484:        pg_counts["case_workflow_state"] >= 1
+2496:                    "case_workflow_state": pg_counts["case_workflow_state"],
+4117:def _rxdr_f2a_case_count():
+4118:    rows = _rxdr_f2a_pg_exec("SELECT COUNT(*)::int AS count FROM case_workflow_state", fetch=True)
+4489:def _rxdr_f2b_case_rows():
+4493:        FROM case_workflow_state
+4900:            "backend_routes": ["/api/soc/workbench", "/api/cases"]
+5386:def _rxdr_case_now():
+5389:def _rxdr_case_id(prefix):
+5392:def _rxdr_case_pg(sql, params=None, fetch=False):
+5398:def _rxdr_case_cols(table):
+5410:def _rxdr_case_insert_dynamic(table, values):
+5422:def _rxdr_case_update_dynamic(table, key_col, key_val, values):
+5433:def _rxdr_case_bootstrap():
+5453:def _rxdr_case_find_case(alert_id):
+5459:        FROM case_alerts
+5473:        FROM case_workflow_state
+5486:def _rxdr_case_evidence_count(case_id):
+5494:def _rxdr_case_latest_return_note(alert_id):
+5508:def _rxdr_case_get_workflow(alert_id):
+5521:def _rxdr_case_get_reviews(alert_id):
+5536:def _rxdr_case_get_evidence(case_id):
+5551:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+5559:            "case_workflow_state",
+5574:            "case_workflow_state",
+5589:            "case_alerts",
+5671:def _rxdr_case_record_return(alert_id, case_id, returned_to, returned_by, reason, comment):
+5713:async def rxdr_case_governance_middleware(request, call_next):
+5743:                _rxdr_case_ensure_case(
+5753:                _rxdr_case_ensure_case(
+5763:                case_info = _rxdr_case_ensure_case(
+5784:@app.get("/api/cases/by-alert/{alert_id}")
+5785:async def rxdr_case_by_alert(alert_id: str):
+5809:        "SELECT * FROM case_workflow_state WHERE case_id=%s LIMIT 1",
+5923:def _rxdr_case_registry_bootstrap():
+5944:def _rxdr_case_registry_count(case_id):
+5953:def _rxdr_case_registry_insert(case_id, alert_id, evidence_type, title, description, created_by):
+6005:    _rxdr_case_ensure_case_v1 = _rxdr_case_ensure_case
+6007:    _rxdr_case_ensure_case_v1 = None
+6024:def _rxdr_case_get_evidence(case_id):
+6050:def _rxdr_case_evidence_count(case_id):
+6056:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+6057:    if _rxdr_case_ensure_case_v1:
+6058:        result = _rxdr_case_ensure_case_v1(
+6093:def _rxdr_case_record_return(alert_id, case_id, returned_to, returned_by, reason, comment):
+6128:@app.post("/api/cases/evidence/backfill")
+6129:async def rxdr_case_evidence_registry_backfill():
+6139:        FROM case_workflow_state c
+6140:        LEFT JOIN case_alerts ca ON c.case_id=ca.case_id
+6227:        UPDATE case_workflow_state
+6252:        INSERT INTO case_workflow_state(alert_id, status, assigned_to, updated_at, version)
+6259:            version = COALESCE(case_workflow_state.version, 0) + 1;
+6416:def _rxdr_polish_case_alert_id(case_id):
+6420:        cur.execute("SELECT alert_id FROM case_alerts WHERE case_id=%s LIMIT 1;", (case_id,))
+6443:@app.get("/api/cases/{case_id}/governance-context")
+6444:def rxdr_case_governance_context(case_id: str):
+6455:            FROM case_workflow_state
+6556:@app.post("/api/cases/{case_id}/archive")
+6557:def rxdr_archive_case(case_id: str, payload: dict = None):
+6641:# Handles existing case_workflow_state schemas that do not have alert_id.
+6668:        cols = _rxdr_fix1_cols("case_workflow_state")
+6674:            cur.execute("ALTER TABLE case_workflow_state ADD COLUMN IF NOT EXISTS alert_id TEXT;")
+6676:        # Backfill alert_id from case_alerts where possible.
+6678:            UPDATE case_workflow_state w
+6680:            FROM case_alerts ca
+6687:            UPDATE case_workflow_state
+6706:def _rxdr_fix1_case_id_for_alert(alert_id):
+6712:            FROM case_alerts
+6786:        cols = _rxdr_fix1_cols("case_workflow_state")
+6791:                UPDATE case_workflow_state
+6808:                UPDATE case_workflow_state
+6868:                "INSERT INTO case_workflow_state (" + ",".join(insert_cols) + ") VALUES (" + ",".join(placeholders) + ");",
+6885:def _rxdr_case_get_workflow(alert_id):
+6894:            FROM case_workflow_state w
+6904:                FROM case_workflow_state w
+6905:                JOIN case_alerts ca ON ca.case_id = w.case_id
+6947:# Actual case_workflow_state schema uses source_alert_id, not alert_id.
+6979:        # Backfill source_alert_id from case_alerts where possible.
+6981:            UPDATE case_workflow_state w
+6983:            FROM case_alerts ca
+6990:            UPDATE case_workflow_state
+7009:def _rxdr_fix1b_case_id_for_alert(alert_id):
+7015:            FROM case_alerts
+7090:            UPDATE case_workflow_state
+7108:                UPDATE case_workflow_state
+7125:                INSERT INTO case_workflow_state(
+7154:def _rxdr_case_get_workflow(alert_id):
+7164:            FROM case_workflow_state
+7175:                FROM case_workflow_state w
+7176:                JOIN case_alerts ca ON ca.case_id = w.case_id
+7222:# Reads case_workflow_state.source_alert_id.
+7295:def _rxdr_case_get_workflow(alert_id):
+7303:            FROM case_workflow_state
+7314:                FROM case_workflow_state w
+7315:                JOIN case_alerts ca ON ca.case_id = w.case_id
+7404:            FROM case_workflow_state
+7634:        FROM case_workflow_state
+7852:            FROM case_workflow_state
+8271:        FROM case_workflow_state
+8426:    cols = await _rxdr20_columns(conn, "case_workflow_state")
+8456:        UPDATE case_workflow_state
+8498:            INSERT INTO case_workflow_state ({", ".join(insert_cols)})
+8890:# latest case_workflow_state, not stale review/alert fields.
+9044:    cols = await _rxdr20a3_columns(conn, "case_workflow_state")
+9073:        FROM case_workflow_state
+9462:                    UPDATE case_workflow_state

@@ -1,0 +1,58 @@
+{
+    "schema_version": "raqeeb.case.by_alert.v1",
+    "status": "ready",
+    "alert_id": "RXDR-ALERT-D0428198",
+    "case_exists": true,
+    "case_id": "CASE-85f61a6b262948cd",
+    "case": {
+        "case_id": "CASE-85f61a6b262948cd",
+        "status": "pending_lead_review",
+        "assigned_to": "l1-analyst-01",
+        "severity": "high",
+        "created_at": "2026-06-27T06:30:33.932335+00:00",
+        "updated_at": "2026-06-27T06:30:33.932335+00:00",
+        "title": "Investigation for RXDR-ALERT-D0428198",
+        "priority": "P2",
+        "source_alert_id": "RXDR-ALERT-D0428198",
+        "version": 1
+    },
+    "workflow": {
+        "alert_id": "RXDR-ALERT-D0428198",
+        "status": "resolved",
+        "assigned_to": null,
+        "updated_at": "2026-06-27T06:30:33.283082+00:00",
+        "version": 2
+    },
+    "reviews": [
+        {
+            "review_id": "REV-adf8a35459cf4c11",
+            "alert_id": "RXDR-ALERT-D0428198",
+            "case_id": "CASE-85f61a6b262948cd",
+            "rule_id": "RXDR-RULE-0001",
+            "review_type": "closure",
+            "review_status": "pending_review",
+            "decision": "closure_requested",
+            "label": "true_positive_candidate",
+            "requested_by": "l1-analyst-01",
+            "reviewed_by": null,
+            "reason": "investigation_complete",
+            "comment": "L1 investigation completed. Submitting to SOC Lead with baseline evidence.",
+            "created_at": "2026-06-27T06:30:33.315861+00:00",
+            "updated_at": "2026-06-27T06:30:33.932335+00:00"
+        }
+    ],
+    "latest_return_note": null,
+    "evidence": [
+        {
+            "evidence_id": "EVD-512fb259bcea4ba4",
+            "case_id": "CASE-85f61a6b262948cd",
+            "alert_id": "RXDR-ALERT-D0428198",
+            "evidence_type": "auto_baseline",
+            "title": "Baseline alert evidence",
+            "description": "L1 investigation completed. Submitting to SOC Lead with baseline evidence.",
+            "created_by": "l1-analyst-01",
+            "created_at": "2026-06-27T06:30:34.758968+00:00"
+        }
+    ],
+    "evidence_count": 1
+}

@@ -1,0 +1,50 @@
+985:        const rxdrFix4ResolvedAlertId =
+995:        const rxdrFix4SelectedContext = rxdrFix4ResolvedAlertId
+996:          ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix4ResolvedAlertId)}`).catch(() => ({}))
+998:        const rxdrFix4CaseContext = rxdrFix4SelectedContext.case_context || {};
+999:        const rxdrFix4Workflow = rxdrFix4CaseContext.workflow || {};
+1000:        const rxdrFix4Case = rxdrFix4CaseContext.case || {};
+1002:        const rxdrFix4WorkflowStatus =
+1003:          rxdrFix4Workflow.status ||
+1004:          rxdrFix4Case.status ||
+1011:        const rxdrFix4AssignedTo =
+1012:          rxdrFix4Workflow.assigned_to ||
+1013:          rxdrFix4Case.assigned_to ||
+1025:          ["Workflow Status", rxdrFix4WorkflowStatus],
+1026:          ["Assigned To", rxdrFix4AssignedTo]
+1031:          authoritative_selected_alert_context: rxdrFix4SelectedContext,
+1032:          displayed_workflow_status: rxdrFix4WorkflowStatus,
+1033:          displayed_assigned_to: rxdrFix4AssignedTo
+2029:  var role = localStorage.getItem("rxdr.buyer.role") || "soc_l1";
+2078:    if (r === "soc_l2") return "SOC L2";
+2079:    if (r === "soc_lead") return "SOC Lead";
+2368:        <div class="rxdr-card"><span>Lead Reviews</span><b>${esc(c.pending_lead_reviews || 0)}</b></div>
+2378:    if (a.submitted_to_lead) return true;
+2382:    if (role === "soc_l1") {
+2387:    if (role === "soc_l2") {
+2398:    if (a.submitted_to_lead) return "submitted to lead";
+2400:    if (role === "soc_l1" && (status === "escalated" || assignee.indexOf("l2") === 0)) return "with L2";
+2401:    if (role === "soc_l2" && status === "new" && assignee.indexOf("l2") !== 0) return "not assigned to L2";
+2408:    if (role === "soc_lead") {
+2469:    if (role !== "soc_lead" && selected && alertLockedForRole(selected)) {
+2473:    if (role === "soc_l1") {
+2482:    if (role === "soc_l2") {
+2511:    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+2512:                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+2515:    var table = role === "soc_lead"
+2522:          <div class="rxdr-title">SOC Role Workflow</div>
+2526:          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+2527:          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+2528:          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+2545:          ${role === "soc_lead" && selectedReviewType ? '<div style="margin-top:6px;"><span class="badge">' + esc(selectedReviewType) + '</span></div>' : ""}
+2554:  async function loadRole() {
+2562:      lastData = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role));
+2568:        if (role === "soc_lead") {
+2589:      if (panel) panel.innerHTML = `<b style="color:#fca5a5;">SOC Role Workflow failed to load</b><pre>${esc(String(e))}</pre>`;
+2602:    loadRole();
+2629:      requested_by: role === "soc_l2" ? "l2-analyst-01" : "l1-analyst-01",
+2640:        apiBase() + "/api/soc/role-workflow/alerts/" + encodeURIComponent(selectedAlert) + "/action",
+2658:      await loadRole();
+2674:      loadRole();
+2708:        loadRole();
+2944:    if (role !== "soc_lead") return;

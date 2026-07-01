@@ -1,0 +1,482 @@
+
+----- case-create.json -----
+{
+    "schema_version": "raqeeb.case.management.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "operation": "create_case_from_alert",
+    "case": {
+        "schema_version": "raqeeb.case.management.v1",
+        "case_id": "CASE-67f09f7b25d13efc",
+        "title": "phase12-core-dashboard-validation-20260623T050538Z validation case",
+        "status": "investigating",
+        "priority": "high",
+        "severity": "high",
+        "assigned_to": "l2-analyst-01",
+        "source_alert_id": "RXDR-ALERT-3D59C194",
+        "created_at": "2026-06-21T04:30:12.284137Z",
+        "updated_at": "2026-06-23T05:05:39.239414Z",
+        "version": 3,
+        "linked_alerts": [
+            "RXDR-ALERT-3D59C194"
+        ],
+        "alert": null
+    }
+}
+
+----- case-detail-after.json -----
+{
+    "schema_version": "raqeeb.case.management.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "case": {
+        "case_id": "CASE-67f09f7b25d13efc",
+        "status": "investigating",
+        "assigned_to": "l2-analyst-01",
+        "severity": "high",
+        "title": "phase12-core-dashboard-validation-20260623T050538Z validation case",
+        "priority": "high",
+        "source_alert_id": "RXDR-ALERT-3D59C194",
+        "created_at": "2026-06-21T04:30:12.284137Z",
+        "updated_at": "2026-06-23T05:05:39.383710Z",
+        "version": 4
+    },
+    "alerts": [
+        {
+            "case_id": "CASE-67f09f7b25d13efc",
+            "alert_id": "RXDR-ALERT-3D59C194",
+            "linked_at": "2026-06-21T04:30:12.284137Z"
+        }
+    ],
+    "evidence": [
+        {
+            "evidence_id": "EVD-1299bc8a2302c88e",
+            "case_id": "CASE-67f09f7b25d13efc",
+            "evidence_type": "dashboard_validation",
+            "title": "phase12-core-dashboard-validation-20260623T050538Z validation evidence",
+            "description": "Evidence metadata created by Phase 12 dashboard validation",
+            "source_uri": "dashboard://phase12-core-dashboard-validation-20260623T050538Z",
+            "sha256": "",
+            "collected_by": "l2-analyst-01",
+            "collected_at": "2026-06-23T05:05:39.513705Z"
+        },
+        {
+            "evidence_id": "EVD-a37095e3ee5111fc",
+            "case_id": "CASE-67f09f7b25d13efc",
+            "evidence_type": "log",
+            "title": "Authentication log extract",
+            "description": "Evidence metadata for brute force investigation.",
+            "source_uri": "opensearch://sec-events-000001/rxdr-l1-valid-0001",
+            "sha256": "7f6f3c8f3df9d2b18a2a2b78dc3b4a3c6f0cf1d454ce8f79f70dcaad0f778abc",
+            "collected_by": "l2-analyst-01",
+            "collected_at": "2026-06-21T04:30:12.770647Z"
+        }
+    ],
+    "notes": [
+        {
+            "note_id": "NOTE-730824c7e121a4a7",
+            "target_id": "CASE-67f09f7b25d13efc",
+            "author": "phase12-dashboard-validation",
+            "note": "phase12-core-dashboard-validation-20260623T050538Z dashboard case note validation",
+            "created_at": "2026-06-23T05:05:39.454625Z"
+        },
+        {
+            "note_id": "NOTE-fd944235c02f2098",
+            "target_id": "CASE-67f09f7b25d13efc",
+            "author": "l2-analyst-01",
+            "note": "Phase 7 validation note: evidence collection started.",
+            "created_at": "2026-06-21T04:30:12.666465Z"
+        }
+    ]
+}
+
+----- response-action-create.json -----
+{
+    "schema_version": "raqeeb.response.action.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "operation": "create_response_action",
+    "action": {
+        "action_id": "ACT-20683e7152b28c37",
+        "case_id": "CASE-67f09f7b25d13efc",
+        "playbook_id": "PBK-CONTAIN-HOST-SIM",
+        "action_type": "simulate_host_isolation",
+        "title": "phase12-core-dashboard-validation-20260623T050538Z validation response action",
+        "description": "Simulated response action created by dashboard validation",
+        "status": "pending_approval",
+        "requested_by": "phase12-dashboard-validation",
+        "approved_by": null,
+        "approval_status": "pending",
+        "created_at": "2026-06-23T05:05:39.683764Z",
+        "updated_at": "2026-06-23T05:05:39.683764Z",
+        "executed_at": null
+    },
+    "playbook": {
+        "playbook_id": "PBK-CONTAIN-HOST-SIM",
+        "name": "Simulated Host Isolation",
+        "action_type": "simulate_host_isolation",
+        "risk_level": "high",
+        "approval_required": true,
+        "description": "Simulates endpoint isolation approval and execution without touching a real host."
+    },
+    "governance": {
+        "governance_id": "GOV-aceb3268b7753a74",
+        "action_id": "ACT-20683e7152b28c37",
+        "case_id": "CASE-67f09f7b25d13efc",
+        "control": "human_approval_required",
+        "decision": "pending",
+        "actor": "phase12-dashboard-validation",
+        "details": "{\"case\": {\"assigned_to\": \"l2-analyst-01\", \"case_id\": \"CASE-67f09f7b25d13efc\", \"created_at\": \"2026-06-21T04:30:12.284137+00:00\", \"priority\": \"high\", \"severity\": \"high\", \"source_alert_id\": \"RXDR-ALERT-3D59C194\", \"status\": \"investigating\", \"title\": \"phase12-core-dashboard-validation-20260623T050538Z validation case\", \"updated_at\": \"2026-06-23T05:05:39.383710+00:00\", \"version\": 4}, \"playbook\": {\"action_type\": \"simulate_host_isolation\", \"approval_required\": true, \"description\": \"Simulates endpoint isolation approval and execution without touching a real host.\", \"name\": \"Simulated Host Isolation\", \"playbook_id\": \"PBK-CONTAIN-HOST-SIM\", \"risk_level\": \"high\"}, \"policy\": \"No destructive response is executed without explicit human approval.\"}",
+        "created_at": "2026-06-23T05:05:39.716467Z"
+    }
+}
+
+----- response-action-after.json -----
+{
+    "schema_version": "raqeeb.response.action.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "action": {
+        "action_id": "ACT-20683e7152b28c37",
+        "case_id": "CASE-67f09f7b25d13efc",
+        "playbook_id": "PBK-CONTAIN-HOST-SIM",
+        "action_type": "simulate_host_isolation",
+        "title": "phase12-core-dashboard-validation-20260623T050538Z validation response action",
+        "description": "Simulated response action created by dashboard validation",
+        "status": "executed_simulated",
+        "requested_by": "phase12-dashboard-validation",
+        "approved_by": "soc-lead-01",
+        "approval_status": "approved",
+        "created_at": "2026-06-23T05:05:39.683764Z",
+        "updated_at": "2026-06-23T05:05:40.014010Z",
+        "executed_at": "2026-06-23T05:05:40.014010Z"
+    },
+    "playbook": {
+        "playbook_id": "PBK-CONTAIN-HOST-SIM",
+        "name": "Simulated Host Isolation",
+        "action_type": "simulate_host_isolation",
+        "risk_level": "high",
+        "approval_required": true,
+        "description": "Simulates endpoint isolation approval and execution without touching a real host."
+    },
+    "approvals": [
+        {
+            "approval_id": "APR-134485860eb6d0f9",
+            "action_id": "ACT-20683e7152b28c37",
+            "case_id": "CASE-67f09f7b25d13efc",
+            "decision": "approved",
+            "approver": "soc-lead-01",
+            "reason": "phase12-core-dashboard-validation-20260623T050538Z dashboard validation approval",
+            "decided_at": "2026-06-23T05:05:39.885658Z"
+        }
+    ],
+    "governance": [
+        {
+            "governance_id": "GOV-77b70b382ccf8622",
+            "action_id": "ACT-20683e7152b28c37",
+            "case_id": "CASE-67f09f7b25d13efc",
+            "control": "simulated_execution_only",
+            "decision": "executed_simulated",
+            "actor": "soc-lead-01",
+            "details": "{\"current\": {\"action_id\": \"ACT-20683e7152b28c37\", \"action_type\": \"simulate_host_isolation\", \"approval_status\": \"approved\", \"approved_by\": \"soc-lead-01\", \"case_id\": \"CASE-67f09f7b25d13efc\", \"created_at\": \"2026-06-23T05:05:39.683764+00:00\", \"description\": \"Simulated response action created by dashboard validation\", \"executed_at\": \"2026-06-23T05:05:40.014010+00:00\", \"playbook_id\": \"PBK-CONTAIN-HOST-SIM\", \"requested_by\": \"phase12-dashboard-validation\", \"status\": \"executed_simulated\", \"title\": \"phase12-core-dashboard-validation-20260623T050538Z validation response action\", \"updated_at\": \"2026-06-23T05:05:40.014010+00:00\"}, \"previous\": {\"action_id\": \"ACT-20683e7152b28c37\", \"action_type\": \"simulate_host_isolation\", \"approval_status\": \"approved\", \"approved_by\": \"soc-lead-01\", \"case_id\": \"CASE-67f09f7b25d13efc\", \"created_at\": \"2026-06-23T05:05:39.683764+00:00\", \"description\": \"Simulated response action created by dashboard validation\", \"executed_at\": null, \"playbook_id\": \"PBK-CONTAIN-HOST-SIM\", \"requested_by\": \"phase12-dashboard-validation\", \"status\": \"approved\", \"title\": \"phase12-core-dashboard-validation-20260623T050538Z validation response action\", \"updated_at\": \"2026-06-23T05:05:39.885658+00:00\"}, \"simulated_result\": {\"action_type\": \"simulate_host_isolation\", \"execution_mode\": \"simulated\", \"result\": \"success\", \"safety_control\": \"No real endpoint, firewall, identity, or network control was modified.\"}}",
+            "created_at": "2026-06-23T05:05:40.044976Z"
+        },
+        {
+            "governance_id": "GOV-f8872647b1e762d5",
+            "action_id": "ACT-20683e7152b28c37",
+            "case_id": "CASE-67f09f7b25d13efc",
+            "control": "human_approval_decision",
+            "decision": "approved",
+            "actor": "soc-lead-01",
+            "details": "{\"approval_id\": \"APR-134485860eb6d0f9\", \"current\": {\"action_id\": \"ACT-20683e7152b28c37\", \"action_type\": \"simulate_host_isolation\", \"approval_status\": \"approved\", \"approved_by\": \"soc-lead-01\", \"case_id\": \"CASE-67f09f7b25d13efc\", \"created_at\": \"2026-06-23T05:05:39.683764+00:00\", \"description\": \"Simulated response action created by dashboard validation\", \"executed_at\": null, \"playbook_id\": \"PBK-CONTAIN-HOST-SIM\", \"requested_by\": \"phase12-dashboard-validation\", \"status\": \"approved\", \"title\": \"phase12-core-dashboard-validation-20260623T050538Z validation response action\", \"updated_at\": \"2026-06-23T05:05:39.885658+00:00\"}, \"previous\": {\"action_id\": \"ACT-20683e7152b28c37\", \"action_type\": \"simulate_host_isolation\", \"approval_status\": \"pending\", \"approved_by\": null, \"case_id\": \"CASE-67f09f7b25d13efc\", \"created_at\": \"2026-06-23T05:05:39.683764+00:00\", \"description\": \"Simulated response action created by dashboard validation\", \"executed_at\": null, \"playbook_id\": \"PBK-CONTAIN-HOST-SIM\", \"requested_by\": \"phase12-dashboard-validation\", \"status\": \"pending_approval\", \"title\": \"phase12-core-dashboard-validation-20260623T050538Z validation response action\", \"updated_at\": \"2026-06-23T05:05:39.683764+00:00\"}, \"reason\": \"phase12-core-dashboard-validation-20260623T050538Z dashboard validation approval\"}",
+            "created_at": "2026-06-23T05:05:39.932256Z"
+        },
+        {
+            "governance_id": "GOV-aceb3268b7753a74",
+            "action_id": "ACT-20683e7152b28c37",
+            "case_id": "CASE-67f09f7b25d13efc",
+            "control": "human_approval_required",
+            "decision": "pending",
+            "actor": "phase12-dashboard-validation",
+            "details": "{\"case\": {\"assigned_to\": \"l2-analyst-01\", \"case_id\": \"CASE-67f09f7b25d13efc\", \"created_at\": \"2026-06-21T04:30:12.284137+00:00\", \"priority\": \"high\", \"severity\": \"high\", \"source_alert_id\": \"RXDR-ALERT-3D59C194\", \"status\": \"investigating\", \"title\": \"phase12-core-dashboard-validation-20260623T050538Z validation case\", \"updated_at\": \"2026-06-23T05:05:39.383710+00:00\", \"version\": 4}, \"playbook\": {\"action_type\": \"simulate_host_isolation\", \"approval_required\": true, \"description\": \"Simulates endpoint isolation approval and execution without touching a real host.\", \"name\": \"Simulated Host Isolation\", \"playbook_id\": \"PBK-CONTAIN-HOST-SIM\", \"risk_level\": \"high\"}, \"policy\": \"No destructive response is executed without explicit human approval.\"}",
+            "created_at": "2026-06-23T05:05:39.716467Z"
+        }
+    ]
+}
+
+----- soc-workflow-after.json -----
+{
+    "schema_version": "raqeeb.soc.workflow_state.v1",
+    "phase": "phase06",
+    "service": "dashboard-api",
+    "alert_id": "RXDR-ALERT-3D59C194",
+    "workflow": {
+        "alert_id": "RXDR-ALERT-3D59C194",
+        "status": "investigating",
+        "assigned_to": "l1-analyst-01",
+        "updated_at": "2026-06-23T05:05:39.108054Z",
+        "version": 3
+    },
+    "assignments": [
+        {
+            "assignment_id": "ASN-7ba8e9373bc29ba8",
+            "alert_id": "RXDR-ALERT-3D59C194",
+            "assigned_to": "l1-analyst-01",
+            "assigned_by": "system",
+            "assigned_at": "2026-06-23T05:05:39.062548Z"
+        }
+    ],
+    "notes": [
+        {
+            "note_id": "NOTE-914dd467129717cc",
+            "target_id": "RXDR-ALERT-3D59C194",
+            "author": "phase12-dashboard-validation",
+            "note": "phase12-core-dashboard-validation-20260623T050538Z dashboard SOC workflow validation note",
+            "created_at": "2026-06-23T05:05:39.149365Z"
+        }
+    ]
+}
+
+----- compliance-evaluate.json -----
+{
+    "schema_version": "raqeeb.compliance.evaluation.v1",
+    "evaluation_id": "CMP-236de952ebe829bc",
+    "phase": "phase08",
+    "service": "dashboard-api",
+    "framework": "Raqeeb baseline",
+    "scope": "phase12-core-dashboard-validation-20260623T050538Z",
+    "status": "ready",
+    "score": 100,
+    "passed_controls": 5,
+    "partial_controls": 0,
+    "failed_controls": 0,
+    "control_count": 5,
+    "results": [
+        {
+            "control_id": "RXDR-COMP-001",
+            "name": "Audit Trail Integrity",
+            "domain": "auditability",
+            "mapped_frameworks": [
+                "ISO 27001",
+                "NIST CSF",
+                "SOC 2"
+            ],
+            "evidence_sources": [
+                "sec-audit-000001"
+            ],
+            "description": "Validates that workflow, case, evidence, approval, and response actions produce audit evidence.",
+            "status": "passed",
+            "summary": "Audit index contains Phase 6 and Phase 7 workflow, case, evidence, and response events.",
+            "evidence": {
+                "opensearch_counts": {
+                    "sec-audit-000001": 35
+                }
+            }
+        },
+        {
+            "control_id": "RXDR-COMP-002",
+            "name": "Case and Evidence Preservation",
+            "domain": "incident_evidence",
+            "mapped_frameworks": [
+                "ISO 27001",
+                "NIST CSF",
+                "SOC 2"
+            ],
+            "evidence_sources": [
+                "case_workflow_state",
+                "case_evidence",
+                "sec-evidence-000001"
+            ],
+            "description": "Validates that investigations preserve linked alerts, evidence metadata, and analyst notes.",
+            "status": "passed",
+            "summary": "Case and evidence records are available in PostgreSQL and OpenSearch.",
+            "evidence": {
+                "postgres_counts": {
+                    "case_workflow_state": 3,
+                    "case_evidence": 2,
+                    "workflow_notes": 4
+                },
+                "opensearch_counts": {
+                    "sec-evidence-000001": 2
+                }
+            }
+        },
+        {
+            "control_id": "RXDR-COMP-003",
+            "name": "Governed Response Approval",
+            "domain": "response_governance",
+            "mapped_frameworks": [
+                "ISO 27001",
+                "NIST CSF",
+                "SOC 2"
+            ],
+            "evidence_sources": [
+                "response_actions",
+                "response_approvals",
+                "response_governance"
+            ],
+            "description": "Validates that simulated response actions require approval and governance records.",
+            "status": "passed",
+            "summary": "Governed response action, approval, and simulated execution evidence are present.",
+            "evidence": {
+                "postgres_counts": {
+                    "response_actions": 2,
+                    "response_approvals": 2,
+                    "response_governance": 6
+                },
+                "opensearch_counts": {
+                    "sec-actions-000001": 2,
+                    "sec-approvals-000001": 2,
+                    "sec-governance-000001": 6
+                }
+            }
+        },
+        {
+            "control_id": "RXDR-COMP-004",
+            "name": "Lifecycle Evidence Readiness",
+            "domain": "log_lifecycle",
+            "mapped_frameworks": [
+                "ISO 27001",
+                "NIST CSF",
+                "SOC 2"
+            ],
+            "evidence_sources": [
+                "sec-compliance-000001",
+                "sec-lifecycle-000001"
+            ],
+            "description": "Validates that compliance and lifecycle snapshots can be persisted for later reporting.",
+            "status": "passed",
+            "summary": "Compliance and lifecycle indices are available for persistent snapshots.",
+            "evidence": {
+                "required_indices": [
+                    "sec-compliance-000001",
+                    "sec-lifecycle-000001"
+                ],
+                "present": [
+                    ".opensearch-observability",
+                    ".plugins-ml-config",
+                    "sec-actions-000001",
+                    "sec-alerts-000001",
+                    "sec-approvals-000001",
+
+----- lifecycle-snapshot.json -----
+{
+    "schema_version": "raqeeb.lifecycle.snapshot.v1",
+    "snapshot_id": "LFC-e577efb74b3b4f76",
+    "phase": "phase08",
+    "service": "dashboard-api",
+    "total_indices": 25,
+    "total_docs": 116,
+    "total_store_bytes": 422926,
+    "estimated_monthly_growth_bytes": 12687780,
+    "hot_days": 30,
+    "warm_days": 180,
+    "cold_days": 365,
+    "indices": [
+        {
+            "index": ".opensearch-observability",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": ".plugins-ml-config",
+            "health": "green",
+            "status": "open",
+            "docs_count": 1,
+            "docs_deleted": 0,
+            "store_bytes": 4023,
+            "primary_store_bytes": 4023,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-actions-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 2,
+            "docs_deleted": 2,
+            "store_bytes": 19306,
+            "primary_store_bytes": 19306,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-alerts-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 16070,
+            "primary_store_bytes": 16070,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-approvals-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 2,
+            "docs_deleted": 0,
+            "store_bytes": 8631,
+            "primary_store_bytes": 8631,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-audit-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 35,
+            "docs_deleted": 0,
+            "store_bytes": 58008,
+            "primary_store_bytes": 58008,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-cases-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 3,
+            "docs_deleted": 0,
+            "store_bytes": 6093,
+            "primary_store_bytes": 6093,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-compliance-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 2,
+            "docs_deleted": 0,
+            "store_bytes": 14506,
+            "primary_store_bytes": 14506,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-detections-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 24403,
+            "primary_store_bytes": 24403,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-dlq-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 33,
+            "docs_deleted": 0,
+            "store_bytes": 111893,
+            "primary_store_bytes": 111893,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-events-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 32173,

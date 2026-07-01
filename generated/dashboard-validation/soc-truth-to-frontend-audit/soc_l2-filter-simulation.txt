@@ -1,0 +1,20 @@
+queue_unique= 7
+pending_reviews_unique= 0
+status= {'pending_lead_review': 1, 'escalated': 1, 'resolved': 5}
+assigned= {'l1-analyst-01': 1, 'l2-analyst-01': 6}
+filters=
+  active/open_work 1
+  submitted/pending_review 1
+  closed 5
+  all 7
+reconciliation=
+ my_alerts_expected= 7
+ active= 1
+ submitted= 1
+ closed= 5
+closed_sample=
+RXDR-ALERT-27BE618D status= resolved assigned= l2-analyst-01 submitted_by= l1-analyst-01 approved_by= soc-lead-01
+RXDR-ALERT-CF49F6A0 status= resolved assigned= l2-analyst-01 submitted_by= l1-analyst-01 approved_by= soc-lead-01
+RXDR-ALERT-BF7584F1 status= resolved assigned= l2-analyst-01 submitted_by= l1-analyst-01 approved_by= soc-lead-01
+RXDR-ALERT-BDA5CBAD status= resolved assigned= l2-analyst-01 submitted_by= l1-analyst-01 approved_by= soc-lead-01
+RXDR-ALERT-E9BCD8A7 status= resolved assigned= l2-analyst-01 submitted_by= l1-analyst-01 approved_by= soc-lead-01

@@ -1,0 +1,25 @@
+2003:        if (event.target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, textarea, input, select")) {
+3021:        <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+3022:        <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+3023:        <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+3024:        <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+3030:        <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+3031:        <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+3032:        <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+3040:      ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+3041:      : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+3044:      <button data-buyer-action="lead_assign_l1">Assign L1</button>
+3045:      <button data-buyer-action="lead_assign_l2">Assign L2</button>
+3047:      <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+3214:  async function runAction(action) {
+3262:      assigned_to: action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2"
+3291:        action === "lead_approve_closure" ||
+3292:        action === "lead_approve_false_positive";
+3344:    var rxdrFix11ActionButton = ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action]");
+3351:      var rxdrFix11Action = rxdrFix11ActionButton.getAttribute("data-buyer-action");
+3357:    var actionBtn = ev.target.closest("[data-buyer-action]");
+3364:      var action = actionBtn.getAttribute("data-buyer-action");
+3409:    var actionBtn = ev.target.closest("[data-buyer-action]");
+3411:      runAction(actionBtn.getAttribute("data-buyer-action"));
+4004:    if (ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action], button, input, textarea, select")) {
+4132:    if (target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, input, textarea, select")) {

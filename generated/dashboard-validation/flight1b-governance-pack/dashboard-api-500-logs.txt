@@ -1,0 +1,220 @@
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/errors.py", line 187, in __call__
+dashboard-api-1  |     raise exc
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/errors.py", line 165, in __call__
+dashboard-api-1  |     await self.app(scope, receive, _send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+dashboard-api-1  |     await self.app(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+dashboard-api-1  |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 62, in wrapped_app
+dashboard-api-1  |     raise exc
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 51, in wrapped_app
+dashboard-api-1  |     await app(scope, receive, sender)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 715, in __call__
+dashboard-api-1  |     await self.middleware_stack(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 735, in app
+dashboard-api-1  |     await route.handle(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 288, in handle
+dashboard-api-1  |     await self.app(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 76, in app
+dashboard-api-1  |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 62, in wrapped_app
+dashboard-api-1  |     raise exc
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 51, in wrapped_app
+dashboard-api-1  |     await app(scope, receive, sender)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 73, in app
+dashboard-api-1  |     response = await f(request)
+dashboard-api-1  |                ^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/routing.py", line 301, in app
+dashboard-api-1  |     raw_response = await run_endpoint_function(
+dashboard-api-1  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/routing.py", line 212, in run_endpoint_function
+dashboard-api-1  |     return await dependant.call(**values)
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/app/app/main.py", line 3893, in rxdr_f1b_lead_review_summary
+dashboard-api-1  |     _rxdr_f1b_bootstrap_tables()
+dashboard-api-1  |   File "/app/app/main.py", line 3505, in _rxdr_f1b_bootstrap_tables
+dashboard-api-1  |     conn = _rxdr_f1b_pg_conn()
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/app/app/main.py", line 3500, in _rxdr_f1b_pg_conn
+dashboard-api-1  |     conn = psycopg.connect(host=host, port=port, dbname=db, user=user, password=password)
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/psycopg/connection.py", line 119, in connect
+dashboard-api-1  |     raise last_ex.with_traceback(None)
+dashboard-api-1  | psycopg.OperationalError: connection failed: connection to server at "172.18.0.2", port 5432 failed: FATAL:  password authentication failed for user "raqeeb"
+dashboard-api-1  | INFO:     127.0.0.1:42166 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:50269 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:50269 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:50269 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:50269 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:50269 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:50269 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:51148 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:53860 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:53860 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:53860 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:53860 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:53860 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:53860 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:45848 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:48226 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:60433 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:60433 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:60433 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:60433 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:60433 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:60433 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:36620 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55063 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55063 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55063 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55063 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55063 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55063 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:50304 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:39132 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:58524 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:58524 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:58524 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:58524 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:58524 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:58524 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:60422 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63798 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63798 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63798 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63798 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63798 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63798 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:37764 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:41620 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:64418 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:64418 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:64418 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:64418 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:64418 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:64418 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:53736 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:65421 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:65421 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:65421 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:65421 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:65421 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:65421 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:45008 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:47792 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51285 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51285 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51285 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51285 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51285 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51285 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:40468 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:52982 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:52982 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:52982 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:52982 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:52982 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:52982 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:54232 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:52068 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55554 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55554 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55554 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55554 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55554 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:55554 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:33794 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63023 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63023 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63023 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63023 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63023 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63023 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:49546 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:32864 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63031 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63031 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63031 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63031 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63031 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:63031 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:40306 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51200 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51200 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51200 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51200 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51200 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:51200 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:55780 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     127.0.0.1:56462 - "GET /health HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:59034 - "GET /api/soc/workbench?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:59034 - "GET /api/cases?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:59034 - "GET /api/response/actions?limit=50 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:59034 - "GET /api/compliance/summary HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:59034 - "GET /api/lifecycle/summary?limit=1 HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     192.168.3.3:59034 - "GET /api/ml/model-card HTTP/1.1" 200 OK
+dashboard-api-1  | INFO:     172.18.0.1:58368 - "GET /api/governance/lead-review/summary HTTP/1.1" 500 Internal Server Error
+dashboard-api-1  | ERROR:    Exception in ASGI application
+dashboard-api-1  | Traceback (most recent call last):
+dashboard-api-1  |   File "/app/app/main.py", line 3494, in _rxdr_f1b_pg_conn
+dashboard-api-1  |     import psycopg2
+dashboard-api-1  | ModuleNotFoundError: No module named 'psycopg2'
+dashboard-api-1  | 
+dashboard-api-1  | During handling of the above exception, another exception occurred:
+dashboard-api-1  | 
+dashboard-api-1  | Traceback (most recent call last):
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/uvicorn/protocols/http/httptools_impl.py", line 401, in run_asgi
+dashboard-api-1  |     result = await app(  # type: ignore[func-returns-value]
+dashboard-api-1  |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/uvicorn/middleware/proxy_headers.py", line 70, in __call__
+dashboard-api-1  |     return await self.app(scope, receive, send)
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/applications.py", line 1054, in __call__
+dashboard-api-1  |     await super().__call__(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/applications.py", line 113, in __call__
+dashboard-api-1  |     await self.middleware_stack(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/errors.py", line 187, in __call__
+dashboard-api-1  |     raise exc
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/errors.py", line 165, in __call__
+dashboard-api-1  |     await self.app(scope, receive, _send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/cors.py", line 85, in __call__
+dashboard-api-1  |     await self.app(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/middleware/exceptions.py", line 62, in __call__
+dashboard-api-1  |     await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 62, in wrapped_app
+dashboard-api-1  |     raise exc
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 51, in wrapped_app
+dashboard-api-1  |     await app(scope, receive, sender)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 715, in __call__
+dashboard-api-1  |     await self.middleware_stack(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 735, in app
+dashboard-api-1  |     await route.handle(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 288, in handle
+dashboard-api-1  |     await self.app(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 76, in app
+dashboard-api-1  |     await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 62, in wrapped_app
+dashboard-api-1  |     raise exc
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/_exception_handler.py", line 51, in wrapped_app
+dashboard-api-1  |     await app(scope, receive, sender)
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/starlette/routing.py", line 73, in app
+dashboard-api-1  |     response = await f(request)
+dashboard-api-1  |                ^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/routing.py", line 301, in app
+dashboard-api-1  |     raw_response = await run_endpoint_function(
+dashboard-api-1  |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/fastapi/routing.py", line 212, in run_endpoint_function
+dashboard-api-1  |     return await dependant.call(**values)
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/app/app/main.py", line 3893, in rxdr_f1b_lead_review_summary
+dashboard-api-1  |     _rxdr_f1b_bootstrap_tables()
+dashboard-api-1  |   File "/app/app/main.py", line 3505, in _rxdr_f1b_bootstrap_tables
+dashboard-api-1  |     conn = _rxdr_f1b_pg_conn()
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/app/app/main.py", line 3500, in _rxdr_f1b_pg_conn
+dashboard-api-1  |     conn = psycopg.connect(host=host, port=port, dbname=db, user=user, password=password)
+dashboard-api-1  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+dashboard-api-1  |   File "/usr/local/lib/python3.12/site-packages/psycopg/connection.py", line 119, in connect
+dashboard-api-1  |     raise last_ex.with_traceback(None)
+dashboard-api-1  | psycopg.OperationalError: connection failed: connection to server at "172.18.0.2", port 5432 failed: FATAL:  password authentication failed for user "raqeeb"

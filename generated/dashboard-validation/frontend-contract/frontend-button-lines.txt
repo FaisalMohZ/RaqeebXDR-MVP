@@ -1,0 +1,11 @@
+419:              <button class="danger" id="demo-reset">Reset Demo Data</button>
+474:              <button id="assign-alert">Assign to Current Analyst</button>
+475:              <button class="secondary" id="set-investigating">Set Investigating</button>
+489:            <div class="actions"><button id="add-alert-note">Add Note</button></div>
+525:            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+545:            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+582:              <button id="approve-response">Approve</button>
+583:              <button class="danger" id="reject-response">Reject</button>
+584:              <button class="secondary" id="execute-response">Execute Simulated</button>
+625:            <div class="actions"><button id="run-compliance">Run Compliance Evaluation</button></div>
+634:            <div class="actions"><button id="run-lifecycle">Generate Lifecycle Snapshot</button></div>

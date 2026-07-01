@@ -1,0 +1,4 @@
+served_old_activity_panel_count=0
+served_inline_activity_count=1
+served_view_case_details_count=2
+served_old_button_text_count=0

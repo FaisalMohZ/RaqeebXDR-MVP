@@ -1,0 +1,35 @@
+                List of relations
+ Schema |          Name          | Type  | Owner  
+--------+------------------------+-------+--------
+ public | alert_assignments      | table | raqeeb
+ public | alert_workflow_state   | table | raqeeb
+ public | analysts               | table | raqeeb
+ public | case_alerts            | table | raqeeb
+ public | case_evidence          | table | raqeeb
+ public | case_workflow_state    | table | raqeeb
+ public | compliance_evaluations | table | raqeeb
+ public | lifecycle_snapshots    | table | raqeeb
+ public | ml_feedback            | table | raqeeb
+ public | response_actions       | table | raqeeb
+ public | response_approvals     | table | raqeeb
+ public | response_governance    | table | raqeeb
+ public | suppression_rules      | table | raqeeb
+ public | tuning_recommendations | table | raqeeb
+ public | workflow_notes         | table | raqeeb
+(15 rows)
+
+
+       table_name       | count 
+------------------------+-------
+ alert_workflow_state   |     2
+ case_workflow_state    |     3
+ case_alerts            |     3
+ case_evidence          |     1
+ workflow_notes         |     2
+ response_actions       |     1
+ response_approvals     |     1
+ response_governance    |     3
+ tuning_recommendations |     1
+ suppression_rules      |     1
+(10 rows)
+

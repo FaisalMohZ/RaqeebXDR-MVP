@@ -1,0 +1,417 @@
+{
+    "schema_version": "raqeeb.xai.summary.v1",
+    "phase": "flight2a",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:25:54.432503Z",
+    "ml_findings": 24,
+    "xai_explanations": 23,
+    "xai_coverage_pct": 95.83,
+    "latest_explanations": [
+        {
+            "schema_version": "raqeeb.xai.explanation.v1",
+            "@timestamp": "2026-06-24T05:43:28.235501+00:00",
+            "processing_timestamp": "2026-06-24T05:43:28.235501+00:00",
+            "explanation_id": "XAI-f878f0e6717171eb",
+            "finding_id": "MLF-fabda7a6759b85ed",
+            "event_id": "EVT-85dd15a3389849ab",
+            "model_name": "raqeeb_isolation_forest",
+            "model_version": "0.5.0-iforest",
+            "model_type": "IsolationForest",
+            "anomaly_score": -0.0921029714725492,
+            "anomaly_label": "anomaly",
+            "is_anomaly": true,
+            "explanation_type": "feature_driver",
+            "explanation_method": "deterministic_feature_driver_summary",
+            "explanation_summary": "Isolation Forest finding MLF-fabda7a6759b85ed was labelled 'anomaly'. The strongest deterministic feature drivers were: asset_criticality_score, hour_of_day, is_failed_login.",
+            "feature_explanations": [
+                {
+                    "feature": "asset_criticality_score",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "asset_criticality_score contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "hour_of_day",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "hour_of_day contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_failed_login",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_failed_login contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_login_success",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_login_success contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_off_hours",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_off_hours contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                }
+            ],
+            "feature_vector_size": 15,
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "correlation_id": "corr-demo-20260624T054327Z-EVT-85dd15a3389849ab",
+            "lineage_id": "lin-demo-20260624T054327Z-EVT-85dd15a3389849ab",
+            "pipeline_stage": "layer3_xai",
+            "source_type": "endpoint",
+            "host": {
+                "name": "ENG-LINUX-03"
+            },
+            "user": {
+                "name": "developer"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "event": {
+                "dataset": "auth"
+            },
+            "service": {
+                "name": "layer3-xai"
+            },
+            "input": {
+                "ml_schema_version": "raqeeb.ml.finding.v1",
+                "ml_service_name": "layer3-ml"
+            },
+            "_id": "XAI-f878f0e6717171eb"
+        },
+        {
+            "schema_version": "raqeeb.xai.explanation.v1",
+            "@timestamp": "2026-06-24T05:43:28.221064+00:00",
+            "processing_timestamp": "2026-06-24T05:43:28.221064+00:00",
+            "explanation_id": "XAI-e45374f3ef779c3f",
+            "finding_id": "MLF-a61dd6ebd7257fe7",
+            "event_id": "EVT-864b2d91e59c4177",
+            "model_name": "raqeeb_isolation_forest",
+            "model_version": "0.5.0-iforest",
+            "model_type": "IsolationForest",
+            "anomaly_score": -0.0921029714725492,
+            "anomaly_label": "anomaly",
+            "is_anomaly": true,
+            "explanation_type": "feature_driver",
+            "explanation_method": "deterministic_feature_driver_summary",
+            "explanation_summary": "Isolation Forest finding MLF-a61dd6ebd7257fe7 was labelled 'anomaly'. The strongest deterministic feature drivers were: asset_criticality_score, hour_of_day, is_failed_login.",
+            "feature_explanations": [
+                {
+                    "feature": "asset_criticality_score",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "asset_criticality_score contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "hour_of_day",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "hour_of_day contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_failed_login",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_failed_login contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_login_success",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_login_success contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_off_hours",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_off_hours contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                }
+            ],
+            "feature_vector_size": 15,
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "correlation_id": "corr-demo-20260624T054327Z-EVT-864b2d91e59c4177",
+            "lineage_id": "lin-demo-20260624T054327Z-EVT-864b2d91e59c4177",
+            "pipeline_stage": "layer3_xai",
+            "source_type": "endpoint",
+            "host": {
+                "name": "HR-WS-02"
+            },
+            "user": {
+                "name": "hr.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "event": {
+                "dataset": "auth"
+            },
+            "service": {
+                "name": "layer3-xai"
+            },
+            "input": {
+                "ml_schema_version": "raqeeb.ml.finding.v1",
+                "ml_service_name": "layer3-ml"
+            },
+            "_id": "XAI-e45374f3ef779c3f"
+        },
+        {
+            "schema_version": "raqeeb.xai.explanation.v1",
+            "@timestamp": "2026-06-24T05:43:28.208695+00:00",
+            "processing_timestamp": "2026-06-24T05:43:28.208695+00:00",
+            "explanation_id": "XAI-1033a85d589e36b8",
+            "finding_id": "MLF-d5a0a3fd23787933",
+            "event_id": "EVT-fbb84ed94df84ae7",
+            "model_name": "raqeeb_isolation_forest",
+            "model_version": "0.5.0-iforest",
+            "model_type": "IsolationForest",
+            "anomaly_score": -0.0921029714725492,
+            "anomaly_label": "anomaly",
+            "is_anomaly": true,
+            "explanation_type": "feature_driver",
+            "explanation_method": "deterministic_feature_driver_summary",
+            "explanation_summary": "Isolation Forest finding MLF-d5a0a3fd23787933 was labelled 'anomaly'. The strongest deterministic feature drivers were: asset_criticality_score, hour_of_day, is_failed_login.",
+            "feature_explanations": [
+                {
+                    "feature": "asset_criticality_score",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "asset_criticality_score contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "hour_of_day",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "hour_of_day contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_failed_login",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_failed_login contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_login_success",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_login_success contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_off_hours",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_off_hours contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                }
+            ],
+            "feature_vector_size": 15,
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "correlation_id": "corr-demo-20260624T054327Z-EVT-fbb84ed94df84ae7",
+            "lineage_id": "lin-demo-20260624T054327Z-EVT-fbb84ed94df84ae7",
+            "pipeline_stage": "layer3_xai",
+            "source_type": "endpoint",
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "event": {
+                "dataset": "auth"
+            },
+            "service": {
+                "name": "layer3-xai"
+            },
+            "input": {
+                "ml_schema_version": "raqeeb.ml.finding.v1",
+                "ml_service_name": "layer3-ml"
+            },
+            "_id": "XAI-1033a85d589e36b8"
+        },
+        {
+            "schema_version": "raqeeb.xai.explanation.v1",
+            "@timestamp": "2026-06-24T05:43:28.193124+00:00",
+            "processing_timestamp": "2026-06-24T05:43:28.193124+00:00",
+            "explanation_id": "XAI-2acff94c79ec254e",
+            "finding_id": "MLF-e8a0e30b7e1a210b",
+            "event_id": "EVT-0977446522b14def",
+            "model_name": "raqeeb_isolation_forest",
+            "model_version": "0.5.0-iforest",
+            "model_type": "IsolationForest",
+            "anomaly_score": -0.0921029714725492,
+            "anomaly_label": "anomaly",
+            "is_anomaly": true,
+            "explanation_type": "feature_driver",
+            "explanation_method": "deterministic_feature_driver_summary",
+            "explanation_summary": "Isolation Forest finding MLF-e8a0e30b7e1a210b was labelled 'anomaly'. The strongest deterministic feature drivers were: asset_criticality_score, hour_of_day, is_failed_login.",
+            "feature_explanations": [
+                {
+                    "feature": "asset_criticality_score",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "asset_criticality_score contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "hour_of_day",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "hour_of_day contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_failed_login",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_failed_login contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_login_success",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_login_success contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_off_hours",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_off_hours contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                }
+            ],
+            "feature_vector_size": 15,
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "correlation_id": "corr-demo-20260624T054327Z-EVT-0977446522b14def",
+            "lineage_id": "lin-demo-20260624T054327Z-EVT-0977446522b14def",
+            "pipeline_stage": "layer3_xai",
+            "source_type": "endpoint",
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "event": {
+                "dataset": "auth"
+            },
+            "service": {
+                "name": "layer3-xai"
+            },
+            "input": {
+                "ml_schema_version": "raqeeb.ml.finding.v1",
+                "ml_service_name": "layer3-ml"
+            },
+            "_id": "XAI-2acff94c79ec254e"
+        },
+        {
+            "schema_version": "raqeeb.xai.explanation.v1",
+            "@timestamp": "2026-06-24T05:43:28.176346+00:00",
+            "processing_timestamp": "2026-06-24T05:43:28.176346+00:00",
+            "explanation_id": "XAI-710ccfad979e50b9",
+            "finding_id": "MLF-8cbdf9e91a489901",
+            "event_id": "EVT-cafcad013d0c452a",
+            "model_name": "raqeeb_isolation_forest",
+            "model_version": "0.5.0-iforest",
+            "model_type": "IsolationForest",
+            "anomaly_score": -0.0921029714725492,
+            "anomaly_label": "anomaly",
+            "is_anomaly": true,
+            "explanation_type": "feature_driver",
+            "explanation_method": "deterministic_feature_driver_summary",
+            "explanation_summary": "Isolation Forest finding MLF-8cbdf9e91a489901 was labelled 'anomaly'. The strongest deterministic feature drivers were: asset_criticality_score, hour_of_day, is_failed_login.",
+            "feature_explanations": [
+                {
+                    "feature": "asset_criticality_score",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "asset_criticality_score contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "hour_of_day",
+                    "value": 5.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "hour_of_day contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_failed_login",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_failed_login contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_login_success",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_login_success contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                },
+                {
+                    "feature": "is_off_hours",
+                    "value": 1.0,
+                    "direction": "high",
+                    "contribution_type": "primary_driver",
+                    "explanation": "is_off_hours contributed to the model assessment because it was among the largest absolute feature values for this finding."
+                }
+            ],
+            "feature_vector_size": 15,
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "correlation_id": "corr-demo-20260624T054327Z-EVT-cafcad013d0c452a",
+            "lineage_id": "lin-demo-20260624T054327Z-EVT-cafcad013d0c452a",
+            "pipeline_stage": "layer3_xai",
+            "source_type": "endpoint",
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "event": {
+                "dataset": "auth"
+            },
+            "service": {
+                "name": "layer3-xai"
+            },
+            "input": {
+                "ml_schema_version": "raqeeb.ml.finding.v1",
+                "ml_service_name": "layer3-ml"
+            },
+            "_id": "XAI-710ccfad979e50b9"
+        }
+    ],
+    "analyst_value": "XAI gives the analyst a reason trail behind ML scoring instead of a black-box anomaly number."
+}

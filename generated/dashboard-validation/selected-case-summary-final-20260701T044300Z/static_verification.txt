@@ -1,0 +1,7 @@
+old_activity_panel_count=0
+old_inline_activity_count=0
+final_summary_count=1
+view_case_details_count=2
+show_all_notes_evidence_count=0
+latest_note_static_count=1
+note_count_static_count=1

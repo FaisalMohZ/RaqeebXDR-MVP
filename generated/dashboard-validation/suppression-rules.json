@@ -1,0 +1,31 @@
+{
+    "schema_version": "raqeeb.suppressions.rules.v1",
+    "phase": "phase11",
+    "table": "suppression_rules",
+    "columns": [
+        "suppression_id",
+        "scope",
+        "criteria",
+        "active",
+        "hit_count",
+        "last_hit_at",
+        "expires_at",
+        "created_at"
+    ],
+    "count": 1,
+    "rules": [
+        {
+            "suppression_id": "SUP-phase11-demo-noise",
+            "scope": "demo-noise-control",
+            "criteria": {
+                "reason": "Suppress repeated demo replay noise only; never suppress production telemetry.",
+                "demo_run_id_prefix": "phase10-"
+            },
+            "active": true,
+            "hit_count": 0,
+            "last_hit_at": null,
+            "expires_at": null,
+            "created_at": "2026-06-22T09:28:06.148859Z"
+        }
+    ]
+}

@@ -1,0 +1,22 @@
+{
+    "schema_version": "raqeeb.tuning.recommendations.v1",
+    "phase": "phase11",
+    "table": "tuning_recommendations",
+    "columns": [
+        "recommendation_id",
+        "rule_id",
+        "reason",
+        "patch_path",
+        "created_at"
+    ],
+    "count": 1,
+    "recommendations": [
+        {
+            "recommendation_id": "TUNE-phase11-bruteforce-window",
+            "rule_id": "RXDR-RULE-0001",
+            "reason": "Phase 11 tuning: brute-force rule should explicitly track failed-login threshold, successful-login follow-up, and source-IP reputation before raising high-severity alert.",
+            "patch_path": "generated/rule-tuning/phase11-tuning-export.json",
+            "created_at": "2026-06-22T09:28:06.143651Z"
+        }
+    ]
+}

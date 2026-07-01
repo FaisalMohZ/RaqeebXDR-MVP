@@ -1,0 +1,136 @@
+5222:       if (/^create case from selected alert$/i.test(t)) {
+5223:         if (!btn.closest("#rxdr-case-v3-create-panel")) {
+5224:           btn.style.display = "none";
+5225:           btn.setAttribute("data-rxdr-hard-hidden-old-create-button", "true");
+5226:         }
+5227:       }
+5228:     });
+5229:   }
+5230: 
+5231:   function hideSelectedCaseControlsWhenNoCase() {
+5232:     if (!isCaseEvidencePage()) return;
+5233: 
+5234:     var headings = Array.prototype.slice.call(document.querySelectorAll("h2,h3,h4,div,strong"));
+5235:     headings.forEach(function (h) {
+5236:       if (textOf(h).trim().toUpperCase() !== "SELECTED CASE") return;
+5237: 
+5238:       var panel = h;
+5239:       for (var i = 0; i < 6 && panel && panel !== document.body; i++) {
+5240:         var t = textOf(panel);
+5241:         if (/No case selected/i.test(t)) break;
+5242:         panel = panel.parentElement;
+5243:       }
+5244: 
+5245:       if (!panel || panel === document.body) return;
+5246: 
+5247:       var noCase = /No case selected/i.test(textOf(panel));
+5248:       if (!noCase) return;
+5249: 
+5250:       Array.prototype.slice.call(panel.querySelectorAll("select,textarea,input,button")).forEach(function (el) {
+5251:         el.style.display = "none";
+5252:         el.setAttribute("data-rxdr-hidden-until-case-selected", "true");
+5253:       });
+5254:     });
+5255:   }
+5256: 
+5257:   async function resolveSelectedAlertOwner(alertId) {
+5258:     var fallback = {
+5259:       assigned_to: "l1-analyst-01",
+5260:       requested_by: "l1-analyst-01",
+5261:       owner_role: "soc_l1"
+5262:     };
+5263: 
+5264:     if (!alertId) return fallback;
+5265: 
+5266:     try {
+5267:       var res = await fetch(apiBase() + "/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId), {
+5268:         cache: "no-store"
+5269:       });
+5270: 
+5271:       if (!res.ok) return fallback;
+5272: 
+5273:       var d = await res.json();
+5274: 
+5275:       var candidates = [];
+5276: 
+5277:       function collect(o) {
+5278:         if (!o || typeof o !== "object") return;
+5279:         [
+5280:           "assigned_to",
+5281:           "requested_by",
+5282:           "owner",
+5283:           "analyst",
+5284:           "submitted_by",
+5285:           "assignee"
+5286:         ].forEach(function (k) {
+5287:           if (o[k]) candidates.push(String(o[k]).toLowerCase());
+5288:         });
+5289:       }
+5290: 
+5291:       collect(d);
+5292:       collect(d.workflow);
+5293:       collect(d.latest_workflow);
+5294:       collect(d.authoritative_workflow);
+5295:       collect(d.case);
+5296:       collect(d.soc_lead_review);
+5297:       collect(d.lead_review);
+5298:       collect(d.review);
+5299:       collect(d.alert);
+5300: 
+5301:       var joined = candidates.join(" ");
+5302: 
+5303:       if (joined.indexOf("l2-") >= 0 || joined.indexOf("soc_l2") >= 0) {
+5304:         return {
+5305:           assigned_to: "l2-analyst-01",
+5306:           requested_by: "l2-analyst-01",
+5307:           owner_role: "soc_l2"
+5308:         };
+5309:       }
+5310: 
+5311:       return fallback;
+5312:     } catch (e) {
+5313:       return fallback;
+5314:     }
+5315:   }
+5316: 
+5317:   function findCasesSection() {
+5318:     var heads = Array.prototype.slice.call(document.querySelectorAll("h2,h3,h4,div,strong"));
+5319:     for (var i = 0; i < heads.length; i++) {
+5320:       if (textOf(heads[i]).trim().toUpperCase() === "CASES") {
+5321:         var cur = heads[i];
+5322:         for (var j = 0; j < 6 && cur && cur !== document.body; j++) {
+5323:           var t = textOf(cur).toUpperCase();
+5324:           if (t.indexOf("CASE") >= 0 && t.indexOf("STATUS") >= 0 && t.indexOf("TITLE") >= 0) return cur;
+5325:           cur = cur.parentElement;
+5326:         }
+5327:         return heads[i].parentElement || heads[i];
+5328:       }
+5329:     }
+5330:     return null;
+5331:   }
+5332: 
+5333:   function ensureCleanCreatePanel() {
+5334:     if (!isCaseEvidencePage()) return;
+5335: 
+5336:     var panel = document.getElementById("rxdr-case-v3-create-panel");
+5337:     var alertId = selectedAlertId();
+5338: 
+5339:     if (!panel) {
+5340:       panel = document.createElement("div");
+5341:       panel.id = "rxdr-case-v3-create-panel";
+5342:       panel.style.border = "1px solid rgba(59,130,246,0.55)";
+5343:       panel.style.background = "rgba(15,23,42,0.85)";
+5344:       panel.style.borderRadius = "12px";
+5345:       panel.style.padding = "14px";
+5346:       panel.style.margin = "12px 0 16px 0";
+5347: 
+5348:       var section = findCasesSection();
+5349:       if (section) {
+5350:         var table = section.querySelector("table");
+5351:         if (table && table.parentElement) table.parentElement.insertBefore(panel, table);
+5352:         else section.appendChild(panel);
+5353:       } else {
+5354:         var h1 = document.querySelector("h1");
+5355:         if (h1 && h1.parentElement) h1.parentElement.insertBefore(panel, h1.nextSibling);
+5356:         else document.body.insertBefore(panel, document.body.firstChild);
+5357:       }

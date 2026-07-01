@@ -1,0 +1,1501 @@
+== 1. Current dirty files ==
+ M apps/dashboard-api/app/main.py
+ M apps/dashboard-api/requirements.txt
+ M apps/dashboard-ui/index.html
+ M services/endpoint-simulator/app.py
+?? generated/dashboard-rescue/
+?? generated/dashboard-validation/
+?? scripts/rxdr_final_platform_smoke.sh
+?? scripts/rxdr_validate_case_governance_final.sh
+?? scripts/rxdr_validate_workflow_polish_chunk1.sh
+
+== 2. SOC workflow frontend selected-alert state ==
+716:      selectedAlertId: null,
+978:          row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+985:    async function selectAlert(displayId) {
+986:      state.selectedAlertId = displayId;
+1001:      const id = state.selectedAlertId;
+1018:          state.selectedAlertId ||
+1020:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1021:          localStorage.getItem("rxdr.buyer.alert") ||
+1038:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1214:      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1216:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1219:        await selectAlert(state.selectedAlertId);
+2015:        state.selectedAlertId = alertId;
+2019:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2020:          localStorage.setItem("rxdr.buyer.alert", alertId);
+2024:          await selectAlert(alertId);
+2054:        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+2056:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+2057:            title: `Investigation for ${state.selectedAlertId}`,
+2207:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2485:  function syncOriginalSelection(alertId) {
+2488:    selectedAlert = alertId;
+2493:    localStorage.setItem("rxdr.buyer.alert", alertId);
+2495:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2497:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2498:    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2499:    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+2961:function selectedAlertObject() {
+2967:        if (rs[i].alert_id === selectedAlert) return rs[i];
+2974:      if (q[j].alert_id === selectedAlert) return q[j];
+3019:      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+3046:      var rowClass = alertId === selectedAlert ? "selected" : "";
+3071:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3088:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3270:          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+3325:      if (selectedAlert) {
+3330:            if (r.alert_id === selectedAlert) exists = true;
+3334:            if (a.alert_id === selectedAlert) exists = true;
+3339:          selectedAlert = "";
+3341:          localStorage.removeItem("rxdr.buyer.alert");
+3358:    selectedAlert = "";
+3361:    localStorage.removeItem("rxdr.buyer.alert");
+3366:  function selectAlert(alertId, reviewType) {
+3367:    selectedAlert = alertId || "";
+3370:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3380:        return id === selectedAlert;
+3383:      if (selectedAlert) {
+3384:        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3387:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3391:    syncOriginalSelection(selectedAlert);
+3395:  async function runAction(action) {
+3404:      selectedAlert ||
+3405:      localStorage.getItem("rxdr.buyer.alert") ||
+3407:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3415:    selectedAlert = alertBefore;
+3416:    syncOriginalSelection(alertBefore);
+3476:        selectedAlert = "";
+3478:        localStorage.removeItem("rxdr.buyer.alert");
+3480:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3488:      selectedAlert = alertBefore;
+3489:      syncOriginalSelection(alertBefore);
+3502:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3533:      if (rxdrFix11Action) runAction(rxdrFix11Action);
+3546:      if (action) runAction(action);
+3574:      selectAlert(
+3583:      selectAlert(
+3592:      runAction(actionBtn.getAttribute("data-buyer-action"));
+3656:  function selectedAlert() {
+3657:    return localStorage.getItem("rxdr.buyer.alert") ||
+3659:           localStorage.getItem("rxdr.main.selectedAlert") ||
+3763:    var alertId = selectedAlert();
+3965:  function selectedAlertId() {
+3967:      localStorage.getItem("rxdr.buyer.alert") ||
+3969:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3971:      localStorage.getItem("rxdr.final.selectedAlert") ||
+3978:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4090:    const alertId = selectedAlertId();
+4184:    // runAction() refreshes it after the action completes.
+4243:      localStorage.setItem("rxdr.buyer.alert", alertId);
+4245:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4247:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4248:      localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4249:      localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4296:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));
+4358:      localStorage.getItem("rxdr.buyer.alert") ||
+4360:      localStorage.getItem("rxdr.main.selectedAlert") ||
+
+== 3. Investigation Workbench readers ==
+405:        <button data-view="investigation">Investigation Workbench</button>
+531:          <h2>Investigation Workbench</h2>
+542:            <div class="notice">Current route inventory does not expose <strong>GET /api/lineage/alert/{alert_id}</strong>. This panel will not fake lineage.</div>
+716:      selectedAlertId: null,
+907:        safe("/api/soc/workbench?limit=10", { count: null, alerts: [] }),
+965:        const data = await get("/api/soc/workbench?limit=25");
+986:      state.selectedAlertId = displayId;
+1001:      const id = state.selectedAlertId;
+1018:          state.selectedAlertId ||
+1020:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1038:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1214:      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1216:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1219:        await selectAlert(state.selectedAlertId);
+2015:        state.selectedAlertId = alertId;
+2019:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2054:        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+2056:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+2057:            title: `Investigation for ${state.selectedAlertId}`,
+2207:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2488:    selectedAlert = alertId;
+2495:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2496:    localStorage.setItem("rxdr.safe.main.alert", alertId);
+2497:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2498:    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2499:    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+2961:function selectedAlertObject() {
+2967:        if (rs[i].alert_id === selectedAlert) return rs[i];
+2974:      if (q[j].alert_id === selectedAlert) return q[j];
+3019:      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+3046:      var rowClass = alertId === selectedAlert ? "selected" : "";
+3071:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3088:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3270:          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+3325:      if (selectedAlert) {
+3330:            if (r.alert_id === selectedAlert) exists = true;
+3334:            if (a.alert_id === selectedAlert) exists = true;
+3339:          selectedAlert = "";
+3358:    selectedAlert = "";
+3367:    selectedAlert = alertId || "";
+3370:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3375:    // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+3380:        return id === selectedAlert;
+3383:      if (selectedAlert) {
+3384:        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3387:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3391:    syncOriginalSelection(selectedAlert);
+3404:      selectedAlert ||
+3407:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3415:    selectedAlert = alertBefore;
+3476:        selectedAlert = "";
+3480:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3488:      selectedAlert = alertBefore;
+3502:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3509:      if (window.rxdrFix9RenderInvestigation) {
+3511:          window.rxdrFix9RenderInvestigation();
+3656:  function selectedAlert() {
+3658:           localStorage.getItem("rxdr.safe.main.alert") ||
+3659:           localStorage.getItem("rxdr.main.selectedAlert") ||
+3761:    if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;
+3763:    var alertId = selectedAlert();
+3926:/* RXDR FIX 9 Reliable Investigation Workbench Loader */
+3965:  function selectedAlertId() {
+3969:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3970:      localStorage.getItem("rxdr.safe.main.alert") ||
+3971:      localStorage.getItem("rxdr.final.selectedAlert") ||
+3978:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4090:    const alertId = selectedAlertId();
+4183:    // Do not refresh Investigation Workbench on action buttons.
+4200:  window.rxdrFix9RenderInvestigation = function () {
+4214:   - Restore Investigation Workbench selection from SOC L1/L2/Lead rows.
+4245:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4246:      localStorage.setItem("rxdr.safe.main.alert", alertId);
+4247:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4248:      localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4249:      localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4296:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));
+4326:      if (window.rxdrFix9RenderInvestigation) {
+4328:          window.rxdrFix9RenderInvestigation();
+4337:      // When user navigates to Investigation Workbench, render using the already-selected alert.
+4342:        if (visible && window.rxdrFix9RenderInvestigation) {
+4343:          try { window.rxdrFix9RenderInvestigation(); } catch (e) {}
+4360:      localStorage.getItem("rxdr.main.selectedAlert") ||
+
+== 4. Case and Evidence readers ==
+406:        <button data-view="cases">Case & Evidence</button>
+553:          <h2>Case & Evidence</h2>
+559:            <h3>Cases</h3>
+560:            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+565:            <h3>Selected Case</h3>
+574:              <button id="set-case-status">Set Case Status</button>
+577:            <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+578:            <input id="evidence-title" placeholder="Evidence title">
+579:            <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+580:            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+587:          <p>Case-scoped human-approved simulated response. Cases originate from Case & Evidence. No destructive containment is executed.</p>
+596:                <label>Case from Case & Evidence</label>
+657:          <p>Evidence-backed controls and storage/lifecycle posture.</p>
+716:      selectedAlertId: null,
+717:      selectedCaseId: null,
+777:      return item && (item.display_id || item.case_id || item.action_id) ? "clickable" : "";
+781:      return item.display_id || item.case_id || item.action_id || item.id || "";
+890:          loadCases(),
+908:        safe("/api/cases?limit=10", { count: null, cases: [] }),
+919:      const high = alerts.filter(a => String(a.severity).toLowerCase() === "high").length;
+920:      const activeCases = (cases.cases || []).filter(c => !["closed", "resolved"].includes(String(c.status).toLowerCase())).length;
+927:        ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
+947:        ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+986:      state.selectedAlertId = displayId;
+1001:      const id = state.selectedAlertId;
+1018:          state.selectedAlertId ||
+1020:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1028:        const rxdrFix6CaseContext = rxdrFix6SelectedContext.case_context || {};
+1029:        const rxdrFix6Workflow = rxdrFix6CaseContext.workflow || {};
+1030:        const rxdrFix6Case = rxdrFix6CaseContext.case || {};
+1031:        const rxdrFix6Reviews = rxdrFix6CaseContext.reviews || [];
+1038:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1056:          return String(v || "").trim().toLowerCase();
+1092:          rxdrFix6Case.status
+1097:          rxdrFix6Case.assigned_to
+1100:        const rxdrFix6HasCase =
+1101:          Boolean(rxdrFix6CaseContext.case_exists) ||
+1102:          Boolean(rxdrFix6CaseContext.case_id) ||
+1103:          Boolean(rxdrFix6Case.case_id) ||
+1104:          Boolean(rxdrFix6Workflow.case_id);
+1138:          if ((!rxdrFix6HasCase || ctx === "new" || ctx === "open" || ctx === "") && raw && raw !== "new") {
+1155:          if (ctxAssigned && ctxAssigned.toLowerCase() !== "unassigned") {
+1159:              rawAssigned.toLowerCase().indexOf("l2") === 0 &&
+1167:          if (rawAssigned && rawAssigned.toLowerCase() !== "unassigned") {
+1202:            has_case: rxdrFix6HasCase,
+1214:      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1216:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1219:        await selectAlert(state.selectedAlertId);
+1227:    async function loadCases() {
+1229:        const data = await get("/api/cases?limit=25");
+1232:          { label: "Case", value: c => c.case_id },
+1237:          { label: "Evidence", value: c => c.evidence_count ?? 0 }
+1241:          row.addEventListener("click", () => selectCase(row.dataset.rowId));
+1244:        setHtml("cases-table", errorBox("Cases", error));
+1248:    async function selectCase(caseId) {
+1249:      state.selectedCaseId = caseId;
+1251:        const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+1253:          ["Case", caseId],
+1261:        setHtml("selected-case-box", errorBox("Case detail", error));
+1407:      return String(a?.approval_status || "pending").toLowerCase();
+1411:      return String(a?.status || a?.execution_status || "pending").toLowerCase();
+1432:      const lower = text.toLowerCase();
+1446:    function rxdrResponseCaseOptions() {
+1447:      const cases = state.responseCases || [];
+1451:        const id = c.case_id || c.id || "";
+1454:        return `<option value="${esc(id)}" ${id === state.selectedResponseCaseId ? "selected" : ""}>${esc(id + status + (title ? " - " + title : ""))}</option>`;
+1469:    function rxdrResponseActionsForSelectedCase() {
+1471:      const caseId = state.selectedResponseCaseId || "";
+1472:      return actions.filter(a => !caseId || a.case_id === caseId);
+1476:      const actions = rxdrResponseActionsForSelectedCase();
+1491:          <td>${esc(a.case_id || "")}</td>
+1513:                <th>Case</th>
+1573:      if (rxdrResponseRejected(action)) meaning = "Rejected. Case remains open; add evidence and request a new action if needed.";
+1578:          <div class="rxdr-rg-native-card"><span>Case</span><b>${esc(action.case_id || "")}</b></div>
+1601:      const selectedCaseId = state.selectedResponseCaseId || "";
+1609:        caseSelect.innerHTML = rxdrResponseCaseOptions();
+1610:        caseSelect.value = selectedCaseId;
+1612:          state.selectedResponseCaseId = caseSelect.value || "";
+1615:          localStorage.setItem("rxdr.response.case", state.selectedResponseCaseId);
+1634:          <div class="rxdr-rg-native-card"><span>Total Cases</span><b>${esc((state.responseCases || []).length)}</b></div>
+1635:          <div class="rxdr-rg-native-card"><span>Selected Case</span><b>${esc(selectedCaseId || "none")}</b></div>
+1677:    async function createResponseActionFromCase() {
+1678:      const caseId = state.selectedResponseCaseId || "";
+1685:        a.case_id === caseId &&
+1702:        const result = await post(`/api/cases/${encodeURIComponent(caseId)}/response-actions`, {
+1729:        safe("/api/cases?limit=200", { cases: [] }),
+1734:      state.responseCases = cases.cases || [];
+1738:      state.selectedResponseCaseId =
+1740:        state.selectedResponseCaseId ||
+1743:      if (!state.selectedResponseCaseId && state.responseCases.length) {
+1744:        state.selectedResponseCaseId = state.responseCases[0].case_id || state.responseCases[0].id || "";
+1745:        if (state.selectedResponseCaseId) localStorage.setItem("rxdr.response.case", state.selectedResponseCaseId);
+1957:      if (view === "cases") return loadCases();
+2015:        state.selectedAlertId = alertId;
+2019:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2054:        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+2056:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+2057:            title: `Investigation for ${state.selectedAlertId}`,
+2063:          toast("Case created");
+2064:          await loadCases();
+2065:          if (result.case_id) await selectCase(result.case_id);
+2067:          toast("Case creation failed", "bad");
+2073:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2075:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+2079:          toast("Case status updated");
+2080:          await loadCases();
+2081:          await selectCase(state.selectedCaseId);
+2083:          setHtml("selected-case-box", errorBox("Case status", error));
+2088:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2090:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+2095:          toast("Case note added");
+2096:          await selectCase(state.selectedCaseId);
+2098:          setHtml("selected-case-box", errorBox("Case note", error));
+2103:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2105:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+2107:            description: document.getElementById("evidence-description").value || "Evidence metadata added from dashboard",
+2109:            source_uri: `dashboard://case/${state.selectedCaseId}`,
+2112:          toast("Evidence metadata added");
+2113:          await loadCases();
+2114:          await selectCase(state.selectedCaseId);
+2121:      if (createResponseButton) createResponseButton.addEventListener("click", createResponseActionFromCase);
+2162:        loadCases(),
+2207:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2241:      if ((hs[i].innerText || "").trim().toLowerCase() === "soc analyst queue") return true;
+2249:      if ((hs[i].innerText || "").trim().toLowerCase() === "soc analyst queue") return hs[i];
+2488:    selectedAlert = alertId;
+2492:    // The native selected-alert bridge and localStorage are enough to keep Investigation/Case sections aligned.
+2495:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2497:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2498:    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2499:    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+2531:      ).trim().toLowerCase();
+2536:      var raw = String((a && (a.raw_status || (a.authoritative_workflow && a.authoritative_workflow.raw_status))) || "").trim().toLowerCase();
+2537:      var decision = String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+2630:    return String((a && (aw.status || a.workflow_status || a.status)) || "").trim().toLowerCase();
+2635:    return String((a && (aw.raw_status || a.raw_status)) || "").trim().toLowerCase();
+2639:    return String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+2656:      return String(aw.lock || "").trim().toLowerCase();
+2659:    return String((a && (a.lock_reason || a.lock)) || "").trim().toLowerCase();
+2830:      var disposition = String((a && (a.closure_disposition || a.display_status || a.label || a.review_type)) || "").toLowerCase();
+2961:function selectedAlertObject() {
+2967:        if (rs[i].alert_id === selectedAlert) return rs[i];
+2974:      if (q[j].alert_id === selectedAlert) return q[j];
+3002:          var st = String(aw.raw_status || aw.status || a.workflow_status || a.raw_status || a.status || "").toLowerCase();
+3019:      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+3046:      var rowClass = alertId === selectedAlert ? "selected" : "";
+3071:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3088:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3095:    var reviewType = String(arguments[1] || selectedReviewType || a.review_type || a.type || a.label || "").toLowerCase();
+3101:        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+3248:          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+3270:          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+3325:      if (selectedAlert) {
+3330:            if (r.alert_id === selectedAlert) exists = true;
+3334:            if (a.alert_id === selectedAlert) exists = true;
+3339:          selectedAlert = "";
+3358:    selectedAlert = "";
+3367:    selectedAlert = alertId || "";
+3370:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3380:        return id === selectedAlert;
+3383:      if (selectedAlert) {
+3384:        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3387:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3391:    syncOriginalSelection(selectedAlert);
+3404:      selectedAlert ||
+3407:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3415:    selectedAlert = alertBefore;
+3476:        selectedAlert = "";
+3480:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3488:      selectedAlert = alertBefore;
+3502:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3623:/* RXDR Case Governance Final UI Glue */
+3656:  function selectedAlert() {
+3659:           localStorage.getItem("rxdr.main.selectedAlert") ||
+3761:    if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;
+3763:    var alertId = selectedAlert();
+3802:          <div class="rxdr-case-gov-card"><span>Case</span><b>${esc(c.case_id || "No case linked")}</b></div>
+3803:          <div class="rxdr-case-gov-card"><span>Case Status</span><b>${esc((c.case && c.case.status) || c.status || "none")}</b></div>
+3804:          <div class="rxdr-case-gov-card"><span>Evidence</span><b>${esc(c.evidence_count || 0)}</b></div>
+3825:            ? `<div style="margin-top:10px;"><b>Latest Evidence</b><table><thead><tr><th>ID</th><th>Type</th><th>By</th><th>Created</th></tr></thead><tbody>${evidenceRows}</tbody></table></div>`
+3860:            <td>${esc(r.case_id || "")}</td>
+3876:          <thead><tr><th>Alert</th><th>Review</th><th>Label</th><th>Case</th><th>Approved By</th><th>Time</th></tr></thead>
+3965:  function selectedAlertId() {
+3969:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3971:      localStorage.getItem("rxdr.final.selectedAlert") ||
+3978:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3996:    return String(v || "").trim().toLowerCase();
+4090:    const alertId = selectedAlertId();
+4149:        ["Linked Case", first([cc.case_id, c.case_id], "no case linked")],
+4152:        ["Evidence Count", cc.evidence_count ?? evidence.length ?? 0]
+4245:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4247:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4248:      localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4249:      localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4296:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));
+4360:      localStorage.getItem("rxdr.main.selectedAlert") ||
+
+== 5. Response Governance / SOAR readers ==
+407:        <button data-view="response">Response Governance</button>
+586:          <h2>Response Governance</h2>
+593:            <div class="muted small">Select a case, select a playbook, then request a governed response action.</div>
+601:                <select id="response-playbook"></select>
+607:            <div id="playbooks-box" class="muted small">Loading playbooks and cases...</div>
+716:      selectedAlertId: null,
+777:      return item && (item.display_id || item.case_id || item.action_id) ? "clickable" : "";
+781:      return item.display_id || item.case_id || item.action_id || item.id || "";
+909:        safe("/api/response/actions?limit=25", { count: null, actions: [] }),
+986:      state.selectedAlertId = displayId;
+1001:      const id = state.selectedAlertId;
+1018:          state.selectedAlertId ||
+1020:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1038:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1102:          Boolean(rxdrFix6CaseContext.case_id) ||
+1103:          Boolean(rxdrFix6Case.case_id) ||
+1104:          Boolean(rxdrFix6Workflow.case_id);
+1214:      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1216:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1219:        await selectAlert(state.selectedAlertId);
+1232:          { label: "Case", value: c => c.case_id },
+1451:        const id = c.case_id || c.id || "";
+1459:      const playbooks = state.playbooks || [];
+1460:      if (!playbooks.length) return `<option value="">No playbooks found</option>`;
+1462:      return playbooks.map(p => {
+1463:        const id = p.playbook_id || p.id || "";
+1472:      return actions.filter(a => !caseId || a.case_id === caseId);
+1491:          <td>${esc(a.case_id || "")}</td>
+1492:          <td>${esc(a.playbook_id || "")}</td>
+1578:          <div class="rxdr-rg-native-card"><span>Case</span><b>${esc(action.case_id || "")}</b></div>
+1579:          <div class="rxdr-rg-native-card"><span>Playbook</span><b>${esc(action.playbook_id || "")}</b></div>
+1622:      const playbookSelect = document.getElementById("response-playbook");
+1623:      if (playbookSelect) {
+1624:        playbookSelect.innerHTML = rxdrResponsePlaybookOptions();
+1625:        playbookSelect.value = state.selectedResponsePlaybookId || "";
+1626:        playbookSelect.onchange = () => {
+1627:          state.selectedResponsePlaybookId = playbookSelect.value || "";
+1628:          localStorage.setItem("rxdr.response.playbook", state.selectedResponsePlaybookId);
+1632:      rxdrResponseSet("playbooks-box", `
+1649:              <b>${latestExecuted ? esc(latestExecuted.action_id + " / " + latestExecuted.playbook_id) : "No executed action for selected case."}</b>
+1653:              <b>${latestRejected ? esc(latestRejected.action_id + " / " + latestRejected.playbook_id) : "No rejected action for selected case."}</b>
+1679:      const playbookId = state.selectedResponsePlaybookId || "";
+1682:      if (!playbookId) return toast("Select a playbook first", "bad");
+1685:        a.case_id === caseId &&
+1686:        a.playbook_id === playbookId &&
+1693:        toast("Existing action for this case and playbook selected instead of creating duplicate", "warn");
+1698:      const playbook = (state.playbooks || []).find(p => (p.playbook_id || p.id) === playbookId) || {};
+1699:      const actionType = playbook.action_type || playbook.type || "simulate_host_isolation";
+1703:          playbook_id: playbookId,
+1705:          title: `Governed response: ${playbook.title || playbook.name || playbookId}`,
+1706:          description: "Response action requested from Response Governance.",
+1728:      const [cases, playbooks, actions] = await Promise.all([
+1730:        safe("/api/response/playbooks", { playbooks: [] }),
+1731:        safe("/api/response/actions?limit=500", { actions: [] })
+1735:      state.playbooks = playbooks.playbooks || [];
+1744:        state.selectedResponseCaseId = state.responseCases[0].case_id || state.responseCases[0].id || "";
+1749:        localStorage.getItem("rxdr.response.playbook") ||
+1753:      if (!state.selectedResponsePlaybookId && state.playbooks.length) {
+1754:        state.selectedResponsePlaybookId = state.playbooks[0].playbook_id || state.playbooks[0].id || "";
+1755:        if (state.selectedResponsePlaybookId) localStorage.setItem("rxdr.response.playbook", state.selectedResponsePlaybookId);
+1785:        const data = await get(`/api/response/actions/${encodeURIComponent(actionId)}`);
+1812:        const result = await post(`/api/response/actions/${encodeURIComponent(state.selectedResponseActionId)}/${action}`, {
+2015:        state.selectedAlertId = alertId;
+2019:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2054:        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+2056:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+2057:            title: `Investigation for ${state.selectedAlertId}`,
+2065:          if (result.case_id) await selectCase(result.case_id);
+2207:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2488:    selectedAlert = alertId;
+2495:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2497:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2498:    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2499:    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+2961:function selectedAlertObject() {
+2967:        if (rs[i].alert_id === selectedAlert) return rs[i];
+2974:      if (q[j].alert_id === selectedAlert) return q[j];
+3019:      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+3046:      var rowClass = alertId === selectedAlert ? "selected" : "";
+3071:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3088:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3270:          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+3325:      if (selectedAlert) {
+3330:            if (r.alert_id === selectedAlert) exists = true;
+3334:            if (a.alert_id === selectedAlert) exists = true;
+3339:          selectedAlert = "";
+3358:    selectedAlert = "";
+3367:    selectedAlert = alertId || "";
+3370:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3380:        return id === selectedAlert;
+3383:      if (selectedAlert) {
+3384:        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3387:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3391:    syncOriginalSelection(selectedAlert);
+3404:      selectedAlert ||
+3407:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3415:    selectedAlert = alertBefore;
+3476:        selectedAlert = "";
+3480:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3488:      selectedAlert = alertBefore;
+3502:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3656:  function selectedAlert() {
+3659:           localStorage.getItem("rxdr.main.selectedAlert") ||
+3761:    if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;
+3763:    var alertId = selectedAlert();
+3794:      var playbooks = (rg.recommended_playbooks || []).map(function (p) {
+3802:          <div class="rxdr-case-gov-card"><span>Case</span><b>${esc(c.case_id || "No case linked")}</b></div>
+3819:            ? `<div style="margin-top:8px;"><b>Recommended Response Playbooks</b><br/>${playbooks || "No playbooks."}</div>`
+3860:            <td>${esc(r.case_id || "")}</td>
+3965:  function selectedAlertId() {
+3969:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3971:      localStorage.getItem("rxdr.final.selectedAlert") ||
+3978:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4090:    const alertId = selectedAlertId();
+4149:        ["Linked Case", first([cc.case_id, c.case_id], "no case linked")],
+4245:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4247:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4248:      localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4249:      localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4296:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));
+4360:      localStorage.getItem("rxdr.main.selectedAlert") ||
+
+== 6. Backend SOC, case, response, evidence routes ==
+347:@app.get("/api/soc/workbench")
+821:@app.post("/api/cases/from-alert/{alert_id}")
+932:@app.get("/api/cases")
+987:@app.get("/api/cases/{case_id}")
+1069:@app.post("/api/cases/{case_id}/status")
+1155:@app.post("/api/cases/{case_id}/notes")
+1209:@app.post("/api/cases/{case_id}/evidence")
+1601:@app.get("/api/response/playbooks")
+1612:@app.post("/api/cases/{case_id}/response-actions")
+1728:@app.get("/api/response/actions")
+1771:@app.get("/api/response/actions/{action_id}")
+2008:@app.post("/api/response/actions/{action_id}/approve")
+2013:@app.post("/api/response/actions/{action_id}/reject")
+2018:@app.post("/api/response/actions/{action_id}/execute")
+5135:@app.get("/api/soc/role-workflow/queue")
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+5784:@app.get("/api/cases/by-alert/{alert_id}")
+5840:@app.get("/api/response/recommendations/by-alert/{alert_id}")
+5883:@app.get("/api/soc/lead/resolved")
+6128:@app.post("/api/cases/evidence/backfill")
+6403:@app.get("/api/cases/{case_id}/governance-context")
+6516:@app.post("/api/cases/{case_id}/archive")
+6562:@app.get("/api/soc/completed-history")
+
+== 7. Runtime registered related routes ==
+RXDR workflow polish bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1 bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1B bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+GET                  /api/ml/model-card                                                          ml_model_card_proxy
+GET                  /api/soc/workbench                                                          soc_workbench
+GET                  /api/workflow/alerts/{alert_id}                                             workflow_alert_detail
+POST                 /api/workflow/alerts/{alert_id}/assign                                      assign_alert
+POST                 /api/workflow/alerts/{alert_id}/status                                      update_alert_status
+POST                 /api/workflow/alerts/{alert_id}/notes                                       add_workflow_note
+POST                 /api/cases/from-alert/{alert_id}                                            create_case_from_alert
+GET                  /api/cases                                                                  list_cases
+GET                  /api/cases/{case_id}                                                        case_detail
+POST                 /api/cases/{case_id}/status                                                 update_case_status
+POST                 /api/cases/{case_id}/notes                                                  add_case_note
+POST                 /api/cases/{case_id}/evidence                                               add_case_evidence
+GET                  /api/response/playbooks                                                     list_response_playbooks
+POST                 /api/cases/{case_id}/response-actions                                       create_response_action
+GET                  /api/response/actions                                                       list_response_actions
+GET                  /api/response/actions/{action_id}                                           response_action_detail
+POST                 /api/response/actions/{action_id}/approve                                   approve_response_action
+POST                 /api/response/actions/{action_id}/reject                                    reject_response_action
+POST                 /api/response/actions/{action_id}/execute                                   execute_response_action
+GET                  /api/suppressions/rules                                                     phase11_suppression_rules
+POST                 /api/ml/training/run                                                        rxdr_f2a_manual_training_run
+GET                  /api/ml/training/summary                                                    rxdr_f2a_training_summary
+GET                  /api/soc/role-workflow/queue                                                rxdr_f2c_role_workflow_queue
+POST                 /api/soc/role-workflow/alerts/{alert_id}/action                             rxdr_f2c_role_workflow_action
+GET                  /api/cases/by-alert/{alert_id}                                              rxdr_case_by_alert
+GET                  /api/response/recommendations/by-alert/{alert_id}                           rxdr_response_recommendations_by_alert
+GET                  /api/soc/lead/resolved                                                      rxdr_soc_lead_resolved
+POST                 /api/cases/evidence/backfill                                                rxdr_case_evidence_registry_backfill
+GET                  /api/cases/{case_id}/governance-context                                     rxdr_case_governance_context
+POST                 /api/cases/{case_id}/archive                                                rxdr_archive_case
+GET                  /api/soc/completed-history                                                  rxdr_soc_completed_history
+
+== 8. Database table inventory relevant to SOC workflow ==
+       table_name       
+------------------------
+ alert_workflow_state
+ case_alerts
+ case_evidence
+ case_evidence_registry
+ case_workflow_state
+ ml_feedback
+ ml_feedback_queue
+ response_actions
+ response_approvals
+ response_governance
+ soc_lead_reviews
+ suppression_candidates
+ suppression_rules
+ workflow_notes
+(14 rows)
+
+
+== 9. Workflow table schema ==
+   column_name   |        data_type         | is_nullable 
+-----------------+--------------------------+-------------
+ case_id         | text                     | NO
+ status          | text                     | NO
+ assigned_to     | text                     | YES
+ severity        | text                     | YES
+ created_at      | timestamp with time zone | NO
+ updated_at      | timestamp with time zone | NO
+ title           | text                     | YES
+ priority        | text                     | YES
+ source_alert_id | text                     | YES
+ version         | integer                  | NO
+(10 rows)
+
+
+== 10. Review table schema ==
+  column_name  |        data_type         | is_nullable 
+---------------+--------------------------+-------------
+ review_id     | text                     | NO
+ alert_id      | text                     | NO
+ case_id       | text                     | YES
+ rule_id       | text                     | YES
+ review_type   | text                     | NO
+ requested_by  | text                     | YES
+ reviewed_by   | text                     | YES
+ review_status | text                     | NO
+ decision      | text                     | NO
+ label         | text                     | YES
+ reason        | text                     | YES
+ comment       | text                     | YES
+ created_at    | timestamp with time zone | NO
+ updated_at    | timestamp with time zone | NO
+(14 rows)
+
+
+== 11. ML feedback and suppression table schema ==
+       table_name       |   column_name    |        data_type         
+------------------------+------------------+--------------------------
+ ml_feedback_queue      | feedback_id      | text
+ ml_feedback_queue      | alert_id         | text
+ ml_feedback_queue      | case_id          | text
+ ml_feedback_queue      | rule_id          | text
+ ml_feedback_queue      | source_review_id | text
+ ml_feedback_queue      | analyst_label    | text
+ ml_feedback_queue      | approved_by      | text
+ ml_feedback_queue      | reason           | text
+ ml_feedback_queue      | comment          | text
+ ml_feedback_queue      | status           | text
+ ml_feedback_queue      | created_at       | timestamp with time zone
+ suppression_candidates | candidate_id     | text
+ suppression_candidates | alert_id         | text
+ suppression_candidates | rule_id          | text
+ suppression_candidates | reason           | text
+ suppression_candidates | proposed_by      | text
+ suppression_candidates | approved_by      | text
+ suppression_candidates | status           | text
+ suppression_candidates | created_at       | timestamp with time zone
+(19 rows)
+
+
+== 12. Current workflow data by status ==
+           status            |  assigned_to  | count 
+-----------------------------+---------------+-------
+ closed_approved             | l1-analyst-01 |     4
+ investigating               | l1-analyst-01 |     1
+ open                        | l1-analyst-01 |     5
+ open                        | l2-analyst-01 |     2
+ open                        | soc-lead-01   |     2
+ pending_lead_review         | l1-analyst-01 |     2
+ reopened_pending_assignment | soc-lead-01   |     3
+ returned_to_investigation   | l1-analyst-01 |    10
+ returned_to_investigation   | l2-analyst-01 |     2
+(9 rows)
+
+
+== 13. Latest cases/workflow/reviews joined ==
+        case_id        |   source_alert_id   |       workflow_status       |  assigned_to  |      workflow_updated_at      | review_status  |             decision              |  review_type   | requested_by  | reviewed_by |       review_updated_at       
+-----------------------+---------------------+-----------------------------+---------------+-------------------------------+----------------+-----------------------------------+----------------+---------------+-------------+-------------------------------
+ CASE-d9dd7ba8972040a8 | RXDR-ALERT-NOTREAL  | returned_to_investigation   | l1-analyst-01 | 2026-06-29 09:35:51.088047+00 |                |                                   |                |               |             | 
+ CASE-a4d1470545504046 | RXDR-ALERT-1131FDCF | returned_to_investigation   | l1-analyst-01 | 2026-06-29 09:26:13.503405+00 | rejected       | returned_to_investigation         | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 09:26:13.503405+00
+ CASE-e3b9092865d084ee | RXDR-ALERT-2EE1EDE8 | reopened_pending_assignment | soc-lead-01   | 2026-06-29 09:11:44.143513+00 | reopened       | reopen_requested                  | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 09:11:44.143513+00
+ CASE-6abec29366f543fc | RXDR-ALERT-CF49F6A0 | reopened_pending_assignment | soc-lead-01   | 2026-06-29 09:11:39.718622+00 | reopened       | reopen_requested                  | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 09:11:39.718622+00
+ CASE-481c81c4d058482a | RXDR-ALERT-27BE618D | reopened_pending_assignment | soc-lead-01   | 2026-06-29 09:11:24.838738+00 | reopened       | reopen_requested                  | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 09:11:24.838738+00
+ CASE-ea6fe164117f4504 | RXDR-ALERT-2FC9089C | returned_to_investigation   | l1-analyst-01 | 2026-06-29 08:11:50.521939+00 | rejected       | returned_to_investigation         | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 08:11:50.521939+00
+ CASE-0c81e87053e14563 | RXDR-ALERT-6E0909F1 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 08:09:36.916848+00 | rejected       | returned_to_investigation         | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 08:09:36.916848+00
+ CASE-ebbf084629a7f104 | RXDR-ALERT-8D007DB8 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:56:53.912795+00 | superseded     | superseded_by_later_lead_decision | false_positive | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-49b586aa67e84d1c | RXDR-ALERT-5539E49F | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:56:53.912795+00 | superseded     | superseded_by_later_lead_decision | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-8152bce13dd1d5da | RXDR-ALERT-2C6F9E74 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:35:31.690372+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-bed03182dedb4874 | RXDR-ALERT-49328BAD | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:29:33.995198+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-8b6ce515e94e432f | RXDR-ALERT-8C096827 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:29:22.38676+00  | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-4d0788b844a841d2 | RXDR-ALERT-BDA5CBAD | returned_to_investigation   | l2-analyst-01 | 2026-06-29 07:29:03.242097+00 | superseded     | superseded_by_later_lead_decision | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-06d28924c8604d81 | RXDR-ALERT-BF7584F1 | returned_to_investigation   | l2-analyst-01 | 2026-06-29 07:27:48.126923+00 | superseded     | superseded_by_later_lead_decision | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-9338369e21c8b49f | RXDR-ALERT-3488BDF6 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 05:00:03.259412+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-4247daea5f574f56 | RXDR-ALERT-90C20A8C | closed_approved             | l1-analyst-01 | 2026-06-29 04:54:33.185776+00 | superseded     | superseded_by_later_lead_decision | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-66db3b649c014e7b | RXDR-ALERT-8447B355 | closed_approved             | l1-analyst-01 | 2026-06-28 17:36:52.456184+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-709c6ce3a897430e | RXDR-ALERT-2C6F9E74 | pending_lead_review         | l1-analyst-01 | 2026-06-28 04:23:59.841031+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-4116adab30eacb18 | RXDR-ALERT-2A3CE315 | open                        | l1-analyst-01 | 2026-06-27 18:15:38.761368+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-5fc18944cc144b09 | RXDR-ALERT-2A3CE315 | closed_approved             | l1-analyst-01 | 2026-06-27 18:14:18.685384+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-a087cefc270fad67 | RXDR-ALERT-B18DB35D | pending_lead_review         | l1-analyst-01 | 2026-06-27 17:59:53.866558+00 | pending_review | closure_requested                 | closure        | l1-analyst-01 |             | 2026-06-27 17:59:53.866558+00
+ CASE-bbf115bd66a24150 | RXDR-ALERT-E9BCD8A7 | open                        | l2-analyst-01 | 2026-06-27 17:00:23.549129+00 | superseded     | superseded_by_later_lead_decision | closure        | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-aaefefe0f099c64a | RXDR-ALERT-935C7F39 | open                        | l1-analyst-01 | 2026-06-27 16:42:26.276717+00 |                |                                   |                |               |             | 
+ CASE-98faf84debed63f4 | RXDR-ALERT-413E96DC | open                        | soc-lead-01   | 2026-06-27 07:46:29.233893+00 |                |                                   |                |               |             | 
+ CASE-85f61a6b262948cd | RXDR-ALERT-D0428198 | investigating               | l1-analyst-01 | 2026-06-27 07:44:13.203046+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-43e4148cbe6f4004 | RXDR-ALERT-4AADA233 | open                        | l1-analyst-01 | 2026-06-27 06:34:10.47765+00  | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-edebf464786b49f1 | RXDR-ALERT-40713796 | closed_approved             | l1-analyst-01 | 2026-06-26 12:13:17.273361+00 | superseded     | superseded_by_later_lead_decision | closure        | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-f1d59b4a5c1e059b | RXDR-ALERT-BF761B85 | open                        | l1-analyst-01 | 2026-06-23 07:54:08.995901+00 |                |                                   |                |               |             | 
+ CASE-0909f28a4a639bab | RXDR-ALERT-AA963AAA | open                        | l1-analyst-01 | 2026-06-23 06:44:01.246432+00 |                |                                   |                |               |             | 
+ CASE-67f09f7b25d13efc | RXDR-ALERT-3D59C194 | open                        | l2-analyst-01 | 2026-06-23 06:43:16.959708+00 |                |                                   |                |               |             | 
+ CASE-44944bbe77c9a47f | RXDR-ALERT-DD16171A | open                        | soc-lead-01   | 2026-06-22 11:25:56.95464+00  |                |                                   |                |               |             | 
+(31 rows)
+
+
+== 14. API snapshots for core screens ==
+
+-- cases.json --
+{
+    "schema_version": "raqeeb.case.list.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "count": 20,
+    "cases": [
+        {
+            "case_id": "CASE-d9dd7ba8972040a8",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": null,
+            "title": null,
+            "priority": null,
+            "source_alert_id": "RXDR-ALERT-NOTREAL",
+            "created_at": "2026-06-29T09:27:26.530831Z",
+            "updated_at": "2026-06-29T09:35:51.088047Z",
+            "version": 2,
+            "alert_count": 0,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-a4d1470545504046",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-1131FDCF",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-1131FDCF",
+            "created_at": "2026-06-27T18:35:58.547752Z",
+            "updated_at": "2026-06-29T09:26:13.503405Z",
+            "version": 4,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-e3b9092865d084ee",
+            "status": "reopened_pending_assignment",
+            "assigned_to": "soc-lead-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-2EE1EDE8",
+            "priority": "high",
+            "source_alert_id": "RXDR-ALERT-2EE1EDE8",
+            "created_at": "2026-06-27T17:11:14.505861Z",
+            "updated_at": "2026-06-29T09:11:44.143513Z",
+            "version": 2,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-6abec29366f543fc",
+            "status": "reopened_pending_assignment",
+            "assigned_to": "soc-lead-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-CF49F6A0",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-CF49F6A0",
+            "created_at": "2026-06-28T03:19:29.948936Z",
+            "updated_at": "2026-06-29T09:11:39.718622Z",
+            "version": 2,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-481c81c4d058482a",
+            "status": "reopened_pending_assignment",
+            "assigned_to": "soc-lead-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-27BE618D",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-27BE618D",
+            "created_at": "2026-06-29T04:55:10.914657Z",
+            "updated_at": "2026-06-29T09:11:24.838738Z",
+            "version": 2,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-ea6fe164117f4504",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-2FC9089C",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-2FC9089C",
+            "created_at": "2026-06-27T18:54:12.884195Z",
+            "updated_at": "2026-06-29T08:11:50.521939Z",
+            "version": 2,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-0c81e87053e14563",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-6E0909F1",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-6E0909F1",
+            "created_at": "2026-06-28T03:15:58.174485Z",
+            "updated_at": "2026-06-29T08:09:36.916848Z",
+            "version": 2,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-ebbf084629a7f104",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-8D007DB8",
+            "priority": "high",
+            "source_alert_id": "RXDR-ALERT-8D007DB8",
+            "created_at": "2026-06-23T09:34:21.818680Z",
+
+-- response_actions.json --
+{
+    "schema_version": "raqeeb.response.action_list.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "count": 20,
+    "actions": [
+        {
+            "action_id": "ACT-b7f305c0a789f3dd",
+            "case_id": "CASE-4116adab30eacb18",
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "action_type": "simulate_host_isolation",
+            "title": "Workflow polish actor validation",
+            "description": "Validate SOC Lead approval actor.",
+            "status": "approved",
+            "requested_by": "l1-analyst-01",
+            "approved_by": "soc-lead-01",
+            "approval_status": "approved",
+            "created_at": "2026-06-27T18:33:39.669761Z",
+            "updated_at": "2026-06-27T18:33:39.836341Z",
+            "executed_at": null,
+            "case_title": "Investigation for RXDR-ALERT-2A3CE315",
+            "case_priority": "high"
+        },
+        {
+            "action_id": "ACT-020c2e0afd880124",
+            "case_id": "CASE-e3b9092865d084ee",
+            "playbook_id": "PBK-BLOCK-IP-SIM",
+            "action_type": "simulate_ip_block",
+            "title": "Governed response: Simulated IP Block",
+            "description": "Response action requested from Response Governance.",
+            "status": "pending_approval",
+            "requested_by": "l1-analyst-01",
+            "approved_by": null,
+            "approval_status": "pending",
+            "created_at": "2026-06-27T17:12:09.463369Z",
+            "updated_at": "2026-06-27T17:12:09.463369Z",
+            "executed_at": null,
+            "case_title": "Investigation for RXDR-ALERT-2EE1EDE8",
+            "case_priority": "high"
+        },
+        {
+            "action_id": "ACT-9e8a7d3ae49277f1",
+            "case_id": "CASE-bbf115bd66a24150",
+            "playbook_id": "PBK-DISABLE-USER-SIM",
+            "action_type": "simulate_user_disable",
+            "title": "Governed response: Simulated User Disable",
+            "description": "Response action requested from Response Governance.",
+            "status": "executed_simulated",
+            "requested_by": "l1-analyst-01",
+            "approved_by": "soc-lead-01",
+            "approval_status": "approved",
+            "created_at": "2026-06-27T16:45:01.321030Z",
+            "updated_at": "2026-06-27T16:47:29.740489Z",
+            "executed_at": "2026-06-27T16:47:29.740489Z",
+            "case_title": "Investigation for RXDR-ALERT-E9BCD8A7",
+            "case_priority": "P2"
+        },
+        {
+            "action_id": "ACT-ac2d6430ba8f57be",
+            "case_id": "CASE-98faf84debed63f4",
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "action_type": "simulate_host_isolation",
+            "title": "Governed response action",
+            "description": "Response action requested from Response Governance.",
+            "status": "rejected",
+            "requested_by": "soc-analyst",
+            "approved_by": "soc-lead-01",
+            "approval_status": "rejected",
+            "created_at": "2026-06-27T12:52:38.920059Z",
+            "updated_at": "2026-06-27T13:07:06.634425Z",
+            "executed_at": null,
+            "case_title": "Investigation for RXDR-ALERT-413E96DC",
+            "case_priority": "high"
+        },
+        {
+            "action_id": "ACT-483190c01f6ea7bc",
+            "case_id": "CASE-98faf84debed63f4",
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "action_type": "simulate_host_isolation",
+            "title": "Governed response action",
+            "description": "Response action requested from Response Governance.",
+            "status": "rejected",
+            "requested_by": "soc-analyst",
+            "approved_by": "soc-lead-01",
+            "approval_status": "rejected",
+            "created_at": "2026-06-27T12:52:35.128023Z",
+            "updated_at": "2026-06-27T13:07:03.150002Z",
+            "executed_at": null,
+            "case_title": "Investigation for RXDR-ALERT-413E96DC",
+            "case_priority": "high"
+        },
+        {
+            "action_id": "ACT-4527e806c5e6f97f",
+            "case_id": "CASE-98faf84debed63f4",
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "action_type": "simulate_host_isolation",
+            "title": "Governed response action",
+            "description": "Response action requested from Response Governance.",
+            "status": "rejected",
+            "requested_by": "soc-analyst",
+            "approved_by": "soc-lead-01",
+            "approval_status": "rejected",
+            "created_at": "2026-06-27T12:52:40.084409Z",
+            "updated_at": "2026-06-27T13:04:49.223003Z",
+            "executed_at": null,
+            "case_title": "Investigation for RXDR-ALERT-413E96DC",
+            "case_priority": "high"
+        },
+        {
+            "action_id": "ACT-2eed1656f3e4cd4e",
+            "case_id": "CASE-98faf84debed63f4",
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "action_type": "simulate_host_isolation",
+            "title": "Governed response action",
+            "description": "Response action requested from Response Governance.",
+            "status": "rejected",
+            "requested_by": "soc-analyst",
+            "approved_by": "soc-lead-01",
+            "approval_status": "rejected",
+            "created_at": "2026-06-27T12:52:33.485975Z",
+
+-- response_playbooks.json --
+{
+    "schema_version": "raqeeb.response.playbook_catalog.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "count": 4,
+    "playbooks": [
+        {
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "name": "Simulated Host Isolation",
+            "action_type": "simulate_host_isolation",
+            "risk_level": "high",
+            "approval_required": true,
+            "description": "Simulates endpoint isolation approval and execution without touching a real host."
+        },
+        {
+            "playbook_id": "PBK-BLOCK-IP-SIM",
+            "name": "Simulated IP Block",
+            "action_type": "simulate_ip_block",
+            "risk_level": "medium",
+            "approval_required": true,
+            "description": "Simulates a firewall/IP block request and execution without changing network controls."
+        },
+        {
+            "playbook_id": "PBK-DISABLE-USER-SIM",
+            "name": "Simulated User Disable",
+            "action_type": "simulate_user_disable",
+            "risk_level": "high",
+            "approval_required": true,
+            "description": "Simulates an identity disable workflow without changing an identity provider."
+        },
+        {
+            "playbook_id": "PBK-COLLECT-FORENSICS-SIM",
+            "name": "Simulated Forensic Collection",
+            "action_type": "simulate_forensic_collection",
+            "risk_level": "low",
+            "approval_required": false,
+            "description": "Simulates forensic collection metadata generation without collecting real files."
+        }
+    ]
+}
+
+-- soc_l1.json --
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-29T11:18:06.800916Z",
+    "role": "soc_l1",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 2,
+        "pending_lead_reviews": 0,
+        "pending_response_actions": 10,
+        "closed_archive": 10,
+        "queue_total_after_archive_merge": 70
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-2C6F9E74",
+            "timestamp": "2026-06-28T04:23:27.931640+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "ENG-LINUX-03"
+            },
+            "user": {
+                "name": "developer"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-2C6F9E74",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T07:35:31.415563+00:00",
+                "version": 4,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l1-analyst-01",
+                    "queue": "soc_l1",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l1-analyst-01",
+            "assignee": "l1-analyst-01",
+            "queue": "soc_l1",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "",
+                "case_id": "CASE-8152bce13dd1d5da",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T07:35:31.690372+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-BF7584F1",
+            "timestamp": "2026-06-28T04:23:27.871786+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "HR-WS-02"
+            },
+            "user": {
+                "name": "hr.user"
+            },
+
+-- soc_l2.json --
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-29T11:18:07.059532Z",
+    "role": "soc_l2",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 2,
+        "pending_lead_reviews": 0,
+        "pending_response_actions": 10,
+        "closed_archive": 3,
+        "queue_total_after_archive_merge": 5
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-3488BDF6",
+            "timestamp": "2026-06-28T04:23:27.709759+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3488BDF6",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T05:01:03.139564+00:00",
+                "version": 41,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_l2",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l1-analyst-01",
+                    "queue": "soc_l2",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l1-analyst-01",
+            "assignee": "l1-analyst-01",
+            "queue": "soc_l1",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "",
+                "case_id": "CASE-9338369e21c8b49f",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T05:00:03.259412+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-33E91FE6",
+            "timestamp": "2026-06-28T04:23:26.652740+00:00",
+            "status": "escalated",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+
+-- soc_lead.json --
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-29T11:18:07.306259Z",
+    "role": "soc_lead",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 2,
+        "pending_lead_reviews": 1,
+        "pending_response_actions": 10,
+        "closed_archive": 13,
+        "queue_total_after_archive_merge": 15
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-3488BDF6",
+            "timestamp": "2026-06-28T04:23:27.709759+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3488BDF6",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T05:01:03.139564+00:00",
+                "version": 41,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_lead",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l1-analyst-01",
+                    "queue": "soc_lead",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l1-analyst-01",
+            "assignee": "l1-analyst-01",
+            "queue": "soc_l1",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "",
+                "case_id": "CASE-9338369e21c8b49f",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T05:00:03.259412+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-33E91FE6",
+            "timestamp": "2026-06-28T04:23:26.652740+00:00",
+            "status": "escalated",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+
+-- soc_workbench.json --
+{
+    "schema_version": "raqeeb.soc.workbench.v1",
+    "phase": "phase06",
+    "service": "dashboard-api",
+    "count": 20,
+    "alerts": [
+        {
+            "_id": "rxdr-alert-0d0e399f-2ddc-50c1-a9fb-cd8a2c6f9e74",
+            "display_id": "RXDR-ALERT-2C6F9E74",
+            "@timestamp": "2026-06-28T04:23:27.931640+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-28T04:23:27.931640+00:00",
+                "alert_id": "rxdr-alert-0d0e399f-2ddc-50c1-a9fb-cd8a2c6f9e74",
+                "display_id": "RXDR-ALERT-2C6F9E74",
+                "event_id": "EVT-8745a6ccdc01487a",
+                "detection_id": "det-2fb25524-0f5f-5674-9fae-bd295bfa0fed",
+                "demo_run_id": "demo-20260628T042327Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260628T042327Z-EVT-8745a6ccdc01487a",
+                "lineage_id": "lin-demo-20260628T042327Z-EVT-8745a6ccdc01487a",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "ENG-LINUX-03"
+                },
+                "user": {
+                    "name": "developer"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-28T04:23:27.931646+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-2C6F9E74",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T07:35:31.415563Z",
+                "version": 4,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-2cefca68-4116-5048-a2d8-2ae6bf7584f1",
+            "display_id": "RXDR-ALERT-BF7584F1",
+            "@timestamp": "2026-06-28T04:23:27.871786+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-28T04:23:27.871786+00:00",
+                "alert_id": "rxdr-alert-2cefca68-4116-5048-a2d8-2ae6bf7584f1",
+                "display_id": "RXDR-ALERT-BF7584F1",
+                "event_id": "EVT-6ec74c20cf2e4666",
+                "detection_id": "det-d738b4e7-3a8c-5153-8331-bec18883ccab",
+                "demo_run_id": "demo-20260628T042327Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260628T042327Z-EVT-6ec74c20cf2e4666",
+                "lineage_id": "lin-demo-20260628T042327Z-EVT-6ec74c20cf2e4666",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "HR-WS-02"
+                },
+                "user": {
+                    "name": "hr.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+
+== 15. Conflict detector across SOC queues ==
+soc_l1 rows= 70 conflicts= 20
+  RXDR-ALERT-2C6F9E74 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-BF7584F1 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.queue=soc_l1 aw_queue=soc_l2 | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-BDA5CBAD workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.queue=soc_l1 aw_queue=soc_l2 | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-3488BDF6 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-8C096827 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-27BE618D workflow.status=pending_lead_review aw_status=reopened_pending_assignment | workflow.queue=soc_l1 aw_queue=soc_lead | workflow.lock=submitted to lead aw_lock=pending assignment
+  RXDR-ALERT-49328BAD workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-1131FDCF workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-2FC9089C workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-6E0909F1 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-CF49F6A0 workflow.status=pending_lead_review aw_status=reopened_pending_assignment | workflow.queue=soc_l1 aw_queue=soc_lead | workflow.lock=submitted to lead aw_lock=pending assignment
+  RXDR-ALERT-B18DB35D workflow.queue=soc_l1 aw_queue=soc_lead
+  RXDR-ALERT-2EE1EDE8 workflow.status=pending_lead_review aw_status=reopened_pending_assignment | workflow.queue=soc_l1 aw_queue=soc_lead | workflow.lock=submitted to lead aw_lock=pending assignment
+  RXDR-ALERT-2A3CE315 workflow.status=pending_lead_review aw_status=open | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-E9BCD8A7 workflow.status=pending_lead_review aw_status=open | workflow.queue=soc_l1 aw_queue=soc_l2 | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-8D007DB8 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.lock=submitted to lead aw_lock=
+  RXDR-ALERT-413E96DC workflow.queue=soc_l1 aw_queue=soc_lead
+  RXDR-ALERT-90C20A8C workflow.status=pending_lead_review aw_status=resolved | workflow.lock=submitted to lead aw_lock=closed archive
+  RXDR-ALERT-DD16171A workflow.queue=soc_l1 aw_queue=soc_lead
+  RXDR-ALERT-3D59C194 workflow.queue=soc_l1 aw_queue=soc_l2
+soc_l2 rows= 5 conflicts= 1
+  RXDR-ALERT-3488BDF6 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.queue=soc_l2 aw_queue=soc_l1 | workflow.lock=submitted to lead aw_lock=
+soc_lead rows= 16 conflicts= 1
+  RXDR-ALERT-3488BDF6 workflow.status=pending_lead_review aw_status=returned_to_investigation | workflow.queue=soc_lead aw_queue=soc_l1 | workflow.lock=submitted to lead aw_lock=

@@ -1,0 +1,93 @@
+638:def _case_id_from_alert(alert_id: str) -> str:
+680:                    add column if not exists source_alert_id text
+697:                      primary key (case_id, alert_id)
+814:        "source_alert_id": row.get("source_alert_id"),
+847:    case_id = _case_id_from_alert(alert_id)
+861:                        source_alert_id,
+872:                        source_alert_id = excluded.source_alert_id,
+882:                        source_alert_id,
+900:                    insert into case_alerts (case_id, alert_id, linked_at)
+902:                    on conflict (case_id, alert_id) do nothing
+904:                    (case_id, alert_id),
+948:                    c.source_alert_id,
+953:                    coalesce(e.evidence_count, 0) as evidence_count,
+957:                    select case_id, count(*) as alert_count
+962:                    select case_id, count(*) as evidence_count
+1002:                    source_alert_id,
+1018:                select case_id, alert_id, linked_at
+1097:                        source_alert_id,
+1126:                        source_alert_id,
+1433:            source_alert_id,
+1612:@app.post("/api/cases/{case_id}/response-actions")
+4492:               source_alert_id, created_at, updated_at
+5474:        WHERE source_alert_id=%s
+5486:def _rxdr_case_evidence_count(case_id):
+5582:                "source_alert_id": alert_id,
+5632:        [case_id, now, alert_id],
+5642:        [case_id, alert_id],
+5668:        "evidence_count": _rxdr_case_evidence_count(case_id),
+5787:    case_id = _rxdr_case_find_case(alert_id)
+5803:            "evidence_count": 0,
+5825:        "evidence_count": len(evidence),
+5842:    case_id = _rxdr_case_find_case(alert_id)
+5953:def _rxdr_case_registry_insert(case_id, alert_id, evidence_type, title, description, created_by):
+5972:        (evidence_id, case_id, alert_id, evidence_type, title, description, created_by, created_at)
+6015:    _rxdr_case_evidence_count_v1 = _rxdr_case_evidence_count
+6017:    _rxdr_case_evidence_count_v1 = None
+6036:        SELECT evidence_id, case_id, alert_id, evidence_type, title,
+6050:def _rxdr_case_evidence_count(case_id):
+6066:        case_id = _rxdr_case_find_case(alert_id)
+6073:            "evidence_count": 0,
+6089:        result["evidence_count"] = _rxdr_case_evidence_count(case_id)
+6135:               COALESCE(c.source_alert_id, ca.alert_id) AS alert_id,
+6153:        if not case_id or not alert_id:
+6478:        SELECT evidence_id, case_id, alert_id, evidence_type, title, description, created_by, created_at
+6540:        "source_alert_id": alert_id,
+6706:def _rxdr_fix1_case_id_for_alert(alert_id):
+6781:        case_id = _rxdr_fix1_case_id_for_alert(alert_id)
+6947:# Actual case_workflow_state schema uses source_alert_id, not alert_id.
+6979:        # Backfill source_alert_id from case_alerts where possible.
+6982:            SET source_alert_id = ca.alert_id
+6984:            WHERE (w.source_alert_id IS NULL OR w.source_alert_id = '')
+7009:def _rxdr_fix1b_case_id_for_alert(alert_id):
+7083:        case_id = _rxdr_fix1b_case_id_for_alert(alert_id)
+7088:        # Update existing workflow row by source_alert_id.
+7093:                source_alert_id=%s,
+7096:            WHERE source_alert_id=%s;
+7105:        # If no source_alert_id match, update by linked case.
+7111:                    source_alert_id=%s,
+7127:                    created_at, updated_at, title, priority, source_alert_id, version
+7148:# Override old workflow writer again, now using actual source_alert_id schema.
+7163:                   title, priority, source_alert_id, version
+7165:            WHERE source_alert_id=%s
+7174:                       w.title, w.priority, w.source_alert_id, w.version
+7189:                "source_alert_id": alert_id,
+7210:            "source_alert_id": alert_id,
+7222:# Reads case_workflow_state.source_alert_id.
+7302:                   title, priority, source_alert_id, version
+7304:            WHERE source_alert_id=%s
+7313:                       w.title, w.priority, w.source_alert_id, w.version
+7328:                "source_alert_id": alert_id,
+7349:            "source_alert_id": alert_id,
+7403:            SELECT case_id, status, assigned_to, source_alert_id, updated_at, version
+7405:            WHERE source_alert_id=%s
+7632:        SELECT DISTINCT ON (source_alert_id)
+7633:               source_alert_id, case_id, status, assigned_to, updated_at, version
+7635:        WHERE source_alert_id = ANY(%s)
+7636:        ORDER BY source_alert_id, updated_at DESC NULLS LAST;
+7645:    return {r.get("source_alert_id"): r for r in rows if r.get("source_alert_id")}
+7842:            SELECT DISTINCT ON (source_alert_id)
+7843:                   source_alert_id,
+7853:            WHERE source_alert_id IS NOT NULL
+7854:            ORDER BY source_alert_id, updated_at DESC NULLS LAST
+7876:            wf.source_alert_id,
+7899:          ON ar.alert_id = wf.source_alert_id
+7920:        alert_id = row.get("source_alert_id")
+8272:        WHERE source_alert_id = $1
+8458:        WHERE source_alert_id = $1
+8477:    insert("source_alert_id", alert_id)
+9046:    required = ["source_alert_id"]
+9059:    order_bits = ["source_alert_id"]
+9071:        SELECT DISTINCT ON (source_alert_id)
+9074:        WHERE source_alert_id = ANY($1::text[])
+9080:    return {r["source_alert_id"]: dict(r) for r in rows}

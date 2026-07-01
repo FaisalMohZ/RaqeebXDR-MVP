@@ -1,0 +1,136 @@
+745:     function toast(message, type = "good") {
+746:       const wrap = document.getElementById("toast-wrap");
+747:       const el = document.createElement("div");
+748:       el.className = `toast ${type}`;
+749:       el.textContent = message;
+750:       wrap.appendChild(el);
+751:       setTimeout(() => el.remove(), 4200);
+752:     }
+753: 
+754:     function setHtml(id, html) {
+755:       const el = document.getElementById(id);
+756:       if (el) el.innerHTML = html;
+757:     }
+758: 
+759:     function setText(id, text) {
+760:       const el = document.getElementById(id);
+761:       if (el) el.textContent = text;
+762:     }
+763: 
+764:     function kv(rows) {
+765:       return `<table><tbody>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table>`;
+766:     }
+767: 
+768:     function jsonBlock(value) {
+769:       return `<pre>${esc(JSON.stringify(value, null, 2))}</pre>`;
+770:     }
+771: 
+772:     function errorBox(label, error) {
+773:       return `<div class="error"><strong>${esc(label)}</strong><br>${esc(error.message || error)}</div>`;
+774:     }
+775: 
+776:     function emptyBox(text) {
+777:       return `<div class="notice">${esc(text)}</div>`;
+778:     }
+779: 
+780:     function table(items, columns, emptyText) {
+781:       if (!Array.isArray(items) || items.length === 0) return emptyBox(emptyText || "No data returned.");
+782:       return `<table><thead><tr>${columns.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${
+783:         items.map(item => `<tr class="${cclass(item)}" data-row-id="${esc(rowId(item))}">${
+784:           columns.map(c => `<td>${c.html ? c.html(item) : esc(c.value(item))}</td>`).join("")
+785:         }</tr>`).join("")
+786:       }</tbody></table>`;
+787:     }
+788: 
+789:     function cclass(item) {
+790:       return item && (item.display_id || item.case_id || item.action_id) ? "clickable" : "";
+791:     }
+792: 
+793:     function rowId(item) {
+794:       return item.display_id || item.case_id || item.action_id || item.id || "";
+795:     }
+796: 
+797:     function badge(value, kind = "info") {
+798:       return `<span class="badge ${kind}">${esc(value)}</span>`;
+799:     }
+800: 
+801:     function buildUrl(path) {
+802:       const url = new URL(`${API_BASE}${path}`);
+803:       const scope = document.getElementById("data-scope").value;
+804:       if (scope !== "all" && !url.searchParams.has("data_origin")) url.searchParams.set("data_origin", scope);
+805:       return url.toString();
+806:     }
+807: 
+808:     async function api(path, options = {}) {
+809:       const url = String(path).startsWith("http") ? path : buildUrl(path);
+810:       const response = await fetch(url, options);
+811:       if (!response.ok) {
+812:         const text = await response.text().catch(() => "");
+813:         throw new Error(`${path} failed with HTTP ${response.status}${text ? ": " + text.slice(0, 180) : ""}`);
+814:       }
+815:       return await response.json();
+816:     }
+817: 
+818:     async function get(path) {
+819:       return await api(path);
+820:     }
+821: 
+822:     async function post(path, body = {}) {
+823:       return await api(path, {
+824:         method: "POST",
+825:         headers: { "Content-Type": "application/json" },
+826:         body: JSON.stringify(body)
+827:       });
+828:     }
+829: 
+830:     function actor() {
+831:       return document.getElementById("active-role").value;
+832:     }
+833: 
+834:     async function safe(path, fallback) {
+835:       try { return await get(path); }
+836:       catch (error) { return { ...fallback, _error: error.message }; }
+837:     }
+838: 
+839:     function setView(view) {
+840:       state.view = view;
+841:       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+842:       document.getElementById(`view-${view}`).classList.add("active");
+843: 
+844:       document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+845:       const label = document.querySelector(`.nav button[data-view="${view}"]`)?.textContent || view;
+846:       document.getElementById("current-view-title").textContent = label;
+847: 
+848:       loadView(view);
+849:     }
+850: 
+851:     async function checkApi() {
+852:       try {
+853:         const health = await get("/health");
+854:         document.getElementById("api-status").textContent = health.status || "healthy";
+855:       } catch (error) {
+856:         document.getElementById("api-status").textContent = "API unavailable";
+857:       }
+858:     }
+859: 
+860:     async function loadDemo() {
+861:       try {
+862:         const [status, pipeline] = await Promise.all([
+863:           safe("/api/demo/status", {}),
+864:           safe("/api/system/pipeline/status", {})
+865:         ]);
+866:         setHtml("demo-status", kv([
+867:           ["Status", status.status || status.demo_status || status._error || "available"],
+868:           ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
+869:           ["last_dashboard_demo_run_id", state.lastDemoRunId || localStorage.getItem("rxdr.lastDemoRunId") || "not captured yet"],
+870:           ["Service", status.service || "dashboard-api"],
+871:           ["Schema", status.schema_version || "not reported"]
+872:         ]) + jsonBlock(status));
+873:         setHtml("demo-pipeline", jsonBlock(pipeline));
+874:       } catch (error) {
+875:         setHtml("demo-status", errorBox("Demo Control", error));
+876:       }
+877:     }
+878: 
+879:     async function runDemoAction(label, path, body = {}) {
+880:       setText("demo-output", `${label} running...`);

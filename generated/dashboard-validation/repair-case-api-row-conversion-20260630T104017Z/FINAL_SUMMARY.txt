@@ -1,0 +1,5 @@
+output_dir=generated/dashboard-validation/repair-case-api-row-conversion-20260630T104017Z
+checkpoint_api=generated/stable-checkpoints/main.SOC_WORKFLOW_LOCKED_CASE_API_REPAIRED.20260630T104017Z.py
+checkpoint_ui=generated/stable-checkpoints/index.SOC_WORKFLOW_LOCKED_CASE_API_REPAIRED.20260630T104017Z.html
+checkpoint_db=generated/stable-checkpoints/postgres.SOC_WORKFLOW_LOCKED_CASE_API_REPAIRED.20260630T104017Z.sql
+status=PASS

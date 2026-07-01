@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-activity-v2-repair-20260701T043012Z
+checkpoint_api=generated/stable-checkpoints/main.CASE_ACTIVITY_V2_REPAIRED.20260701T043012Z.py
+status=PASS

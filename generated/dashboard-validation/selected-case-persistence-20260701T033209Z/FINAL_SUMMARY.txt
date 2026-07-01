@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/selected-case-persistence-20260701T033209Z
+checkpoint_ui=generated/stable-checkpoints/index.SELECTED_CASE_PERSISTENCE_FIXED.20260701T033209Z.html
+status=PASS

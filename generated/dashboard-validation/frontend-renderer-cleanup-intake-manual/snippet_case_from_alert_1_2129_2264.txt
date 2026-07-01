@@ -1,0 +1,136 @@
+2129: 
+2130:         const alertId = match[0];
+2131:         state.selectedAlertId = alertId;
+2132: 
+2133:         try {
+2134:           localStorage.setItem("rxdr.selected.alert", alertId);
+2135:           localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2136:           localStorage.setItem("rxdr.buyer.alert", alertId);
+2137:         } catch (e) {}
+2138: 
+2139:         try {
+2140:           await selectAlert(alertId);
+2141:         } catch (error) {
+2142:           setHtml("investigation-context", errorBox("Select alert", error));
+2143:         }
+2144:       }, false);
+2145: 
+2146: 
+2147: document.getElementById("assign-alert").addEventListener("click", () => workflowPost("assign", {
+2148:         assigned_to: actor(),
+2149:         actor: actor(),
+2150:         actor_role: actor()
+2151:       }));
+2152:       document.getElementById("set-investigating").addEventListener("click", () => workflowPost("status", {
+2153:         status: "investigating",
+2154:         actor: actor(),
+2155:         actor_role: actor()
+2156:       }));
+2157:       document.getElementById("set-alert-status").addEventListener("click", () => workflowPost("status", {
+2158:         status: document.getElementById("alert-status").value,
+2159:         actor: actor(),
+2160:         actor_role: actor()
+2161:       }));
+2162:       document.getElementById("add-alert-note").addEventListener("click", () => workflowPost("notes", {
+2163:         note: document.getElementById("alert-note").value,
+2164:         author: actor(),
+2165:         actor: actor(),
+2166:         actor_role: actor()
+2167:       }));
+2168: 
+2169:       document.getElementById("create-case-from-alert").addEventListener("click", async () => {
+2170:         const selectedAlertForCase = rxdrCasesReadSelectedAlertId();
+2171:         if (!selectedAlertForCase) return toast("Select an alert first", "bad");
+2172: 
+2173:         try {
+2174:           const result = await post(`/api/cases/from-alert/${encodeURIComponent(selectedAlertForCase)}`, {
+2175:             title: `Investigation for ${selectedAlertForCase}`,
+2176:             priority: "high",
+2177:             severity: "high",
+2178:             assigned_to: actor(),
+2179:             actor: actor()
+2180:           });
+2181: 
+2182:           if (result.case_id) {
+2183:             rxdrCasesSetSelectedCaseOnly(result.case_id);
+2184:           }
+2185: 
+2186:           toast(result.case_id ? `Case ready ${result.case_id}` : "Case ready");
+2187:           await loadCases();
+2188: 
+2189:           if (result.case_id) {
+2190:             await selectCase(result.case_id);
+2191:           }
+2192:         } catch (error) {
+2193:           toast("Case creation failed", "bad");
+2194:           setHtml("selected-case-box", errorBox("Create case", error));
+2195:         }
+2196:       });
+2197: 
+2198:       document.getElementById("set-case-status").addEventListener("click", async () => {
+2199:         if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2200:         try {
+2201:           await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+2202:             status: document.getElementById("case-status").value,
+2203:             actor: actor()
+2204:           });
+2205:           toast("Case status updated");
+2206:           await loadCases();
+2207:           await selectCase(state.selectedCaseId);
+2208:         } catch (error) {
+2209:           setHtml("selected-case-box", errorBox("Case status", error));
+2210:         }
+2211:       });
+2212: 
+2213:       document.getElementById("add-case-note").addEventListener("click", async () => {
+2214:         if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2215:         try {
+2216:           await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+2217:             note: document.getElementById("case-note").value,
+2218:             author: actor(),
+2219:             actor: actor()
+2220:           });
+2221:           toast("Case note added");
+2222:           await selectCase(state.selectedCaseId);
+2223:         } catch (error) {
+2224:           setHtml("selected-case-box", errorBox("Case note", error));
+2225:         }
+2226:       });
+2227: 
+2228:       document.getElementById("add-evidence").addEventListener("click", async () => {
+2229:         if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2230:         try {
+2231:           await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+2232:             title: document.getElementById("evidence-title").value || "Dashboard evidence metadata",
+2233:             description: document.getElementById("evidence-description").value || "Evidence metadata added from dashboard",
+2234:             evidence_type: "dashboard_note",
+2235:             source_uri: `dashboard://case/${state.selectedCaseId}`,
+2236:             actor: actor()
+2237:           });
+2238:           toast("Evidence metadata added");
+2239:           await loadCases();
+2240:           await selectCase(state.selectedCaseId);
+2241:         } catch (error) {
+2242:           setHtml("selected-case-box", errorBox("Add evidence", error));
+2243:         }
+2244:       });
+2245: 
+2246:       const createResponseButton = document.getElementById("create-response-action");
+2247:       if (createResponseButton) createResponseButton.addEventListener("click", createResponseActionFromCase);
+2248: 
+2249:       const approveResponseButton = document.getElementById("approve-response");
+2250:       if (approveResponseButton) approveResponseButton.addEventListener("click", () => responsePost("approve"));
+2251: 
+2252:       const rejectResponseButton = document.getElementById("reject-response");
+2253:       if (rejectResponseButton) rejectResponseButton.addEventListener("click", () => responsePost("reject"));
+2254: 
+2255:       const executeResponseButton = document.getElementById("execute-response");
+2256:       if (executeResponseButton) executeResponseButton.addEventListener("click", () => responsePost("execute"));
+2257: 
+2258:       document.getElementById("run-compliance").addEventListener("click", async () => {
+2259:         try {
+2260:           setHtml("compliance-summary-box", "Compliance evaluation running...");
+2261:           await post("/api/compliance/evaluate", { actor: actor() });
+2262:           toast("Compliance evaluation completed");
+2263:           await loadCompliance();
+2264:         } catch (error) {

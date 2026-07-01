@@ -1,0 +1,3 @@
+case_detail_type= dict
+case_id= CASE-f14d0714f5832ec9
+status= open

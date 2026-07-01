@@ -1,0 +1,5 @@
+output_dir=generated/dashboard-validation/repair-explicit-cases-api-20260630T094938Z
+api_lines=9749
+middleware_count=7
+case_list_route_count=1
+case_create_route_count=1

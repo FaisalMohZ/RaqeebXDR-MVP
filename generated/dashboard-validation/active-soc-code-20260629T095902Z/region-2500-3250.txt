@@ -1,0 +1,751 @@
+  2500	  }
+  2501	
+  2502	  function ensurePanel() {
+  2503	    if (!isSocQueuePage()) return null;
+  2504	
+  2505	    installStyle();
+  2506	
+  2507	    var panel = document.getElementById("rxdr-buyer-soc-workbench");
+  2508	    if (panel) return panel;
+  2509	
+  2510	    panel = document.createElement("div");
+  2511	    panel.id = "rxdr-buyer-soc-workbench";
+  2512	
+  2513	    var h = findSocHeading();
+  2514	    if (h && h.parentNode) {
+  2515	      var after = h;
+  2516	      if (h.nextElementSibling && /select|assign|investigate/i.test(h.nextElementSibling.innerText || "")) {
+  2517	        after = h.nextElementSibling;
+  2518	      }
+  2519	      after.parentNode.insertBefore(panel, after.nextSibling);
+  2520	    } else {
+  2521	      document.body.prepend(panel);
+  2522	    }
+  2523	
+  2524	    return panel;
+  2525	  }
+  2526	
+  2527	    function rxdrStatusOf(a) {
+  2528	      return String(
+  2529	        (a && (a.workflow_status || a.status || (a.authoritative_workflow && a.authoritative_workflow.status))) ||
+  2530	        ""
+  2531	      ).trim().toLowerCase();
+  2532	    }
+  2533	
+  2534	    function rxdrIsClosed(a) {
+  2535	      var st = rxdrStatusOf(a);
+  2536	      var raw = String((a && (a.raw_status || (a.authoritative_workflow && a.authoritative_workflow.raw_status))) || "").trim().toLowerCase();
+  2537	      var decision = String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+  2538	
+  2539	      return st === "resolved" ||
+  2540	             st === "false_positive" ||
+  2541	             st === "closed" ||
+  2542	             st === "closed_approved" ||
+  2543	             st === "closed_false_positive" ||
+  2544	             st === "archived_duplicate" ||
+  2545	             raw === "resolved" ||
+  2546	             raw === "false_positive" ||
+  2547	             decision === "approved" ||
+  2548	             decision === "closure_approved" ||
+  2549	             decision === "false_positive_approved";
+  2550	    }
+  2551	
+  2552	    function rxdrIsSubmitted(a) {
+  2553	      var st = rxdrStatusOf(a);
+  2554	      return Boolean(a && a.submitted_to_lead) ||
+  2555	             st === "pending_lead_review" ||
+  2556	             st === "pending_review" ||
+  2557	             st === "submitted" ||
+  2558	             st === "submitted_to_lead" ||
+  2559	             st === "closure_requested" ||
+  2560	             st === "false_positive_requested";
+  2561	    }
+  2562	
+  2563	    function rxdrIsOpenWork(a) {
+  2564	      return !rxdrIsClosed(a) && !rxdrIsSubmitted(a);
+  2565	    }
+  2566	
+  2567	    function rxdrQueueData() {
+  2568	      return (lastData && Array.isArray(lastData.queue)) ? lastData.queue : [];
+  2569	    }
+  2570	
+  2571	    function rxdrReviewData() {
+  2572	      return (lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : [];
+  2573	    }
+  2574	
+  2575	    function rxdrUniqueAlertCount(items) {
+  2576	      var seen = {};
+  2577	      (items || []).forEach(function (x) {
+  2578	        var id = x.alert_id || x.display_id || x._id || x.id || "";
+  2579	        if (id) seen[id] = true;
+  2580	      });
+  2581	      return Object.keys(seen).length;
+  2582	    }
+  2583	
+  2584	    function rxdrCurrentView() {
+  2585	      if (!rxdrRoleView) {
+  2586	        rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+  2587	      }
+  2588	      return rxdrRoleView;
+  2589	    }
+  2590	
+  2591	    function rxdrFilterQueue(q) {
+  2592	      q = q || [];
+  2593	      var view = rxdrCurrentView();
+  2594	
+  2595	      if (view === "all") return q;
+  2596	      if (view === "closed") return q.filter(rxdrIsClosed);
+  2597	      if (view === "submitted" || view === "pending_review") return q.filter(rxdrIsSubmitted);
+  2598	      if (view === "open_work" || view === "active") return q.filter(rxdrIsOpenWork);
+  2599	
+  2600	      return q.filter(function (a) {
+  2601	        return !rxdrIsClosed(a);
+  2602	      });
+  2603	    }
+  2604	
+  2605	    
+  2606	  // RXDR FIX 19A canonical SOC workflow helpers START
+  2607	  function rxdr19AlertId(a) {
+  2608	    return String((a && (a.alert_id || a.display_id || a._id || a.id)) || "").trim();
+  2609	  }
+  2610	
+  2611	  function rxdr19UniqueRows(rows) {
+  2612	    var seen = {};
+  2613	    var out = [];
+  2614	
+  2615	    (rows || []).forEach(function (row) {
+  2616	      if (!row || typeof row !== "object") return;
+  2617	
+  2618	      var id = rxdr19AlertId(row);
+  2619	      if (!id || seen[id]) return;
+  2620	
+  2621	      seen[id] = true;
+  2622	      out.push(row);
+  2623	    });
+  2624	
+  2625	    return out;
+  2626	  }
+  2627	
+  2628	  function rxdr19Status(a) {
+  2629	    var aw = (a && a.authoritative_workflow) || {};
+  2630	    return String((a && (aw.status || a.workflow_status || a.status)) || "").trim().toLowerCase();
+  2631	  }
+  2632	
+  2633	  function rxdr19RawStatus(a) {
+  2634	    var aw = (a && a.authoritative_workflow) || {};
+  2635	    return String((a && (aw.raw_status || a.raw_status)) || "").trim().toLowerCase();
+  2636	  }
+  2637	
+  2638	  function rxdr19Decision(a) {
+  2639	    return String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+  2640	  }
+  2641	
+  2642	  function rxdr19Assigned(a) {
+  2643	    return String((a && (a.assigned_to || a.assigned || a.assignee)) || "unassigned").trim();
+  2644	  }
+  2645	
+  2646	  function rxdr19OwnerQueue(a) {
+  2647	    return String((a && (((a.routing || {}).recommended_queue) || a.queue || a.resolved_by_role)) || "").trim();
+  2648	  }
+  2649	
+  2650	  function rxdr19LockText(a) {
+  2651	    var aw = (a && a.authoritative_workflow) || {};
+  2652	
+  2653	    // Authoritative workflow lock must win even when it is intentionally empty.
+  2654	    // Otherwise stale top-level "submitted to lead" locks keep returned alerts in Submitted.
+  2655	    if (a && Object.prototype.hasOwnProperty.call(a, "authoritative_workflow") && aw && Object.prototype.hasOwnProperty.call(aw, "lock")) {
+  2656	      return String(aw.lock || "").trim().toLowerCase();
+  2657	    }
+  2658	
+  2659	    return String((a && (a.lock_reason || a.lock)) || "").trim().toLowerCase();
+  2660	  }
+  2661	
+  2662	  function rxdr19IsPendingReview(a) {
+  2663	    var st = rxdr19Status(a);
+  2664	    var lock = rxdr19LockText(a);
+  2665	
+  2666	    return Boolean(a && a.submitted_to_lead) ||
+  2667	           st === "pending_lead_review" ||
+  2668	           st === "pending_review" ||
+  2669	           st === "submitted" ||
+  2670	           st === "submitted_to_lead" ||
+  2671	           st === "closure_requested" ||
+  2672	           st === "false_positive_requested" ||
+  2673	           lock.indexOf("submitted to lead") >= 0 ||
+  2674	           lock.indexOf("awaiting lead") >= 0;
+  2675	  }
+  2676	
+  2677	  function rxdr19IsClosed(a) {
+  2678	    // Pending review wins over stale raw_status=resolved.
+  2679	    // This prevents pending_lead_review rows from leaking into Closed.
+  2680	    if (rxdr19IsPendingReview(a)) return false;
+  2681	
+  2682	    var st = rxdr19Status(a);
+  2683	    var raw = rxdr19RawStatus(a);
+  2684	    var dec = rxdr19Decision(a);
+  2685	    var lock = rxdr19LockText(a);
+  2686	
+  2687	    return st === "resolved" ||
+  2688	           st === "false_positive" ||
+  2689	           st === "closed" ||
+  2690	           st === "closed_approved" ||
+  2691	           st === "closed_false_positive" ||
+  2692	           raw === "closed_approved" ||
+  2693	           raw === "closed_false_positive" ||
+  2694	           dec === "approved" ||
+  2695	           dec === "closure_approved" ||
+  2696	           dec === "false_positive_approved" ||
+  2697	           lock.indexOf("closed archive") >= 0;
+  2698	  }
+  2699	
+  2700	  function rxdr19IsSubmitted(a) {
+  2701	    if (rxdr19IsClosed(a)) return false;
+  2702	    return rxdr19IsPendingReview(a);
+  2703	  }
+  2704	
+  2705	  function rxdr19IsEscalatedToL2(a) {
+  2706	    if (rxdr19IsClosed(a) || rxdr19IsSubmitted(a)) return false;
+  2707	
+  2708	    var st = rxdr19Status(a);
+  2709	    var q = rxdr19OwnerQueue(a);
+  2710	    var assignee = rxdr19Assigned(a);
+  2711	
+  2712	    return st === "escalated" ||
+  2713	           q === "soc_l2" ||
+  2714	           assignee.indexOf("l2-") === 0;
+  2715	  }
+  2716	
+  2717	  function rxdr19QueueData() {
+  2718	    return rxdr19UniqueRows((lastData && Array.isArray(lastData.queue)) ? lastData.queue : []);
+  2719	  }
+  2720	
+  2721	  function rxdr19ReviewData() {
+  2722	    return rxdr19UniqueRows((lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : []);
+  2723	  }
+  2724	
+  2725	  function rxdr19CurrentView() {
+  2726	    if (!rxdrRoleView) {
+  2727	      rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+  2728	    }
+  2729	
+  2730	    return rxdrRoleView;
+  2731	  }
+  2732	
+  2733	  function rxdr19PendingLeadRows() {
+  2734	    var map = {};
+  2735	    var reviews = rxdr19ReviewData();
+  2736	    var q = rxdr19QueueData();
+  2737	
+  2738	    reviews.forEach(function (r) {
+  2739	      var id = rxdr19AlertId(r);
+  2740	      if (id) map[id] = r;
+  2741	    });
+  2742	
+  2743	    q.forEach(function (r) {
+  2744	      var id = rxdr19AlertId(r);
+  2745	      if (id && rxdr19IsSubmitted(r) && !map[id]) map[id] = r;
+  2746	    });
+  2747	
+  2748	    return Object.keys(map).map(function (id) { return map[id]; });
+  2749	  }
+  2750	
+  2751	  function rxdr19Bucket(a) {
+  2752	    if (rxdr19IsClosed(a)) return "closed";
+  2753	    if (rxdr19IsSubmitted(a)) return "submitted";
+  2754	
+  2755	    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) {
+  2756	      return "escalated";
+  2757	    }
+  2758	
+  2759	    return "active";
+  2760	  }
+  2761	
+  2762	  function rxdr19RowsForCurrentView(rows) {
+  2763	    var view = rxdr19CurrentView();
+  2764	    var q = rxdr19UniqueRows(rows || []);
+  2765	
+  2766	    if (role === "soc_lead" && view === "pending_review") {
+  2767	      return rxdr19PendingLeadRows();
+  2768	    }
+  2769	
+  2770	    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+  2771	    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+  2772	    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+  2773	
+  2774	    if (view === "open_work") {
+  2775	      return q.filter(function (a) {
+  2776	        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+  2777	      });
+  2778	    }
+  2779	
+  2780	    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+  2781	    if (view === "all") return q;
+  2782	
+  2783	    return q;
+  2784	  }
+  2785	
+  2786	  function rxdr19ActionState(a) {
+  2787	    if (rxdr19IsClosed(a)) return "Closed Archive";
+  2788	    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+  2789	
+  2790	    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) return "With L2";
+  2791	
+  2792	    var q = rxdr19OwnerQueue(a);
+  2793	    var assignee = rxdr19Assigned(a);
+  2794	
+  2795	    if (role === "soc_l1") {
+  2796	      if (q === "soc_l1" && assignee.indexOf("l2-") !== 0 && assignee !== "soc-lead-01") return "Actionable";
+  2797	      return "Read-only";
+  2798	    }
+  2799	
+  2800	    if (role === "soc_l2") {
+  2801	      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+  2802	      return "Read-only";
+  2803	    }
+  2804	
+  2805	    if (role === "soc_lead") {
+  2806	      if (rxdr19IsSubmitted(a)) return "Actionable";
+  2807	      return "Read-only";
+  2808	    }
+  2809	
+  2810	    return "Read-only";
+  2811	  }
+  2812	
+  2813	  function rxdr19IsActionable(a) {
+  2814	    return rxdr19ActionState(a) === "Actionable";
+  2815	  }
+  2816	
+  2817	  function rxdr19DisplayQueue(a) {
+  2818	    var q = rxdr19OwnerQueue(a);
+  2819	    return q || "";
+  2820	  }
+  2821	  // RXDR FIX 19A canonical SOC workflow helpers END
+  2822	
+  2823	  function countsHtml(c) {
+  2824	    var q = rxdr19QueueData();
+  2825	
+  2826	    function isFalsePositive(a) {
+  2827	      var st = rxdr19Status(a);
+  2828	      var raw = rxdr19RawStatus(a);
+  2829	      var dec = rxdr19Decision(a);
+  2830	      var disposition = String((a && (a.closure_disposition || a.display_status || a.label || a.review_type)) || "").toLowerCase();
+  2831	
+  2832	      return rxdr19Bucket(a) === "closed" && (
+  2833	        st === "false_positive" ||
+  2834	        st === "closed_false_positive" ||
+  2835	        raw === "closed_false_positive" ||
+  2836	        dec === "false_positive_approved" ||
+  2837	        disposition.indexOf("false_positive") >= 0 ||
+  2838	        disposition.indexOf("false positive") >= 0
+  2839	      );
+  2840	    }
+  2841	
+  2842	    var active = q.filter(function (a) { return rxdr19Bucket(a) === "active"; }).length;
+  2843	    var escalated = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+  2844	    var submitted = q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; }).length;
+  2845	    var closed = q.filter(function (a) { return rxdr19Bucket(a) === "closed"; }).length;
+  2846	    var falsePositive = q.filter(isFalsePositive).length;
+  2847	
+  2848	    if (role === "soc_lead") {
+  2849	      var pending = rxdr19PendingLeadRows().length;
+  2850	      var total = pending + active + escalated + closed;
+  2851	
+  2852	      return `
+  2853	        <div class="rxdr-counts">
+  2854	          <div class="rxdr-card"><span>Total SOC Alerts</span><b>${esc(total)}</b></div>
+  2855	          <div class="rxdr-card"><span>Pending Lead Review</span><b>${esc(pending)}</b></div>
+  2856	          <div class="rxdr-card"><span>Open Analyst Work</span><b>${esc(active + escalated)}</b></div>
+  2857	          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+  2858	          <div class="rxdr-card"><span>False Positives</span><b>${esc(falsePositive)}</b></div>
+  2859	        </div>
+  2860	      `;
+  2861	    }
+  2862	
+  2863	    if (role === "soc_l1") {
+  2864	      var totalL1 = active + escalated + submitted + closed;
+  2865	
+  2866	      return `
+  2867	        <div class="rxdr-counts">
+  2868	          <div class="rxdr-card"><span>My L1 Alerts</span><b>${esc(totalL1)}</b></div>
+  2869	          <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+  2870	          <div class="rxdr-card"><span>Escalated to L2</span><b>${esc(escalated)}</b></div>
+  2871	          <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+  2872	          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+  2873	        </div>
+  2874	      `;
+  2875	    }
+  2876	
+  2877	    var totalL2 = active + submitted + closed;
+  2878	
+  2879	    return `
+  2880	      <div class="rxdr-counts">
+  2881	        <div class="rxdr-card"><span>My L2 Alerts</span><b>${esc(totalL2)}</b></div>
+  2882	        <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+  2883	        <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+  2884	        <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+  2885	      </div>
+  2886	    `;
+  2887	  }
+  2888	
+  2889	function workflowViewTabsHtml() {
+  2890	    var view = rxdr19CurrentView();
+  2891	
+  2892	    if (role === "soc_lead") {
+  2893	      return `
+  2894	        <div class="rxdr-view-tabs">
+  2895	          <button type="button" class="${view === "pending_review" ? "active" : ""}" data-buyer-view="pending_review">Pending Review</button>
+  2896	          <button type="button" class="${view === "open_work" ? "active" : ""}" data-buyer-view="open_work">Open Analyst Work</button>
+  2897	          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed Archive</button>
+  2898	          <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All SOC Alerts</button>
+  2899	        </div>
+  2900	      `;
+  2901	    }
+  2902	
+  2903	    if (role === "soc_l1") {
+  2904	      return `
+  2905	        <div class="rxdr-view-tabs">
+  2906	          <button type="button" class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+  2907	          <button type="button" class="${view === "escalated" ? "active" : ""}" data-buyer-view="escalated">Escalated to L2</button>
+  2908	          <button type="button" class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+  2909	          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+  2910	          <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+  2911	        </div>
+  2912	      `;
+  2913	    }
+  2914	
+  2915	    return `
+  2916	      <div class="rxdr-view-tabs">
+  2917	        <button type="button" class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+  2918	        <button type="button" class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+  2919	        <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+  2920	        <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+  2921	      </div>
+  2922	    `;
+  2923	  }
+  2924	
+  2925	window.rxdrBuyerSetWorkflowView = function (viewName) {
+  2926	    rxdrRoleView = viewName || (role === "soc_lead" ? "pending_review" : "active");
+  2927	    localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+  2928	    render();
+  2929	  };
+  2930	
+  2931	  function workflowTableHtml() {
+  2932	    var view = rxdr19CurrentView();
+  2933	
+  2934	    if (role === "soc_lead" && view === "pending_review") {
+  2935	      return `<table><thead><tr><th>Alert</th><th>Review</th><th>Label</th><th>Requested By</th><th>Reason</th><th>Comment</th><th>Lead Decision</th></tr></thead><tbody>${reviewRows(rxdr19PendingLeadRows())}</tbody></table>`;
+  2936	    }
+  2937	
+  2938	    var label = "";
+  2939	
+  2940	    if (role === "soc_lead") {
+  2941	      label = view === "closed" ? "Closed Archive" :
+  2942	              view === "open_work" ? "Open Analyst Work" :
+  2943	              view === "all" ? "All SOC Alerts" :
+  2944	              "";
+  2945	    } else if (role === "soc_l1") {
+  2946	      label = view === "escalated" ? "Escalated to SOC L2" : "";
+  2947	    }
+  2948	
+  2949	    return `${label ? '<div class="rxdr-sub" style="margin: 0 0 8px 0;">' + esc(label) + '</div>' : ""}
+  2950	      <table><thead><tr><th>Alert</th><th>Severity</th><th>Risk</th><th>Status</th><th>Assigned</th><th>Queue</th><th>Action State</th></tr></thead><tbody>${queueRows(rxdr19QueueData())}</tbody></table>`;
+  2951	  }
+  2952	
+  2953	  function alertLockedForRole(a) {
+  2954	    return !rxdr19IsActionable(a);
+  2955	  }
+  2956	
+  2957	  function lockReason(a) {
+  2958	    return rxdr19ActionState(a);
+  2959	  }
+  2960	
+  2961	function selectedAlertObject() {
+  2962	    if (!lastData) return null;
+  2963	
+  2964	    if (role === "soc_lead") {
+  2965	      var rs = lastData.pending_reviews || [];
+  2966	      for (var i = 0; i < rs.length; i++) {
+  2967	        if (rs[i].alert_id === selectedAlert) return rs[i];
+  2968	      }
+  2969	      return null;
+  2970	    }
+  2971	
+  2972	    var q = lastData.queue || [];
+  2973	    for (var j = 0; j < q.length; j++) {
+  2974	      if (q[j].alert_id === selectedAlert) return q[j];
+  2975	    }
+  2976	    return null;
+  2977	  }
+  2978	
+  2979	  function queueRows(q) {
+  2980	    q = rxdr19RowsForCurrentView(q);
+  2981	
+  2982	    if (!q || !q.length) {
+  2983	      return `<tr><td colspan="7">No alerts for ${esc(roleLabel(role))} / ${esc(rxdr19CurrentView())}.</td></tr>`;
+  2984	    }
+  2985	
+  2986	    return q.slice(0, 80).map(function (a) {
+  2987	      var alertId = rxdr19AlertId(a);
+  2988	      var actionState = rxdr19ActionState(a);
+  2989	      var bucket = rxdr19Bucket(a);
+  2990	      var restricted = actionState !== "Actionable";
+  2991	
+  2992	      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+  2993	                     (restricted ? "locked " : "") +
+  2994	                     (bucket === "closed" ? "completed " : "") +
+  2995	                     (bucket === "submitted" ? "submitted " : "") +
+  2996	                     (bucket === "escalated" ? "escalated " : "");
+  2997	
+  2998	      return `
+  2999	        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-rxdr-workflow-bucket="${esc(bucket)}" data-rxdr-action-state="${esc(actionState)}">
+  3000	          <td><button type="button" data-buyer-select="${esc(alertId)}">${esc(alertId)}</button></td>
+  3001	          <td>${esc(a.severity || "")}</td>
+  3002	          <td>${esc(a.risk_score == null ? "" : a.risk_score)}</td>
+  3003	          <td>${esc(rxdr19Status(a) || a.status || "")}</td>
+  3004	          <td>${esc(rxdr19Assigned(a))}</td>
+  3005	          <td>${esc(rxdr19DisplayQueue(a))}</td>
+  3006	          <td>${actionState ? '<span class="badge locked">' + esc(actionState) + '</span>' : ""}</td>
+  3007	        </tr>
+  3008	      `;
+  3009	    }).join("");
+  3010	  }
+  3011	
+  3012	  function reviewRows(rs) {
+  3013	    rs = rxdr19UniqueRows(rs || []);
+  3014	
+  3015	    if (!rs || !rs.length) return `<tr><td colspan="7">No pending SOC Lead reviews.</td></tr>`;
+  3016	
+  3017	    return rs.slice(0, 80).map(function (r) {
+  3018	      var alertId = rxdr19AlertId(r);
+  3019	      var rowClass = alertId === selectedAlert ? "selected" : "";
+  3020	      var reviewType = r.review_type || r.type || "closure";
+  3021	
+  3022	      return `
+  3023	        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">
+  3024	          <td><button type="button" data-buyer-select="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">${esc(alertId)}</button></td>
+  3025	          <td>${esc(reviewType)}</td>
+  3026	          <td>${esc(r.label || "")}</td>
+  3027	          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+  3028	          <td>${esc(r.reason || "")}</td>
+  3029	          <td>${esc(r.comment || "")}</td>
+  3030	          <td><span class="badge">${esc(reviewType === "false_positive" ? "FP approval" : "closure approval")}</span></td>
+  3031	        </tr>
+  3032	      `;
+  3033	    }).join("");
+  3034	  }
+  3035	
+  3036	function buttonsHtml() {
+  3037	    var a = arguments[0] || {};
+  3038	    var reviewType = String(arguments[1] || a.review_type || a.type || a.label || "").toLowerCase();
+  3039	
+  3040	    function safeStatus(x) {
+  3041	      try {
+  3042	        return rxdr19Status(x);
+  3043	      } catch (e) {
+  3044	        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+  3045	      }
+  3046	    }
+  3047	
+  3048	    function safeBucket(x) {
+  3049	      try {
+  3050	        return rxdr19Bucket(x);
+  3051	      } catch (e) {
+  3052	        var st = safeStatus(x);
+  3053	        if (st === "pending_lead_review") return "submitted";
+  3054	        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+  3055	        return "active";
+  3056	      }
+  3057	    }
+  3058	
+  3059	    function safeActionState(x) {
+  3060	      try {
+  3061	        return rxdr19ActionState(x);
+  3062	      } catch (e) {
+  3063	        return "Read-only";
+  3064	      }
+  3065	    }
+  3066	
+  3067	    function currentView() {
+  3068	      try {
+  3069	        return rxdr19CurrentView();
+  3070	      } catch (e) {
+  3071	        return "";
+  3072	      }
+  3073	    }
+  3074	
+  3075	    function readOnly(reason) {
+  3076	      return `
+  3077	        <div class="rxdr-actions">
+  3078	          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+  3079	          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+  3080	        </div>
+  3081	      `;
+  3082	    }
+  3083	
+  3084	    function analystButtonsL1() {
+  3085	      return `
+  3086	        <div class="rxdr-actions">
+  3087	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3088	          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+  3089	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3090	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3091	        </div>
+  3092	      `;
+  3093	    }
+  3094	
+  3095	    function analystButtonsL2() {
+  3096	      return `
+  3097	        <div class="rxdr-actions">
+  3098	          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+  3099	          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+  3100	          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+  3101	        </div>
+  3102	      `;
+  3103	    }
+  3104	
+  3105	    function leadPendingButtons() {
+  3106	      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+  3107	
+  3108	      var approve = isFp
+  3109	        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+  3110	        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+  3111	
+  3112	      return `
+  3113	        <div class="rxdr-actions">
+  3114	          ${approve}
+  3115	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3116	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3117	          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+  3118	        </div>
+  3119	      `;
+  3120	    }
+  3121	
+  3122	    function leadReopenButtons() {
+  3123	      return `
+  3124	        <div class="rxdr-actions">
+  3125	          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+  3126	          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+  3127	        </div>
+  3128	      `;
+  3129	    }
+  3130	
+  3131	    function leadAssignmentButtons() {
+  3132	      return `
+  3133	        <div class="rxdr-actions">
+  3134	          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+  3135	          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+  3136	          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+  3137	        </div>
+  3138	      `;
+  3139	    }
+  3140	
+  3141	    var bucket = safeBucket(a);
+  3142	    var actionState = safeActionState(a);
+  3143	    var st = safeStatus(a);
+  3144	    var view = currentView();
+  3145	
+  3146	    if (role === "soc_l1") {
+  3147	      if (actionState !== "Actionable") return readOnly(actionState);
+  3148	      return analystButtonsL1();
+  3149	    }
+  3150	
+  3151	    if (role === "soc_l2") {
+  3152	      if (actionState !== "Actionable") return readOnly(actionState);
+  3153	      return analystButtonsL2();
+  3154	    }
+  3155	
+  3156	    if (role === "soc_lead") {
+  3157	      if (view === "pending_review" || bucket === "submitted" || st === "pending_lead_review") {
+  3158	        return leadPendingButtons();
+  3159	      }
+  3160	
+  3161	      if (view === "closed" || bucket === "closed") {
+  3162	        return leadReopenButtons();
+  3163	      }
+  3164	
+  3165	      if (st === "reopened_pending_assignment") {
+  3166	        return leadAssignmentButtons();
+  3167	      }
+  3168	
+  3169	      return readOnly("Read-only");
+  3170	    }
+  3171	
+  3172	    return readOnly(actionState || "Read-only");
+  3173	  }
+  3174	
+  3175	function render() {
+  3176	    var panel = ensurePanel();
+  3177	    if (!panel) return;
+  3178	
+  3179	    hideOldSocCards();
+  3180	
+  3181	    var title = role === "soc_l1" ? "SOC L1 Alert Queue" :
+  3182	                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+  3183	                "SOC Lead Pending Review Queue";
+  3184	
+  3185	    var table = workflowTableHtml();
+  3186	
+  3187	    panel.innerHTML = `
+  3188	      <div class="rxdr-head">
+  3189	        <div>
+  3190	          <div class="rxdr-title">SOC Role Workflow</div>
+  3191	          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+  3192	        </div>
+  3193	        <div class="rxdr-tabs">
+  3194	          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+  3195	          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+  3196	          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+  3197	          <button data-buyer-refresh="1">Refresh</button>
+  3198	        </div>
+  3199	      </div>
+  3200	
+  3201	      ${countsHtml(lastData ? lastData.counts : {})}
+  3202	        ${workflowViewTabsHtml()}
+  3203	
+  3204	      <div class="rxdr-layout">
+  3205	        <div class="rxdr-box">
+  3206	          <div style="font-weight:900;margin-bottom:8px;">${esc(title)}</div>
+  3207	          ${lastData ? table : "<p>Loading role queue...</p>"}
+  3208	        </div>
+  3209	
+  3210	        <div class="rxdr-box">
+  3211	          <div style="font-weight:900;margin-bottom:8px;">Selected Alert Action</div>
+  3212	          <span class="badge">${esc(roleLabel(role))}</span>
+  3213	          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+  3214	          ${role === "soc_lead" && selectedReviewType ? '<div style="margin-top:6px;"><span class="badge">' + esc(selectedReviewType) + '</span></div>' : ""}
+  3215	          <textarea id="rxdr-buyer-note" placeholder="Resolution note / false-positive reason / escalation context"></textarea>
+  3216	          <div style="display:flex;gap:8px;flex-wrap:wrap;">${buttonsHtml()}</div>
+  3217	          <pre id="rxdr-buyer-result">No action yet.</pre>
+  3218	        </div>
+  3219	      </div>
+  3220	    `;
+  3221	  }
+  3222	
+  3223	  async function loadRole() {
+  3224	    if (!isSocQueuePage()) return;
+  3225	    if (loading) return;
+  3226	
+  3227	    loading = true;
+  3228	    render();
+  3229	
+  3230	    try {
+  3231	      lastData = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role));
+  3232	
+  3233	      // RXDR FIX 14B lead supervisory merged queue
+  3234	      // SOC Lead needs combined L1/L2 workflow data for Open Analyst Work, Closed Archive, and All SOC Alerts.
+  3235	      if (role === "soc_lead") {
+  3236	        try {
+  3237	          const rxdrFix14bL1 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l1").catch(() => ({}));
+  3238	          const rxdrFix14bL2 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l2").catch(() => ({}));
+  3239	
+  3240	          const rxdrFix14bRows = []
+  3241	            .concat(Array.isArray(rxdrFix14bL1.queue) ? rxdrFix14bL1.queue : [])
+  3242	            .concat(Array.isArray(rxdrFix14bL2.queue) ? rxdrFix14bL2.queue : []);
+  3243	
+  3244	          const rxdrFix14bSeen = {};
+  3245	          const rxdrFix14bMerged = [];
+  3246	
+  3247	          rxdrFix14bRows.forEach(function (row) {
+  3248	            const id = row.alert_id || row.display_id || row._id || row.id || "";
+  3249	            if (!id || rxdrFix14bSeen[id]) return;
+  3250	            rxdrFix14bSeen[id] = true;

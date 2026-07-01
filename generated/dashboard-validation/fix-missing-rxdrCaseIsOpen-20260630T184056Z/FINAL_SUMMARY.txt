@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/fix-missing-rxdrCaseIsOpen-20260630T184056Z
+checkpoint_ui=generated/stable-checkpoints/index.MISSING_RXDR_CASE_IS_OPEN_FIXED.20260630T184056Z.html
+status=PASS

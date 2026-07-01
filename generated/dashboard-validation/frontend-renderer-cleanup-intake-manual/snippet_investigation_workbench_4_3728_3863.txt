@@ -1,0 +1,136 @@
+3728: 
+3729:       if (result) {
+3730:         result.textContent = JSON.stringify({
+3731:           action: action,
+3732:           alert_id: alertBefore,
+3733:           elapsed_ms: elapsed,
+3734:           result: data
+3735:         }, null, 2);
+3736:       }
+3737: 
+3738:       var terminalLeadDecision =
+3739:         action === "lead_approve_closure" ||
+3740:         action === "lead_approve_false_positive";
+3741: 
+3742:       if (terminalLeadDecision) {
+3743:         selectedAlert = "";
+3744:         selectedReviewType = "";
+3745:         localStorage.removeItem("rxdr.buyer.alert");
+3746:         localStorage.removeItem("rxdr.buyer.reviewType");
+3747:         localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3748:         await loadRole();
+3749:         return;
+3750:       }
+3751: 
+3752:       // Reload queue once, then keep the same alert selected.
+3753:       await loadRole();
+3754: 
+3755:       selectedAlert = alertBefore;
+3756:       syncOriginalSelection(alertBefore);
+3757: 
+3758:       try {
+3759:         var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+3760:         var selectedRow = q.find(function (a) {
+3761:           var id = a.alert_id || a.display_id || a._id || a.id || "";
+3762:           return id === alertBefore;
+3763:         }) || {};
+3764: 
+3765:         if (selectedRow && Object.keys(selectedRow).length) {
+3766:           selectedRow.__rxdr_selected_alert_id = alertBefore;
+3767:           selectedRow.__rxdr_selected_role = role;
+3768:           selectedRow.__rxdr_selected_at = new Date().toISOString();
+3769:           localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3770:         } else {
+3771:           // RXDR FIX: after submit_resolved / submit_false_positive, the alert may leave
+3772:           // the analyst queue and move to SOC Lead Pending Review. Do not keep an old
+3773:           // escalated/investigating snapshot that misleads Investigation Workbench.
+3774:           localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3775:         }
+3776:       } catch (e) {}
+3777: 
+3778:       render();
+3779: 
+3780:       // Refresh Workbench after the action completes, not during the button click.
+3781:       if (window.rxdrFix9RenderInvestigation) {
+3782:         setTimeout(function () {
+3783:           window.rxdrFix9RenderInvestigation();
+3784:         }, 150);
+3785:       }
+3786:     } catch (e) {
+3787:       if (result) result.textContent = String(e);
+3788:       alert(String(e));
+3789:     } finally {
+3790:       window.rxdrRoleActionInFlight = false;
+3791:     }
+3792:   }
+3793: 
+3794:   document.addEventListener("click", function (ev) {
+3795:     // RXDR FIX 11:
+3796:     // Action buttons should run actions only. They must not also trigger row-selection bridges.
+3797:     var rxdrFix11ActionButton = ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action]");
+3798:     if (rxdrFix11ActionButton) {
+3799:       ev.preventDefault();
+3800:       ev.stopPropagation();
+3801: 
+3802:       if (window.rxdrRoleActionInFlight) return;
+3803: 
+3804:       var rxdrFix11Action = rxdrFix11ActionButton.getAttribute("data-buyer-action");
+3805:       if (rxdrFix11Action) runAction(rxdrFix11Action);
+3806:       return;
+3807:     }
+3808: 
+3809:     // RXDR FIX 8: action buttons must run actions only, not also row selection.
+3810:     var actionBtn = ev.target.closest("[data-buyer-action]");
+3811:     if (actionBtn) {
+3812:       ev.preventDefault();
+3813:       ev.stopPropagation();
+3814: 
+3815:       if (actionBtn.disabled || window.rxdrBuyerActionInFlight) return;
+3816: 
+3817:       var action = actionBtn.getAttribute("data-buyer-action");
+3818:       if (action) runAction(action);
+3819:       return;
+3820:     }
+3821: 
+3822:     var viewBtn = ev.target.closest("[data-buyer-view]");
+3823:     if (viewBtn) {
+3824:       ev.preventDefault();
+3825:       ev.stopPropagation();
+3826:       rxdrRoleView = viewBtn.getAttribute("data-buyer-view") || (role === "soc_lead" ? "pending_review" : "active");
+3827:       localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+3828:       render();
+3829:       return;
+3830:     }
+3831: 
+3832:     var roleBtn = ev.target.closest("[data-buyer-role]");
+3833:     if (roleBtn) {
+3834:       setRole(roleBtn.getAttribute("data-buyer-role"));
+3835:       return;
+3836:     }
+3837: 
+3838:     var refreshBtn = ev.target.closest("[data-buyer-refresh]");
+3839:     if (refreshBtn) {
+3840:       loadRole();
+3841:       return;
+3842:     }
+3843: 
+3844:     var selectBtn = ev.target.closest("[data-buyer-select]");
+3845:     if (selectBtn) {
+3846:       selectAlert(
+3847:         selectBtn.getAttribute("data-buyer-select"),
+3848:         selectBtn.getAttribute("data-buyer-review") || ""
+3849:       );
+3850:       return;
+3851:     }
+3852: 
+3853:     var row = ev.target.closest("[data-buyer-alert]");
+3854:     if (row) {
+3855:       selectAlert(
+3856:         row.getAttribute("data-buyer-alert"),
+3857:         row.getAttribute("data-buyer-review") || ""
+3858:       );
+3859:       return;
+3860:     }
+3861: 
+3862:     var actionBtn = ev.target.closest("[data-buyer-action]");
+3863:     if (actionBtn) {

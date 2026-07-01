@@ -1,0 +1,40 @@
+{
+    "schema_version": "raqeeb.response.playbook_catalog.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "count": 4,
+    "playbooks": [
+        {
+            "playbook_id": "PBK-CONTAIN-HOST-SIM",
+            "name": "Simulated Host Isolation",
+            "action_type": "simulate_host_isolation",
+            "risk_level": "high",
+            "approval_required": true,
+            "description": "Simulates endpoint isolation approval and execution without touching a real host."
+        },
+        {
+            "playbook_id": "PBK-BLOCK-IP-SIM",
+            "name": "Simulated IP Block",
+            "action_type": "simulate_ip_block",
+            "risk_level": "medium",
+            "approval_required": true,
+            "description": "Simulates a firewall/IP block request and execution without changing network controls."
+        },
+        {
+            "playbook_id": "PBK-DISABLE-USER-SIM",
+            "name": "Simulated User Disable",
+            "action_type": "simulate_user_disable",
+            "risk_level": "high",
+            "approval_required": true,
+            "description": "Simulates an identity disable workflow without changing an identity provider."
+        },
+        {
+            "playbook_id": "PBK-COLLECT-FORENSICS-SIM",
+            "name": "Simulated Forensic Collection",
+            "action_type": "simulate_forensic_collection",
+            "risk_level": "low",
+            "approval_required": false,
+            "description": "Simulates forensic collection metadata generation without collecting real files."
+        }
+    ]
+}

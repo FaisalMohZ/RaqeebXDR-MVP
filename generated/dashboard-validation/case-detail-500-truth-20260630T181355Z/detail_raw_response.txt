@@ -1,0 +1,7 @@
+HTTP/1.1 500 Internal Server Error
+date: Tue, 30 Jun 2026 18:13:55 GMT
+server: uvicorn
+content-length: 141
+content-type: application/json
+
+{"detail":"case detail v4c middleware failed: only '%s', '%b', '%t' are allowed as placeholders, got '%''","case_id":"CASE-af63d08ff99d85c1"}

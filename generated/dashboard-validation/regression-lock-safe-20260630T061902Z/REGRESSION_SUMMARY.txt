@@ -1,0 +1,9 @@
+timestamp=20260630T061902Z
+output_dir=generated/dashboard-validation/regression-lock-safe-20260630T061902Z
+fails=0
+warnings=0
+l1_test_alert=RXDR-ALERT-BF7584F1
+l2_test_alert=RXDR-ALERT-33E91FE6
+case_test_alert=RXDR-ALERT-33E91FE6
+case_id=CASE-1a668b3f590a4c43
+response_action_id=ACT-745499a36ddef413

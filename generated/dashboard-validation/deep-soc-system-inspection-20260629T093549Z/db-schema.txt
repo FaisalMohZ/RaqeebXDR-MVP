@@ -1,0 +1,47 @@
+       table_name       |   column_name    |        data_type         
+------------------------+------------------+--------------------------
+ case_workflow_state    | case_id          | text
+ case_workflow_state    | status           | text
+ case_workflow_state    | assigned_to      | text
+ case_workflow_state    | severity         | text
+ case_workflow_state    | created_at       | timestamp with time zone
+ case_workflow_state    | updated_at       | timestamp with time zone
+ case_workflow_state    | title            | text
+ case_workflow_state    | priority         | text
+ case_workflow_state    | source_alert_id  | text
+ case_workflow_state    | version          | integer
+ ml_feedback_queue      | feedback_id      | text
+ ml_feedback_queue      | alert_id         | text
+ ml_feedback_queue      | case_id          | text
+ ml_feedback_queue      | rule_id          | text
+ ml_feedback_queue      | source_review_id | text
+ ml_feedback_queue      | analyst_label    | text
+ ml_feedback_queue      | approved_by      | text
+ ml_feedback_queue      | reason           | text
+ ml_feedback_queue      | comment          | text
+ ml_feedback_queue      | status           | text
+ ml_feedback_queue      | created_at       | timestamp with time zone
+ soc_lead_reviews       | review_id        | text
+ soc_lead_reviews       | alert_id         | text
+ soc_lead_reviews       | case_id          | text
+ soc_lead_reviews       | rule_id          | text
+ soc_lead_reviews       | review_type      | text
+ soc_lead_reviews       | requested_by     | text
+ soc_lead_reviews       | reviewed_by      | text
+ soc_lead_reviews       | review_status    | text
+ soc_lead_reviews       | decision         | text
+ soc_lead_reviews       | label            | text
+ soc_lead_reviews       | reason           | text
+ soc_lead_reviews       | comment          | text
+ soc_lead_reviews       | created_at       | timestamp with time zone
+ soc_lead_reviews       | updated_at       | timestamp with time zone
+ suppression_candidates | candidate_id     | text
+ suppression_candidates | alert_id         | text
+ suppression_candidates | rule_id          | text
+ suppression_candidates | reason           | text
+ suppression_candidates | proposed_by      | text
+ suppression_candidates | approved_by      | text
+ suppression_candidates | status           | text
+ suppression_candidates | created_at       | timestamp with time zone
+(43 rows)
+

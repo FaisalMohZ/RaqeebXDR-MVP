@@ -1,0 +1,12 @@
+   source_alert_id   |        case_id        |        status         |  assigned_to  
+---------------------+-----------------------+-----------------------+---------------
+ RXDR-ALERT-D7205A0F | CASE-bded2df93ac842e0 | closed_approved       | l2-analyst-01
+ RXDR-ALERT-C1881745 | CASE-b340ee05ba314e62 | closed_approved       | l2-analyst-01
+ RXDR-ALERT-EEA54797 | CASE-752f3f2660204ebf | closed_approved       | l2-analyst-01
+ RXDR-ALERT-1BE1948A | CASE-2763a82f1e8c4039 | closed_approved       | l2-analyst-01
+ RXDR-ALERT-4E290270 | CASE-71bcdca38d3241bf | closed_approved       | l2-analyst-01
+ RXDR-ALERT-DFFC7C47 | CASE-835d1556dcd74173 | closed_approved       | l2-analyst-01
+ RXDR-ALERT-03E12F36 | CASE-871826f1d7a74491 | closed_false_positive | l2-analyst-01
+(7 rows)
+
+UPDATE 7

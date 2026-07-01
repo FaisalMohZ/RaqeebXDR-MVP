@@ -1,0 +1,12 @@
+role soc_l1
+queue 67
+pending_reviews 0
+counts {'total_alerts': 66, 'l1_visible': 66, 'l2_visible': 9, 'pending_lead_reviews': 0, 'pending_response_actions': 12, 'closed_archive': 12, 'queue_total_after_archive_merge': 67}
+RXDR-ALERT-2C6F9E74 resolved l1-analyst-01 soc_l1
+RXDR-ALERT-BF7584F1 returned_to_investigation l1-analyst-01 soc_l1
+RXDR-ALERT-BDA5CBAD returned_to_investigation l2-analyst-01 soc_l2
+RXDR-ALERT-3488BDF6 pending_lead_review l1-analyst-01 soc_lead
+RXDR-ALERT-8C096827 returned_to_investigation l1-analyst-01 soc_l1
+RXDR-ALERT-14ED39AC returned_to_investigation l1-analyst-01 soc_l1
+RXDR-ALERT-739781E5 closed l2-analyst-01 soc_l2
+RXDR-ALERT-1C07BA23 returned_to_investigation l1-analyst-01 soc_l1

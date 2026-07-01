@@ -1,0 +1,21 @@
+      document.querySelectorAll(".nav button").forEach(btn => {
+        btn.addEventListener("click", () => setView(btn.dataset.view));
+      });
+
+      document.getElementById("refresh-current").addEventListener("click", () => loadView(state.view));
+      document.getElementById("data-scope").addEventListener("change", () => loadView(state.view));
+
+      document.getElementById("demo-refresh").addEventListener("click", loadDemo);
+      document.getElementById("demo-reset").addEventListener("click", () => {
+        if (confirm("Reset demo data? Continue only if this is a demo dataset.")) runDemoAction("Reset demo data", "/api/demo/reset", {});
+      });
+      document.getElementById("demo-run-full").addEventListener("click", () => runDemoAction("Run full demo", "/api/demo/run-full", {}));
+      document.getElementById("demo-bruteforce").addEventListener("click", () => runDemoAction("Run brute force scenario", "/api/demo/run-scenario", {
+        scenario_id: "brute_force_success",
+        scenario: "brute_force_success"
+      }));
+      document.getElementById("demo-staging").addEventListener("click", () => runDemoAction("Run data staging scenario", "/api/demo/run-scenario", {
+        scenario_id: "data_staging",
+        scenario: "data_staging"
+      }));
+

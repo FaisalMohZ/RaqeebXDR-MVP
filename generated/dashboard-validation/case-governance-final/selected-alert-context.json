@@ -1,0 +1,188 @@
+{
+    "schema_version": "raqeeb.selected_alert.context.v1",
+    "status": "ready",
+    "alert_id": "RXDR-ALERT-4AADA233",
+    "generated_at": "2026-06-26T12:18:41.039359Z",
+    "case_context": {
+        "schema_version": "raqeeb.case.by_alert.v1",
+        "status": "ready",
+        "alert_id": "RXDR-ALERT-4AADA233",
+        "case_exists": true,
+        "case_id": "CASE-43e4148cbe6f4004",
+        "case": {
+            "case_id": "CASE-43e4148cbe6f4004",
+            "status": "pending_lead_review",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "created_at": "2026-06-26T12:18:37.680629+00:00",
+            "updated_at": "2026-06-26T12:18:37.680629+00:00",
+            "title": "Investigation for RXDR-ALERT-4AADA233",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-4AADA233",
+            "version": 1
+        },
+        "workflow": {
+            "alert_id": "RXDR-ALERT-4AADA233",
+            "status": "resolved",
+            "assigned_to": "l1-analyst-01",
+            "updated_at": "2026-06-26T12:18:37.400546+00:00",
+            "version": 8
+        },
+        "reviews": [
+            {
+                "review_id": "REV-3b12747255dd4e7c",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "closure",
+                "review_status": "pending_review",
+                "decision": "closure_requested",
+                "label": "true_positive_candidate",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": null,
+                "reason": "investigation_complete",
+                "comment": "L1 investigation completed. Submitting to SOC Lead with baseline evidence.",
+                "created_at": "2026-06-26T12:18:37.431528+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            },
+            {
+                "review_id": "REV-16f034e07f2143ed",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "false_positive",
+                "review_status": "rejected",
+                "decision": "returned_to_investigation",
+                "label": "needs_more_investigation",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": "soc-lead-01",
+                "reason": "investigation_complete",
+                "comment": "Returned to analyst for more investigation.",
+                "created_at": "2026-06-26T05:36:21.635956+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            },
+            {
+                "review_id": "REV-bfa7ece9b94c42fc",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "false_positive",
+                "review_status": "pending_review",
+                "decision": "false_positive_recommended",
+                "label": "false_positive_candidate",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": null,
+                "reason": "authorized_activity",
+                "comment": "Submitted as false positive candidate.",
+                "created_at": "2026-06-25T18:59:30.506647+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            },
+            {
+                "review_id": "REV-8ddedb04d6d547d3",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "false_positive",
+                "review_status": "approved",
+                "decision": "false_positive_approved",
+                "label": "false_positive",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": "soc-lead-01",
+                "reason": "authorized_activity",
+                "comment": "SOC lead approved false positive and queued label for ML feedback.",
+                "created_at": "2026-06-24T06:03:07.953762+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            },
+            {
+                "review_id": "REV-ac862f0b101b45a6",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "false_positive",
+                "review_status": "pending_review",
+                "decision": "false_positive_recommended",
+                "label": "false_positive_candidate",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": null,
+                "reason": "authorized_activity",
+                "comment": "Analyst believes this alert is expected authorized activity.",
+                "created_at": "2026-06-24T06:03:07.355745+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            },
+            {
+                "review_id": "REV-132998439913497a",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "false_positive",
+                "review_status": "approved",
+                "decision": "false_positive_approved",
+                "label": "false_positive",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": "soc-lead-01",
+                "reason": "authorized_activity",
+                "comment": "SOC lead approved false positive and queued label for ML feedback.",
+                "created_at": "2026-06-24T06:02:07.789687+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            },
+            {
+                "review_id": "REV-9ab6706f78184739",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "false_positive",
+                "review_status": "pending_review",
+                "decision": "false_positive_recommended",
+                "label": "false_positive_candidate",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": null,
+                "reason": "authorized_activity",
+                "comment": "Analyst believes this alert is expected authorized activity.",
+                "created_at": "2026-06-24T06:02:07.581836+00:00",
+                "updated_at": "2026-06-26T12:18:37.680629+00:00"
+            }
+        ],
+        "latest_return_note": null,
+        "evidence": [
+            {
+                "evidence_id": "EVD-6a75e641c371426c",
+                "case_id": "CASE-43e4148cbe6f4004",
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "evidence_type": "auto_baseline",
+                "title": "Baseline alert evidence",
+                "description": "L1 investigation completed. Submitting to SOC Lead with baseline evidence.",
+                "created_by": "l1-analyst-01",
+                "created_at": "2026-06-26T12:18:38.541272+00:00"
+            }
+        ],
+        "evidence_count": 1
+    },
+    "response_governance": {
+        "schema_version": "raqeeb.response.recommendations.by_alert.v1",
+        "status": "ready",
+        "alert_id": "RXDR-ALERT-4AADA233",
+        "case_exists": true,
+        "case_id": "CASE-43e4148cbe6f4004",
+        "message": "Case linked. Response actions can be requested with SOC Lead approval.",
+        "recommended_playbooks": [
+            {
+                "playbook_id": "PBK-disable-user-session",
+                "title": "Disable suspicious user session",
+                "risk": "medium",
+                "approval_required": true
+            },
+            {
+                "playbook_id": "PBK-block-source-ip",
+                "title": "Block source IP at firewall",
+                "risk": "medium",
+                "approval_required": true
+            },
+            {
+                "playbook_id": "PBK-isolate-host",
+                "title": "Isolate affected endpoint",
+                "risk": "high",
+                "approval_required": true
+            }
+        ]
+    }
+}

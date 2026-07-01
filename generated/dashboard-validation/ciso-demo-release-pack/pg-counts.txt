@@ -1,0 +1,15 @@
+       table_name       | count 
+------------------------+-------
+ alert_workflow_state   |     9
+ alert_assignments      |    10
+ workflow_notes         |    16
+ case_workflow_state    |     7
+ case_alerts            |     7
+ case_evidence          |     6
+ response_actions       |    11
+ response_approvals     |    10
+ response_governance    |    25
+ compliance_evaluations |     5
+ lifecycle_snapshots    |     5
+(11 rows)
+

@@ -1,0 +1,260 @@
+{
+    "schema_version": "raqeeb.lifecycle.indices.v1",
+    "phase": "phase08",
+    "service": "dashboard-api",
+    "count": 25,
+    "total_docs": 100,
+    "total_store_bytes": 390775,
+    "indices": [
+        {
+            "index": ".opensearch-observability",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": ".plugins-ml-config",
+            "health": "green",
+            "status": "open",
+            "docs_count": 1,
+            "docs_deleted": 0,
+            "store_bytes": 4023,
+            "primary_store_bytes": 4023,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-actions-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 1,
+            "docs_deleted": 0,
+            "store_bytes": 12202,
+            "primary_store_bytes": 12202,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-alerts-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 16070,
+            "primary_store_bytes": 16070,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-approvals-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 1,
+            "docs_deleted": 0,
+            "store_bytes": 4460,
+            "primary_store_bytes": 4460,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-audit-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 25,
+            "docs_deleted": 0,
+            "store_bytes": 48401,
+            "primary_store_bytes": 48401,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-cases-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 3,
+            "docs_deleted": 0,
+            "store_bytes": 6093,
+            "primary_store_bytes": 6093,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-compliance-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 2,
+            "docs_deleted": 0,
+            "store_bytes": 14506,
+            "primary_store_bytes": 14506,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-detections-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 24403,
+            "primary_store_bytes": 24403,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-dlq-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 33,
+            "docs_deleted": 0,
+            "store_bytes": 111893,
+            "primary_store_bytes": 111893,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-events-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 32173,
+            "primary_store_bytes": 32173,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-evidence-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 1,
+            "docs_deleted": 0,
+            "store_bytes": 4588,
+            "primary_store_bytes": 4588,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-governance-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 3,
+            "docs_deleted": 0,
+            "store_bytes": 7310,
+            "primary_store_bytes": 7310,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-lifecycle-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 2,
+            "docs_deleted": 0,
+            "store_bytes": 12554,
+            "primary_store_bytes": 12554,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-ml-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 14849,
+            "primary_store_bytes": 14849,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-ml-feedback-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-nlp-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-reports-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-risk-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 26056,
+            "primary_store_bytes": 26056,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-source-health-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 1,
+            "docs_deleted": 0,
+            "store_bytes": 7614,
+            "primary_store_bytes": 7614,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-suppressed-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-suppressions-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-ti-matches-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 4,
+            "docs_deleted": 0,
+            "store_bytes": 27878,
+            "primary_store_bytes": 27878,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-workflow-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 0,
+            "docs_deleted": 0,
+            "store_bytes": 208,
+            "primary_store_bytes": 208,
+            "tier": "hot"
+        },
+        {
+            "index": "sec-xai-000001",
+            "health": "green",
+            "status": "open",
+            "docs_count": 3,
+            "docs_deleted": 0,
+            "store_bytes": 14246,
+            "primary_store_bytes": 14246,
+            "tier": "hot"
+        }
+    ]
+}

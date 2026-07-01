@@ -1,0 +1,8 @@
+{
+    "schema_version": "raqeeb.response.recommendations.by_alert.v1",
+    "status": "case_required",
+    "alert_id": "RXDR-ALERT-4AADA233",
+    "case_exists": false,
+    "message": "Create or link a case to request a response action.",
+    "recommended_playbooks": []
+}

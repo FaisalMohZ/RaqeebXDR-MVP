@@ -1,0 +1,54 @@
+
+soc_l1
+queue_count= 61
+pending_reviews= 0
+sort_inversions= 0
+final_sort_marker= {'status': 'applied', 'rule': 'latest_event_at_desc', 'scope': ['queue', 'pending_reviews', 'closed_archive']}
+global_sort_marker= {'status': 'applied', 'rule': 'latest_timestamp_desc'}
+top_10=
+{'alert_id': 'RXDR-ALERT-AAE3539E', 'status': 'pending_lead_review', 'raw_status': 'pending_lead_review', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_lead', 'latest_event_at': '2026-06-30T09:40:50.557694Z', 'updated_at': '2026-06-30T09:40:50.557694Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-2651F85B', 'status': 'new', 'raw_status': 'new', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T07:44:47.431557Z', 'updated_at': '2026-06-30T07:44:47.431557Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-3D985D69', 'status': 'new', 'raw_status': 'new', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T07:44:47.273560Z', 'updated_at': '2026-06-30T07:44:47.273560Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-BF7584F1', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T07:38:29.215947Z', 'updated_at': '2026-06-30T07:38:29.215947+00:00', 'closed_at': '2026-06-30T07:38:29.215947+00:00'}
+{'alert_id': 'RXDR-ALERT-6FDCFCBA', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T07:26:08.423205Z', 'updated_at': '2026-06-30T07:26:08.423205+00:00', 'closed_at': '2026-06-30T07:26:08.423205+00:00'}
+{'alert_id': 'RXDR-ALERT-78562448', 'status': 'open', 'raw_status': 'open', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T07:11:26.321660Z', 'updated_at': '2026-06-30T07:11:26.321660Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-33E91FE6', 'status': 'open', 'raw_status': 'open', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T06:19:12.227778Z', 'updated_at': '2026-06-30T06:19:12.227778Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-3FC662C4', 'status': 'open', 'raw_status': 'open', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_l1', 'latest_event_at': '2026-06-30T05:32:35.919059Z', 'updated_at': '2026-06-30T05:32:35.919059Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-CAC5C89A', 'status': 'pending_lead_review', 'raw_status': 'pending_lead_review', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_lead', 'latest_event_at': '2026-06-30T04:45:45.575038Z', 'updated_at': '2026-06-30T04:45:45.575038Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-4BBA1D82', 'status': 'pending_lead_review', 'raw_status': 'pending_lead_review', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_lead', 'latest_event_at': '2026-06-30T04:44:28.567591Z', 'updated_at': '2026-06-30T04:44:28.567591Z', 'closed_at': None}
+
+soc_l2
+queue_count= 13
+pending_reviews= 0
+sort_inversions= 0
+final_sort_marker= {'status': 'applied', 'rule': 'latest_event_at_desc', 'scope': ['queue', 'pending_reviews', 'closed_archive']}
+global_sort_marker= {'status': 'applied', 'rule': 'latest_timestamp_desc'}
+top_10=
+{'alert_id': 'RXDR-ALERT-87E92C5B', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T09:50:43.001515Z', 'updated_at': '2026-06-30T09:50:43.001515+00:00', 'closed_at': '2026-06-30T09:50:43.001515+00:00'}
+{'alert_id': 'RXDR-ALERT-E1AD328D', 'status': 'pending_lead_review', 'raw_status': 'pending_lead_review', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_lead', 'latest_event_at': '2026-06-30T09:39:14.885379Z', 'updated_at': '2026-06-30T09:39:14.885379Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-F47A0025', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T09:34:05.218015Z', 'updated_at': '2026-06-30T09:34:05.218015+00:00', 'closed_at': '2026-06-30T09:34:05.218015+00:00'}
+{'alert_id': 'RXDR-ALERT-03E12F36', 'status': 'false_positive', 'raw_status': 'closed_false_positive', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T08:36:47.134708Z', 'updated_at': '2026-06-30T08:36:47.134708+00:00', 'closed_at': '2026-06-30T08:36:47.134708+00:00'}
+{'alert_id': 'RXDR-ALERT-DFFC7C47', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T08:30:44.020071Z', 'updated_at': '2026-06-30T08:30:44.020071+00:00', 'closed_at': '2026-06-30T08:30:44.020071+00:00'}
+{'alert_id': 'RXDR-ALERT-4E290270', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:49:27.932479Z', 'updated_at': '2026-06-30T07:49:27.932479+00:00', 'closed_at': '2026-06-30T07:49:27.932479+00:00'}
+{'alert_id': 'RXDR-ALERT-1BE1948A', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:45:34.034198Z', 'updated_at': '2026-06-30T07:45:34.034198+00:00', 'closed_at': '2026-06-30T07:45:34.034198+00:00'}
+{'alert_id': 'RXDR-ALERT-EEA54797', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:43:02.297852Z', 'updated_at': '2026-06-30T07:43:02.297852+00:00', 'closed_at': '2026-06-30T07:43:02.297852+00:00'}
+{'alert_id': 'RXDR-ALERT-C1881745', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:40:00.307061Z', 'updated_at': '2026-06-30T07:40:00.307061+00:00', 'closed_at': '2026-06-30T07:40:00.307061+00:00'}
+{'alert_id': 'RXDR-ALERT-D7205A0F', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:39:04.136823Z', 'updated_at': '2026-06-30T07:39:04.136823+00:00', 'closed_at': '2026-06-30T07:39:04.136823+00:00'}
+
+soc_lead
+queue_count= 35
+pending_reviews= 5
+sort_inversions= 0
+final_sort_marker= {'status': 'applied', 'rule': 'latest_event_at_desc', 'scope': ['queue', 'pending_reviews', 'closed_archive']}
+global_sort_marker= {'status': 'applied', 'rule': 'latest_timestamp_desc'}
+top_10=
+{'alert_id': 'RXDR-ALERT-87E92C5B', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T09:50:43.001515Z', 'updated_at': '2026-06-30T09:50:43.001515+00:00', 'closed_at': '2026-06-30T09:50:43.001515+00:00'}
+{'alert_id': 'RXDR-ALERT-AAE3539E', 'status': 'pending_lead_review', 'raw_status': 'pending_lead_review', 'assigned_to': 'l1-analyst-01', 'queue': 'soc_lead', 'latest_event_at': '2026-06-30T09:40:50.557694Z', 'updated_at': '2026-06-30T09:40:50.557694Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-E1AD328D', 'status': 'pending_lead_review', 'raw_status': 'pending_lead_review', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_lead', 'latest_event_at': '2026-06-30T09:39:14.885379Z', 'updated_at': '2026-06-30T09:39:14.885379Z', 'closed_at': None}
+{'alert_id': 'RXDR-ALERT-F47A0025', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T09:34:05.218015Z', 'updated_at': '2026-06-30T09:34:05.218015+00:00', 'closed_at': '2026-06-30T09:34:05.218015+00:00'}
+{'alert_id': 'RXDR-ALERT-03E12F36', 'status': 'false_positive', 'raw_status': 'closed_false_positive', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T08:36:47.134708Z', 'updated_at': '2026-06-30T08:36:47.134708+00:00', 'closed_at': '2026-06-30T08:36:47.134708+00:00'}
+{'alert_id': 'RXDR-ALERT-DFFC7C47', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T08:30:44.020071Z', 'updated_at': '2026-06-30T08:30:44.020071+00:00', 'closed_at': '2026-06-30T08:30:44.020071+00:00'}
+{'alert_id': 'RXDR-ALERT-4E290270', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:49:27.932479Z', 'updated_at': '2026-06-30T07:49:27.932479+00:00', 'closed_at': '2026-06-30T07:49:27.932479+00:00'}
+{'alert_id': 'RXDR-ALERT-1BE1948A', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:45:34.034198Z', 'updated_at': '2026-06-30T07:45:34.034198+00:00', 'closed_at': '2026-06-30T07:45:34.034198+00:00'}
+{'alert_id': 'RXDR-ALERT-EEA54797', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:43:02.297852Z', 'updated_at': '2026-06-30T07:43:02.297852+00:00', 'closed_at': '2026-06-30T07:43:02.297852+00:00'}
+{'alert_id': 'RXDR-ALERT-C1881745', 'status': 'resolved', 'raw_status': 'closed_approved', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'latest_event_at': '2026-06-30T07:40:00.307061Z', 'updated_at': '2026-06-30T07:40:00.307061+00:00', 'closed_at': '2026-06-30T07:40:00.307061+00:00'}

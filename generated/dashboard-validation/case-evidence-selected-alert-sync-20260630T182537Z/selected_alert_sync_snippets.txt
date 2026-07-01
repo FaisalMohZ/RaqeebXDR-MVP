@@ -1,0 +1,28 @@
+1034:          localStorage.getItem("rxdr.buyer.alert") ||
+1240:    function rxdrCasesNormalizeAlertId(value) {
+1263:          return rxdrCasesNormalizeAlertId(parsed);
+1273:    function rxdrCasesReadSelectedAlertId() {
+1302:        "rxdr.buyer.alert",
+1305:        "rxdr.case.selectedAlert",
+1314:        const alertId = rxdrCasesNormalizeAlertId(candidate);
+1319:            localStorage.setItem("rxdr.case.selectedAlert", alertId);
+1476:      const alertId = rxdrCasesReadSelectedAlertId();
+2418:          localStorage.setItem("rxdr.buyer.alert", alertId);
+2452:        const selectedAlertForCase = rxdrCasesReadSelectedAlertId();
+2592:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2878:    localStorage.setItem("rxdr.buyer.alert", alertId);
+3477:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3747:          localStorage.removeItem("rxdr.buyer.alert");
+3767:    localStorage.removeItem("rxdr.buyer.alert");
+3776:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3898:      localStorage.getItem("rxdr.buyer.alert") ||
+4004:        localStorage.removeItem("rxdr.buyer.alert");
+4188:    return localStorage.getItem("rxdr.buyer.alert") ||
+4498:      localStorage.getItem("rxdr.buyer.alert") ||
+4782:      localStorage.setItem("rxdr.buyer.alert", alertId);
+4897:      localStorage.getItem("rxdr.buyer.alert") ||
+5018:/* RXDR CASE EVIDENCE SELECTED ALERT SYNC START */
+5036:            if (typeof rxdrCasesReadSelectedAlertId === "function") {
+5037:              var alertId = rxdrCasesReadSelectedAlertId();
+5039:                localStorage.setItem("rxdr.case.selectedAlert", alertId);
+5058:/* RXDR CASE EVIDENCE SELECTED ALERT SYNC END */

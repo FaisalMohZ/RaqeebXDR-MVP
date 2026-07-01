@@ -1,0 +1,7 @@
+operation= create_case_from_alert
+case_id= CASE-f14d0714f5832ec9
+alert_id= RXDR-ALERT-2651F85B
+case_status= open
+explicit_case= True
+created_at= 2026-06-30T09:58:08.554550Z
+updated_at= 2026-06-30T10:40:22.856247Z

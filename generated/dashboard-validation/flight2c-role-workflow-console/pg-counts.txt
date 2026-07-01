@@ -1,0 +1,8 @@
+       table_name       | count 
+------------------------+-------
+ alert_workflow_state   |    10
+ soc_lead_reviews       |    10
+ ml_feedback_queue      |     5
+ suppression_candidates |     2
+(4 rows)
+

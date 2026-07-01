@@ -1,0 +1,5 @@
+output_dir=generated/dashboard-validation/fix-case-detail-percent-placeholder-20260630T181525Z
+checkpoint_api=generated/stable-checkpoints/main.CASE_DETAIL_PERCENT_PLACEHOLDER_FIXED.20260630T181525Z.py
+checkpoint_ui=generated/stable-checkpoints/index.CASE_DETAIL_PERCENT_PLACEHOLDER_FIXED.20260630T181525Z.html
+checkpoint_db=generated/stable-checkpoints/postgres.CASE_DETAIL_PERCENT_PLACEHOLDER_FIXED.20260630T181525Z.sql
+status=PASS

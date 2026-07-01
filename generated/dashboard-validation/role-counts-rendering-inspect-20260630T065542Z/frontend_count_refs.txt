@@ -1,0 +1,19 @@
+2927:    if (rxdr19IsClosed(a)) return "Closed Archive";
+3002:          <div class="rxdr-card"><span>Total SOC Alerts</span><b>${esc(total)}</b></div>
+3004:          <div class="rxdr-card"><span>Open Analyst Work</span><b>${esc(active + escalated)}</b></div>
+3005:          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+3006:          <div class="rxdr-card"><span>False Positives</span><b>${esc(falsePositive)}</b></div>
+3016:          <div class="rxdr-card"><span>My L1 Alerts</span><b>${esc(totalL1)}</b></div>
+3017:          <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+3018:          <div class="rxdr-card"><span>Escalated to L2</span><b>${esc(escalated)}</b></div>
+3019:          <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+3020:          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+3030:        <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+3031:        <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+3032:        <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+3044:          <button type="button" class="${view === "open_work" ? "active" : ""}" data-buyer-view="open_work">Open Analyst Work</button>
+3045:          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed Archive</button>
+3088:      label = view === "closed" ? "Closed Archive" :
+3089:              view === "open_work" ? "Open Analyst Work" :
+3329:          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+3438:      // SOC Lead needs combined L1/L2 workflow data for Open Analyst Work, Closed Archive, and All SOC Alerts.

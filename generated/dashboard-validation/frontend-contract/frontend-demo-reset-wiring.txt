@@ -1,0 +1,4 @@
+419:              <button class="danger" id="demo-reset">Reset Demo Data</button>
+816:          ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
+1218:      document.getElementById("demo-reset").addEventListener("click", () => {
+1219:        if (confirm("Reset demo data? Continue only if this is a demo dataset.")) runDemoAction("Reset demo data", "/api/demo/reset", {});

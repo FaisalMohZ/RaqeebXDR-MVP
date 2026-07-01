@@ -1,0 +1,12 @@
+ui_lines=5060
+rxdrCaseIsOpen_count=2
+rxdrCasesReadSelectedAlertId_count=5
+rxdrCasesRenderReadonlySelectedAlert_count=4
+rxdrCasesNormalizeAlertId_count=3
+rxdrCreateCaseForSelectedAlertModel_count=3
+rxdrCasesSetCaseControlsVisible_count=5
+case_sync_hook_count=1
+old_clean_mode_count=0
+old_hard_clean_count=0
+setInterval_count=2
+MutationObserver_count=0

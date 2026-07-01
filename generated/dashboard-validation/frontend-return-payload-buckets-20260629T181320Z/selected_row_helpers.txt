@@ -1,0 +1,23 @@
+1050:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1507:          <td>${esc(a.requested_by || a.actor || "")}</td>
+1594:          <div class="rxdr-rg-native-card"><span>Requested By</span><b>${esc(action.requested_by || action.actor || "")}</b></div>
+1719:          requested_by: actor(),
+2994:function selectedAlertObject() {
+3087:          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+3121:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3420:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3428:  function rxdr22SelectedRowForAction() {
+3430:      var row = selectedAlertObject ? selectedAlertObject() : null;
+3435:      var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3445:  function rxdr22AssignedToForAction(action, fallbackActor) {
+3446:    var row = rxdr22SelectedRowForAction();
+3448:      row.requested_by ||
+3449:      row.submitted_by ||
+3518:      requested_by: role === "soc_l2" ? "l2-analyst-01" : "l1-analyst-01",
+3557:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3579:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+4055:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4209:        reviews[0] && reviews[0].requested_by,
+4211:        snap.requested_by
+4237:          submitted_by: submittedBy,
+4373:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));

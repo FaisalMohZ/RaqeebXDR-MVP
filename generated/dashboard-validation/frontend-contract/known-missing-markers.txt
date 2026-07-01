@@ -1,0 +1,10 @@
+Train ML
+HITL
+/api/ml/train
+/api/ml/feedback
+/api/ml/training-runs
+/api/detection/rules
+/api/tuning/exports
+/api/lineage/alert
+/api/endpoints
+/api/telemetry/sources

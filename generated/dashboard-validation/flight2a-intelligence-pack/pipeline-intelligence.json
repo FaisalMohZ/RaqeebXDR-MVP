@@ -1,0 +1,64 @@
+{
+    "schema_version": "raqeeb.pipeline.intelligence.summary.v1",
+    "phase": "flight2a",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:25:53.240292Z",
+    "counts": {
+        "events": 24,
+        "detections": 21,
+        "alerts": 21,
+        "risk_records": 21,
+        "ti_matches": 21,
+        "ml_findings": 24,
+        "xai_explanations": 23,
+        "cases": 7,
+        "dlq_records": 36,
+        "suppressed_records": 0,
+        "suppressions": 2
+    },
+    "funnel": {
+        "event_to_detection_pct": 87.5,
+        "detection_to_alert_pct": 100.0,
+        "alert_to_case_pct": 33.33,
+        "ml_coverage_pct": 100.0,
+        "xai_coverage_pct": 95.83,
+        "dlq_rate_pct": 150.0
+    },
+    "feedback": {
+        "true_positive": 2,
+        "false_positive": 2
+    },
+    "response_actions_by_status": {
+        "approved": 3,
+        "pending_approval": 4,
+        "executed_simulated": 4
+    },
+    "review_counts": [
+        {
+            "review_type": "false_positive",
+            "review_status": "approved",
+            "count": 2
+        },
+        {
+            "review_type": "closure",
+            "review_status": "pending_review",
+            "count": 2
+        },
+        {
+            "review_type": "closure",
+            "review_status": "approved",
+            "count": 2
+        },
+        {
+            "review_type": "false_positive",
+            "review_status": "pending_review",
+            "count": 2
+        }
+    ],
+    "interpretation": {
+        "noise_reduction": "Pipeline funnel shows how raw telemetry is reduced into detections, alerts, cases, and governed labels.",
+        "ml_xai": "ML and XAI counts show whether model scoring and explanations are present for investigation support.",
+        "data_quality": "DLQ rate indicates pipeline parsing/normalization failure pressure.",
+        "ciso_value": "Combines SOC workload, evidence quality, ML feedback, and storage awareness into one operational posture."
+    }
+}

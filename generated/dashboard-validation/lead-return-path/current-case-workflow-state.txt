@@ -1,0 +1,34 @@
+   source_alert_id   |        case_id        |          status           |  assigned_to  | version |          updated_at           
+---------------------+-----------------------+---------------------------+---------------+---------+-------------------------------
+ RXDR-ALERT-2C6F9E74 | CASE-8152bce13dd1d5da | returned_to_investigation | l1-analyst-01 |       1 | 2026-06-29 07:35:31.690372+00
+ RXDR-ALERT-49328BAD | CASE-bed03182dedb4874 | returned_to_investigation | l1-analyst-01 |       1 | 2026-06-29 07:29:33.995198+00
+ RXDR-ALERT-8C096827 | CASE-8b6ce515e94e432f | returned_to_investigation | l1-analyst-01 |       1 | 2026-06-29 07:29:22.38676+00
+ RXDR-ALERT-BDA5CBAD | CASE-4d0788b844a841d2 | returned_to_investigation | l2-analyst-01 |       1 | 2026-06-29 07:29:03.242097+00
+ RXDR-ALERT-BF7584F1 | CASE-06d28924c8604d81 | returned_to_investigation | l2-analyst-01 |       1 | 2026-06-29 07:27:48.126923+00
+ RXDR-ALERT-3488BDF6 | CASE-9338369e21c8b49f | returned_to_investigation | l1-analyst-01 |       1 | 2026-06-29 05:00:03.259412+00
+ RXDR-ALERT-27BE618D | CASE-481c81c4d058482a | closed_approved           | l2-analyst-01 |       1 | 2026-06-29 04:55:19.668209+00
+ RXDR-ALERT-90C20A8C | CASE-4247daea5f574f56 | closed_approved           | l1-analyst-01 |      14 | 2026-06-29 04:54:33.185776+00
+ RXDR-ALERT-CF49F6A0 | CASE-6abec29366f543fc | closed_approved           | l2-analyst-01 |       1 | 2026-06-28 17:50:00.345032+00
+ RXDR-ALERT-8447B355 | CASE-66db3b649c014e7b | closed_approved           | l1-analyst-01 |       1 | 2026-06-28 17:36:52.456184+00
+ RXDR-ALERT-2C6F9E74 | CASE-709c6ce3a897430e | pending_lead_review       | l1-analyst-01 |       1 | 2026-06-28 04:23:59.841031+00
+ RXDR-ALERT-6E0909F1 | CASE-0c81e87053e14563 | pending_lead_review       | l1-analyst-01 |       1 | 2026-06-28 03:15:58.174485+00
+ RXDR-ALERT-1131FDCF | CASE-a4d1470545504046 | pending_lead_review       | l1-analyst-01 |       1 | 2026-06-28 03:11:36.405624+00
+ RXDR-ALERT-2FC9089C | CASE-ea6fe164117f4504 | pending_lead_review       | l1-analyst-01 |       1 | 2026-06-27 18:54:12.884195+00
+ RXDR-ALERT-2A3CE315 | CASE-4116adab30eacb18 | open                      | l1-analyst-01 |       1 | 2026-06-27 18:15:38.761368+00
+ RXDR-ALERT-2A3CE315 | CASE-5fc18944cc144b09 | closed_approved           | l1-analyst-01 |       1 | 2026-06-27 18:14:18.685384+00
+ RXDR-ALERT-B18DB35D | CASE-a087cefc270fad67 | pending_lead_review       | l1-analyst-01 |       2 | 2026-06-27 17:59:53.866558+00
+ RXDR-ALERT-2EE1EDE8 | CASE-e3b9092865d084ee | closed_approved           | l1-analyst-01 |       1 | 2026-06-27 17:51:44.979379+00
+ RXDR-ALERT-E9BCD8A7 | CASE-bbf115bd66a24150 | open                      | l2-analyst-01 |       3 | 2026-06-27 17:00:23.549129+00
+ RXDR-ALERT-935C7F39 | CASE-aaefefe0f099c64a | open                      | l1-analyst-01 |       1 | 2026-06-27 16:42:26.276717+00
+ RXDR-ALERT-5539E49F | CASE-49b586aa67e84d1c | returned_to_investigation | soc-lead-01   |       1 | 2026-06-27 13:03:45.964965+00
+ RXDR-ALERT-413E96DC | CASE-98faf84debed63f4 | open                      | soc-lead-01   |       5 | 2026-06-27 07:46:29.233893+00
+ RXDR-ALERT-8D007DB8 | CASE-ebbf084629a7f104 | returned_to_investigation | soc-lead-01   |       6 | 2026-06-27 07:45:23.257279+00
+ RXDR-ALERT-D0428198 | CASE-85f61a6b262948cd | investigating             | l1-analyst-01 |       3 | 2026-06-27 07:44:13.203046+00
+ RXDR-ALERT-4AADA233 | CASE-43e4148cbe6f4004 | open                      | l1-analyst-01 |       2 | 2026-06-27 06:34:10.47765+00
+ RXDR-ALERT-40713796 | CASE-edebf464786b49f1 | closed_approved           | l1-analyst-01 |       1 | 2026-06-26 12:13:17.273361+00
+ RXDR-ALERT-BF761B85 | CASE-f1d59b4a5c1e059b | open                      | l1-analyst-01 |       1 | 2026-06-23 07:54:08.995901+00
+ RXDR-ALERT-AA963AAA | CASE-0909f28a4a639bab | open                      | l1-analyst-01 |       2 | 2026-06-23 06:44:01.246432+00
+ RXDR-ALERT-3D59C194 | CASE-67f09f7b25d13efc | open                      | l2-analyst-01 |       5 | 2026-06-23 06:43:16.959708+00
+ RXDR-ALERT-DD16171A | CASE-44944bbe77c9a47f | open                      | soc-lead-01   |       1 | 2026-06-22 11:25:56.95464+00
+(30 rows)
+

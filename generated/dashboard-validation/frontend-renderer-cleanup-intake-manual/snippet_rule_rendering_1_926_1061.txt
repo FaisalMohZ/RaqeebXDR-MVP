@@ -1,0 +1,136 @@
+926:         safe("/api/tuning/recommendations", { recommendations: [] }),
+927:         safe("/api/suppressions/rules", { rules: [] })
+928:       ]);
+929: 
+930:       const latestCompliance = compliance.evaluations?.[0] || {};
+931:       const alerts = soc.alerts || [];
+932:       const high = alerts.filter(a => String(a.severity).toLowerCase() === "high").length;
+933:       const activeCases = (cases.cases || []).filter(c => !["closed", "resolved"].includes(String(c.status).toLowerCase())).length;
+934:       const connectorCount = (connectors.checks || connectors.connectors || []).length;
+935:       const tuningCount = (tuning.recommendations || tuning.items || []).length;
+936:       const suppressionCount = (suppressions.rules || suppressions.suppressions || suppressions.items || []).length;
+937: 
+938:       const cards = [
+939:         ["Open Alerts", soc.count ?? "Unavailable", `${high} high severity`, "bad"],
+940:         ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
+941:         ["Governed Actions", actions.count ?? "Unavailable", "human-approved simulated response", "info"],
+942:         ["Compliance Score", latestCompliance.score ?? "Unavailable", `${latestCompliance.passed_controls ?? 0} controls passed`, "good"],
+943:         ["Lifecycle Indices", lifecycle.count ?? "Unavailable", `${lifecycle.total_docs ?? "?"} docs`, "info"],
+944:         ["Storage Footprint", lifecycle.total_store_bytes ?? "Unavailable", "OpenSearch store bytes", "info"],
+945:         ["Connectors", connectorCount || "Unavailable", "connector health records", "good"],
+946:         ["Tuning/Suppressions", `${tuningCount}/${suppressionCount}`, "recommendations / rules", "warn"]
+947:       ];
+948: 
+949:       setHtml("executive-cards", cards.map(([title, value, sub, kind]) => `
+950:         <article class="card">
+951:           <h3>${esc(title)}</h3>
+952:           <div class="metric">${esc(value)}</div>
+953:           <div class="muted">${esc(sub)}</div>
+954:           <div style="margin-top:10px">${badge(kind, kind)}</div>
+955:         </article>
+956:       `).join(""));
+957: 
+958:       setHtml("executive-summary", kv([
+959:         ["Alerts", soc.count ?? soc._error ?? "Unavailable"],
+960:         ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+961:         ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
+962:         ["Compliance evaluations", compliance.count ?? compliance._error ?? "Unavailable"],
+963:         ["Lifecycle indices", lifecycle.count ?? lifecycle._error ?? "Unavailable"],
+964:         ["Tuning recommendations", tuningCount],
+965:         ["Suppression rules", suppressionCount]
+966:       ]));
+967: 
+968:       setHtml("executive-alerts", table(alerts.slice(0, 5), [
+969:         { label: "Alert", value: a => a.display_id },
+970:         { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+971:         { label: "Rule", value: a => a.rule_name },
+972:         { label: "Risk", value: a => a.risk_score ?? "" }
+973:       ], "No alerts returned."));
+974:     }
+975: 
+976:     async function loadSoc() {
+977:       try {
+978:         const data = await get("/api/soc/workbench?limit=25");
+979:         state.alerts = data.alerts || [];
+980:         setHtml("soc-table", table(state.alerts, [
+981:           { label: "Alert", value: a => a.display_id },
+982:           { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+983:           { label: "Risk", value: a => a.risk_score ?? "" },
+984:           { label: "Rule", value: a => a.rule_name },
+985:           { label: "MITRE", value: a => a.mitre?.technique || "" },
+986:           { label: "Workflow", value: a => a.workflow?.status || a.status || "" },
+987:           { label: "Assigned", value: a => a.workflow?.assigned_to || "unassigned" }
+988:         ], "No alerts returned."));
+989: 
+990:         document.querySelectorAll("#soc-table tr.clickable").forEach(row => {
+991:           row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+992:         });
+993:       } catch (error) {
+994:         setHtml("soc-table", errorBox("SOC Workbench", error));
+995:       }
+996:     }
+997: 
+998:     async function selectAlert(displayId) {
+999:       state.selectedAlertId = displayId;
+1000:       const alert = state.alerts.find(a => a.display_id === displayId) || {};
+1001:       setHtml("selected-alert-box", kv([
+1002:         ["Selected Alert", displayId],
+1003:         ["Rule", alert.rule_name || ""],
+1004:         ["Severity", alert.severity || ""],
+1005:         ["MITRE", alert.mitre?.technique || ""],
+1006:         ["Workflow", alert.workflow?.status || alert.status || ""],
+1007:         ["Assigned", alert.workflow?.assigned_to || "unassigned"]
+1008:       ]));
+1009:       toast(`Selected alert ${displayId}`);
+1010:       await loadInvestigation();
+1011:     }
+1012: 
+1013:     async function loadInvestigation() {
+1014:       const id = state.selectedAlertId;
+1015:       if (!id) {
+1016:         setHtml("investigation-context", emptyBox("Select an alert from SOC Analyst Queue first."));
+1017:         setText("investigation-raw", "No alert selected.");
+1018:         return;
+1019:       }
+1020: 
+1021:       const alert = state.alerts.find(a => a.display_id === id) || {};
+1022:       try {
+1023:         const workflow = await safe(`/api/workflow/alerts/${encodeURIComponent(id)}`, {});
+1024:         // RXDR FIX 4 visible authoritative workflow
+1025:         // The SOC queue may carry stale alert.status. The selected-alert context is authoritative.
+1026:         // RXDR FIX 6 investigation effective workflow status
+1027:         const rxdrFix6ResolvedAlertId =
+1028:           alert?.display_id ||
+1029:           alert?.alert_id ||
+1030:           alert?._id ||
+1031:           state.selectedAlertId ||
+1032:           localStorage.getItem("rxdr.selected.alert") ||
+1033:           localStorage.getItem("rxdr.main.selectedAlert") ||
+1034:           localStorage.getItem("rxdr.buyer.alert") ||
+1035:           "";
+1036: 
+1037:         const rxdrFix6SelectedContext = rxdrFix6ResolvedAlertId
+1038:           ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix6ResolvedAlertId)}`).catch(() => ({}))
+1039:           : {};
+1040: 
+1041:         const rxdrFix6CaseContext = rxdrFix6SelectedContext.case_context || {};
+1042:         const rxdrFix6Workflow = rxdrFix6CaseContext.workflow || {};
+1043:         const rxdrFix6Case = rxdrFix6CaseContext.case || {};
+1044:         const rxdrFix6Reviews = rxdrFix6CaseContext.reviews || [];
+1045: 
+1046:         // RXDR FIX 7:
+1047:         // Snapshot from the selected SOC Role Workflow row. This is the fastest source
+1048:         // for intermediate workflow states such as investigating and escalated_to_l2.
+1049:         let rxdrFix7QueueSnapshot = {};
+1050:         try {
+1051:           const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1052:           rxdrFix7QueueSnapshot = rawSnap ? JSON.parse(rawSnap) : {};
+1053:           const snapId =
+1054:             rxdrFix7QueueSnapshot.__rxdr_selected_alert_id ||
+1055:             rxdrFix7QueueSnapshot.alert_id ||
+1056:             rxdrFix7QueueSnapshot.display_id ||
+1057:             rxdrFix7QueueSnapshot._id ||
+1058:             rxdrFix7QueueSnapshot.id ||
+1059:             "";
+1060: 
+1061:           if (snapId !== rxdrFix6ResolvedAlertId) {

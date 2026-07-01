@@ -1,0 +1,88 @@
+{
+    "took": 403,
+    "timed_out": false,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    },
+    "hits": {
+        "total": {
+            "value": 3,
+            "relation": "eq"
+        },
+        "max_score": 2.4361165,
+        "hits": [
+            {
+                "_index": "sec-dlq-000001",
+                "_id": "EVT-8eefdc57462748e9",
+                "_score": 2.4361165,
+                "_source": {
+                    "schema_version": "raqeeb.dlq.v1",
+                    "@timestamp": "2026-06-23T05:31:19.913460+00:00",
+                    "event_id": "EVT-8eefdc57462748e9",
+                    "demo_run_id": "phase12-dlq-rootcause-20260623T053119Z",
+                    "data_origin": "unknown",
+                    "correlation_id": "unknown",
+                    "lineage_id": "unknown",
+                    "pipeline_stage": "layer1.dlq",
+                    "source_type": "unknown",
+                    "service": {
+                        "name": "layer1-normalizer"
+                    },
+                    "status": "rejected",
+                    "reason": "missing required fields: data_origin,correlation_id,lineage_id,source_type",
+                    "raw_preview": "{\"@timestamp\": \"2026-06-23T05:31:19.908835Z\", \"demo_run_id\": \"phase12-dlq-rootcause-20260623T053119Z\", \"event\": {\"outcome\": \"failure\", \"type\": \"auth_failure\"}, \"event_id\": \"EVT-8eefdc57462748e9\", \"event_sequence\": 1, \"host\": {\"id\": \"win-endpoint-01\", \"name\": \"FINANCE-WS-01\"}, \"mitre\": {\"tactic\": \"Credential Access\", \"technique_id\": \"T1110\"}, \"network\": {\"source_ip\": \"198.51.100.23\"}, \"phase\": \"phase10\", \"process\": {\"command_line\": \"failed interactive logon\", \"name\": \"lsass.exe\"}, \"scenario_id\": \"brute_force_success\", \"scenario_title\": \"Brute force followed by successful login\", \"schema_version\": \"raqeeb.endpoint.event.v1\", \"severity\": \"high\", \"source\": {\"name\": \"raqeeb-endpoint-simulator\", \"type\": \"endpoint-simulator\"}, \"user\": {\"name\": \"finance.user\"}}",
+                    "processing_timestamp": "2026-06-23T05:31:19.913507+00:00"
+                }
+            },
+            {
+                "_index": "sec-dlq-000001",
+                "_id": "EVT-f12b9796718e4d88",
+                "_score": 2.4361165,
+                "_source": {
+                    "schema_version": "raqeeb.dlq.v1",
+                    "@timestamp": "2026-06-23T05:31:19.944227+00:00",
+                    "event_id": "EVT-f12b9796718e4d88",
+                    "demo_run_id": "phase12-dlq-rootcause-20260623T053119Z",
+                    "data_origin": "unknown",
+                    "correlation_id": "unknown",
+                    "lineage_id": "unknown",
+                    "pipeline_stage": "layer1.dlq",
+                    "source_type": "unknown",
+                    "service": {
+                        "name": "layer1-normalizer"
+                    },
+                    "status": "rejected",
+                    "reason": "missing required fields: data_origin,correlation_id,lineage_id,source_type",
+                    "raw_preview": "{\"@timestamp\": \"2026-06-23T05:31:19.910021Z\", \"demo_run_id\": \"phase12-dlq-rootcause-20260623T053119Z\", \"event\": {\"outcome\": \"failure\", \"type\": \"auth_failure\"}, \"event_id\": \"EVT-f12b9796718e4d88\", \"event_sequence\": 2, \"host\": {\"id\": \"win-endpoint-01\", \"name\": \"FINANCE-WS-01\"}, \"mitre\": {\"tactic\": \"Credential Access\", \"technique_id\": \"T1110\"}, \"network\": {\"source_ip\": \"198.51.100.23\"}, \"phase\": \"phase10\", \"process\": {\"command_line\": \"failed interactive logon\", \"name\": \"lsass.exe\"}, \"scenario_id\": \"brute_force_success\", \"scenario_title\": \"Brute force followed by successful login\", \"schema_version\": \"raqeeb.endpoint.event.v1\", \"severity\": \"high\", \"source\": {\"name\": \"raqeeb-endpoint-simulator\", \"type\": \"endpoint-simulator\"}, \"user\": {\"name\": \"finance.user\"}}",
+                    "processing_timestamp": "2026-06-23T05:31:19.944282+00:00"
+                }
+            },
+            {
+                "_index": "sec-dlq-000001",
+                "_id": "EVT-aaf840b030134a53",
+                "_score": 2.4361165,
+                "_source": {
+                    "schema_version": "raqeeb.dlq.v1",
+                    "@timestamp": "2026-06-23T05:31:19.959576+00:00",
+                    "event_id": "EVT-aaf840b030134a53",
+                    "demo_run_id": "phase12-dlq-rootcause-20260623T053119Z",
+                    "data_origin": "unknown",
+                    "correlation_id": "unknown",
+                    "lineage_id": "unknown",
+                    "pipeline_stage": "layer1.dlq",
+                    "source_type": "unknown",
+                    "service": {
+                        "name": "layer1-normalizer"
+                    },
+                    "status": "rejected",
+                    "reason": "missing required fields: data_origin,correlation_id,lineage_id,source_type",
+                    "raw_preview": "{\"@timestamp\": \"2026-06-23T05:31:19.910128Z\", \"demo_run_id\": \"phase12-dlq-rootcause-20260623T053119Z\", \"event\": {\"outcome\": \"success\", \"type\": \"auth_success\"}, \"event_id\": \"EVT-aaf840b030134a53\", \"event_sequence\": 3, \"host\": {\"id\": \"win-endpoint-01\", \"name\": \"FINANCE-WS-01\"}, \"mitre\": {\"tactic\": \"Credential Access\", \"technique_id\": \"T1110\"}, \"network\": {\"source_ip\": \"198.51.100.23\"}, \"phase\": \"phase10\", \"process\": {\"command_line\": \"successful interactive logon after repeated failures\", \"name\": \"lsass.exe\"}, \"scenario_id\": \"brute_force_success\", \"scenario_title\": \"Brute force followed by successful login\", \"schema_version\": \"raqeeb.endpoint.event.v1\", \"severity\": \"high\", \"source\": {\"name\": \"raqeeb-endpoint-simulator\", \"type\": \"endpoint-simulator\"}, \"user\": {\"name\": \"finance.user\"}}",
+                    "processing_timestamp": "2026-06-23T05:31:19.959616+00:00"
+                }
+            }
+        ]
+    }
+}

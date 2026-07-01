@@ -1,0 +1,271 @@
+      if (panel) panel.innerHTML = `<b style="color:#fca5a5;">SOC Role Workflow failed to load</b><pre>${esc(String(e))}</pre>`;
+    } finally {
+      loading = false;
+    }
+  }
+
+  function setRole(r) {
+    role = r;
+    rxdrRoleView = localStorage.getItem("rxdr.buyer.view." + role) || (role === "soc_lead" ? "pending_review" : "active");
+    selectedAlert = "";
+    selectedReviewType = "";
+    localStorage.setItem("rxdr.buyer.role", role);
+    localStorage.removeItem("rxdr.buyer.alert");
+    localStorage.removeItem("rxdr.buyer.reviewType");
+    loadRole();
+  }
+
+  function selectAlert(alertId, reviewType) {
+    selectedAlert = alertId || "";
+    selectedReviewType = reviewType || "";
+
+    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+    localStorage.setItem("rxdr.buyer.reviewType", selectedReviewType);
+
+    // RXDR FIX 7:
+    // Store the exact row selected from the SOC role workflow queue.
+    // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+    try {
+      var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+      var selectedRow = q.find(function (a) {
+        var id = a.alert_id || a.display_id || a._id || a.id || "";
+        return id === selectedAlert;
+      }) || {};
+
+      if (selectedAlert) {
+        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+        selectedRow.__rxdr_selected_role = role;
+        selectedRow.__rxdr_selected_at = new Date().toISOString();
+        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+      }
+    } catch (e) {}
+
+    syncOriginalSelection(selectedAlert);
+    render();
+  }
+
+  function rxdr22SelectedRowForAction() {
+    try {
+      var row = selectedAlertObject ? selectedAlertObject() : null;
+      if (row && Object.keys(row).length) return row;
+    } catch (e) {}
+
+    try {
+      var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+      if (raw) {
+        var snap = JSON.parse(raw);
+        if (snap && Object.keys(snap).length) return snap;
+      }
+    } catch (e) {}
+
+    return {};
+  }
+
+  function rxdr22AssignedToForAction(action, fallbackActor) {
+    var row = rxdr22SelectedRowForAction();
+    var requestedBy = String(
+      row.requested_by ||
+      row.submitted_by ||
+      row.analyst ||
+      row.assigned_to ||
+      row.assigned ||
+      row.assignee ||
+      ""
+    ).toLowerCase();
+
+    if (action === "lead_reject_return") {
+      return requestedBy.indexOf("l2") >= 0 ? "l2-analyst-01" : "l1-analyst-01";
+    }
+
+    if (action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2") {
+      return "l2-analyst-01";
+    }
+
+    if (action.indexOf("l1") >= 0 || action === "lead_assign_l1") {
+      return "l1-analyst-01";
+    }
+
+    return fallbackActor;
+  }
+
+  async function runAction(action) {
+    // RXDR FIX 11:
+    // Stable action runner. No full button-set disable, no full panel dim.
+    // It prevents double-submit with a JS lock only, then refreshes once.
+    if (window.rxdrRoleActionInFlight) {
+      return;
+    }
+
+    var alertBefore =
+      selectedAlert ||
+      localStorage.getItem("rxdr.buyer.alert") ||
+      localStorage.getItem("rxdr.selected.alert") ||
+      localStorage.getItem("rxdr.main.selectedAlert") ||
+      "";
+
+    if (!alertBefore) {
+      alert("Select an alert first.");
+      return;
+    }
+
+    selectedAlert = alertBefore;
+    syncOriginalSelection(alertBefore);
+
+    window.rxdrRoleActionInFlight = true;
+
+    var note = document.getElementById("rxdr-buyer-note") ? document.getElementById("rxdr-buyer-note").value : "";
+    var result = document.getElementById("rxdr-buyer-result");
+
+    var started = Date.now();
+    if (result) {
+      result.textContent = "Running " + action + " for " + alertBefore + "...";
+    }
+
+    var actor =
+      role === "soc_l2" ? "l2-analyst-01" :
+      role === "soc_lead" ? "soc-lead-01" :
+      "l1-analyst-01";
+
+    var payload = {
+      role: role,
+      action: action,
+      actor: actor,
+      actor_role: role,
+      note: note,
+      comment: note,
+      reason: action.indexOf("false_positive") >= 0 ? "authorized_activity" : "investigation_complete",
+      requested_by: role === "soc_l2" ? "l2-analyst-01" : "l1-analyst-01",
+      reviewed_by: "soc-lead-01",
+      assigned_to: action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2"
+        ? "l2-analyst-01"
+        : "l1-analyst-01",
+      review_type: selectedReviewType || "closure",
+      rule_id: "RXDR-RULE-0001"
+    };
+
+    try {
+      var data = await getJson(
+        apiBase() + "/api/soc/role-workflow/alerts/" + encodeURIComponent(alertBefore) + "/action",
+        {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        }
+      );
+
+      var elapsed = Date.now() - started;
+
+      if (result) {
+        result.textContent = JSON.stringify({
+          action: action,
+          alert_id: alertBefore,
+          elapsed_ms: elapsed,
+          result: data
+        }, null, 2);
+      }
+
+      var terminalLeadDecision =
+        action === "lead_approve_closure" ||
+        action === "lead_approve_false_positive";
+
+      if (terminalLeadDecision) {
+        selectedAlert = "";
+        selectedReviewType = "";
+        localStorage.removeItem("rxdr.buyer.alert");
+        localStorage.removeItem("rxdr.buyer.reviewType");
+        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+        await loadRole();
+        return;
+      }
+
+      // Reload queue once, then keep the same alert selected.
+      await loadRole();
+
+      selectedAlert = alertBefore;
+      syncOriginalSelection(alertBefore);
+
+      try {
+        var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+        var selectedRow = q.find(function (a) {
+          var id = a.alert_id || a.display_id || a._id || a.id || "";
+          return id === alertBefore;
+        }) || {};
+
+        if (selectedRow && Object.keys(selectedRow).length) {
+          selectedRow.__rxdr_selected_alert_id = alertBefore;
+          selectedRow.__rxdr_selected_role = role;
+          selectedRow.__rxdr_selected_at = new Date().toISOString();
+          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+        }
+      } catch (e) {}
+
+      render();
+
+      // Refresh Workbench after the action completes, not during the button click.
+      if (window.rxdrFix9RenderInvestigation) {
+        setTimeout(function () {
+          window.rxdrFix9RenderInvestigation();
+        }, 150);
+      }
+    } catch (e) {
+      if (result) result.textContent = String(e);
+      alert(String(e));
+    } finally {
+      window.rxdrRoleActionInFlight = false;
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    // RXDR FIX 11:
+    // Action buttons should run actions only. They must not also trigger row-selection bridges.
+    var rxdrFix11ActionButton = ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action]");
+    if (rxdrFix11ActionButton) {
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      if (window.rxdrRoleActionInFlight) return;
+
+      var rxdrFix11Action = rxdrFix11ActionButton.getAttribute("data-buyer-action");
+      if (rxdrFix11Action) runAction(rxdrFix11Action);
+      return;
+    }
+
+    // RXDR FIX 8: action buttons must run actions only, not also row selection.
+    var actionBtn = ev.target.closest("[data-buyer-action]");
+    if (actionBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      if (actionBtn.disabled || window.rxdrBuyerActionInFlight) return;
+
+      var action = actionBtn.getAttribute("data-buyer-action");
+      if (action) runAction(action);
+      return;
+    }
+
+    var viewBtn = ev.target.closest("[data-buyer-view]");
+    if (viewBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      rxdrRoleView = viewBtn.getAttribute("data-buyer-view") || (role === "soc_lead" ? "pending_review" : "active");
+      localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+      render();
+      return;
+    }
+
+    var roleBtn = ev.target.closest("[data-buyer-role]");
+    if (roleBtn) {
+      setRole(roleBtn.getAttribute("data-buyer-role"));
+      return;
+    }
+
+    var refreshBtn = ev.target.closest("[data-buyer-refresh]");
+    if (refreshBtn) {
+      loadRole();
+      return;
+    }
+
+    var selectBtn = ev.target.closest("[data-buyer-select]");
+    if (selectBtn) {
+      selectAlert(
+        selectBtn.getAttribute("data-buyer-select"),

@@ -1,0 +1,10 @@
+      ?column?       | count 
+---------------------+-------
+ case_workflow_state |    44
+(1 row)
+
+     ?column?     | count 
+------------------+-------
+ soc_lead_reviews |    81
+(1 row)
+

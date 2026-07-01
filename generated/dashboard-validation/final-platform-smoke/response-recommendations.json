@@ -1,0 +1,28 @@
+{
+    "schema_version": "raqeeb.response.recommendations.by_alert.v1",
+    "status": "ready",
+    "alert_id": "RXDR-ALERT-D0428198",
+    "case_exists": true,
+    "case_id": "CASE-85f61a6b262948cd",
+    "message": "Case linked. Response actions can be requested with SOC Lead approval.",
+    "recommended_playbooks": [
+        {
+            "playbook_id": "PBK-disable-user-session",
+            "title": "Disable suspicious user session",
+            "risk": "medium",
+            "approval_required": true
+        },
+        {
+            "playbook_id": "PBK-block-source-ip",
+            "title": "Block source IP at firewall",
+            "risk": "medium",
+            "approval_required": true
+        },
+        {
+            "playbook_id": "PBK-isolate-host",
+            "title": "Isolate affected endpoint",
+            "risk": "high",
+            "approval_required": true
+        }
+    ]
+}

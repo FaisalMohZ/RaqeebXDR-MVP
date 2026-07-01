@@ -1,0 +1,1246 @@
+
+---- function rxdr19Bucket line=2777 ----
+  }
+
+  function rxdr19CurrentView() {
+    if (!rxdrRoleView) {
+      rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+    }
+
+    // RXDR FIX: L1 has no escalated drill-down tab.
+    // Escalated-to-L2 remains a count only; L2 owns those alerts as Active work.
+    if (role === "soc_l1" && rxdrRoleView === "escalated") {
+      rxdrRoleView = "active";
+      try { localStorage.setItem("rxdr.buyer.view." + role, "active"); } catch (e) {}
+    }
+
+    return rxdrRoleView;
+  }
+
+  function rxdr19PendingLeadRows() {
+    var map = {};
+    var reviews = rxdr19ReviewData();
+    var q = rxdr19QueueData();
+
+    reviews.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id) map[id] = r;
+    });
+
+    q.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id && rxdr19IsSubmitted(r) && !map[id]) map[id] = r;
+    });
+
+    return Object.keys(map).map(function (id) { return map[id]; });
+  }
+
+  function rxdr19Bucket(a) {
+    if (rxdr19IsClosed(a)) return "closed";
+    if (rxdr19IsSubmitted(a)) return "submitted";
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) {
+      return "escalated";
+    }
+
+    return "active";
+  }
+
+  function rxdr19RowsForCurrentView(rows) {
+    var view = rxdr19CurrentView();
+    var q = rxdr19UniqueRows(rows || []);
+
+    if (role === "soc_lead" && view === "pending_review") {
+      return rxdr19PendingLeadRows();
+    }
+
+    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+
+    if (view === "open_work") {
+      return q.filter(function (a) {
+        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+      });
+    }
+
+    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+    if (view === "all") return q;
+
+    return q;
+  }
+
+  function rxdr19ActionState(a) {
+    if (rxdr19IsClosed(a)) return "Closed Archive";
+    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+
+    // RXDR FIX: SOC Lead returned alerts are actionable again for the assigned analyst.
+    var returnedStatus = rxdr19Status(a);
+    var returnedAssignee = rxdr19Assigned(a);
+    if (returnedStatus === "returned_to_investigation") {
+      if (role === "soc_l1" && returnedAssignee.indexOf("l1-") === 0) return "Actionable";
+      if (role === "soc_l2" && returnedAssignee.indexOf("l2-") === 0) return "Actionable";
+    }
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) return "With L2";
+
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    if (role === "soc_l1") {
+      if (q === "soc_l1" && assignee.indexOf("l2-") !== 0 && assignee !== "soc-lead-01") return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_l2") {
+      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_lead") {
+      if (rxdr19IsSubmitted(a)) return "Actionable";
+      return "Read-only";
+    }
+
+    return "Read-only";
+  }
+
+  function rxdr19IsActionable(a) {
+    return rxdr19ActionState(a) === "Actionable";
+  }
+
+  function rxdr19DisplayQueue(a) {
+    var q = rxdr19OwnerQueue(a);
+    return q || "";
+  }
+  // RXDR FIX 19A canonical SOC workflow helpers END
+
+  function countsHtml(c) {
+    var q = rxdr19QueueData();
+
+    function isFalsePositive(a) {
+      var st = rxdr19Status(a);
+      var raw = rxdr19RawStatus(a);
+      var dec = rxdr19Decision(a);
+      var disposition = String((a && (a.closure_disposition || a.display_status || a.label || a.review_type)) || "").toLowerCase();
+
+      return rxdr19Bucket(a) === "closed" && (
+        st === "false_positive" ||
+        st === "closed_false_positive" ||
+        raw === "closed_false_positive" ||
+        dec === "false_positive_approved" ||
+        disposition.indexOf("false_positive") >= 0 ||
+        disposition.indexOf("false positive") >= 0
+      );
+    }
+
+    var active = q.filter(function (a) { return rxdr19Bucket(a) === "active"; }).length;
+    var escalated = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+    var submitted = q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; }).length;
+    var closed = q.filter(function (a) { return rxdr19Bucket(a) === "closed"; }).length;
+    var falsePositive = q.filter(isFalsePositive).length;
+
+    if (role === "soc_lead") {
+      var pending = rxdr19PendingLeadRows().length;
+      var total = pending + active + escalated + closed;
+
+      return `
+        <div class="rxdr-counts">
+          <div class="rxdr-card"><span>Total SOC Alerts</span><b>${esc(total)}</b></div>
+          <div class="rxdr-card"><span>Pending Lead Review</span><b>${esc(pending)}</b></div>
+          <div class="rxdr-card"><span>Open Analyst Work</span><b>${esc(active + escalated)}</b></div>
+          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+          <div class="rxdr-card"><span>False Positives</span><b>${esc(falsePositive)}</b></div>
+        </div>
+      `;
+    }
+
+    if (role === "soc_l1") {
+      var totalL1 = active + escalated + submitted + closed;
+
+      return `
+        <div class="rxdr-counts">
+          <div class="rxdr-card"><span>My L1 Alerts</span><b>${esc(totalL1)}</b></div>
+          <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+          <div class="rxdr-card"><span>Escalated to L2</span><b>${esc(escalated)}</b></div>
+          <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+        </div>
+      `;
+    }
+
+    var totalL2 = active + submitted + closed;
+
+    return `
+      <div class="rxdr-counts">
+        <div class="rxdr-card"><span>My L2 Alerts</span><b>${esc(totalL2)}</b></div>
+        <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+        <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+
+---- function rxdr19CurrentView line=2744 ----
+           lock.indexOf("closed archive") >= 0;
+  }
+
+  function rxdr19IsSubmitted(a) {
+    if (rxdr19IsClosed(a)) return false;
+    return rxdr19IsPendingReview(a);
+  }
+
+  function rxdr19IsEscalatedToL2(a) {
+    if (rxdr19IsClosed(a) || rxdr19IsSubmitted(a)) return false;
+
+    var st = rxdr19Status(a);
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    // RXDR FIX: returned_to_investigation belongs to the assigned analyst.
+    // L1 should treat L2-assigned returned alerts as "With L2".
+    // L2 should treat L2-assigned returned alerts as Active work.
+    if (st === "returned_to_investigation") {
+      return role === "soc_l1" && assignee.indexOf("l2-") === 0;
+    }
+
+    return st === "escalated" ||
+           q === "soc_l2" ||
+           assignee.indexOf("l2-") === 0;
+  }
+
+  function rxdr19QueueData() {
+    return rxdr19UniqueRows((lastData && Array.isArray(lastData.queue)) ? lastData.queue : []);
+  }
+
+  function rxdr19ReviewData() {
+    return rxdr19UniqueRows((lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : []);
+  }
+
+  function rxdr19CurrentView() {
+    if (!rxdrRoleView) {
+      rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+    }
+
+    // RXDR FIX: L1 has no escalated drill-down tab.
+    // Escalated-to-L2 remains a count only; L2 owns those alerts as Active work.
+    if (role === "soc_l1" && rxdrRoleView === "escalated") {
+      rxdrRoleView = "active";
+      try { localStorage.setItem("rxdr.buyer.view." + role, "active"); } catch (e) {}
+    }
+
+    return rxdrRoleView;
+  }
+
+  function rxdr19PendingLeadRows() {
+    var map = {};
+    var reviews = rxdr19ReviewData();
+    var q = rxdr19QueueData();
+
+    reviews.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id) map[id] = r;
+    });
+
+    q.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id && rxdr19IsSubmitted(r) && !map[id]) map[id] = r;
+    });
+
+    return Object.keys(map).map(function (id) { return map[id]; });
+  }
+
+  function rxdr19Bucket(a) {
+    if (rxdr19IsClosed(a)) return "closed";
+    if (rxdr19IsSubmitted(a)) return "submitted";
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) {
+      return "escalated";
+    }
+
+    return "active";
+  }
+
+  function rxdr19RowsForCurrentView(rows) {
+    var view = rxdr19CurrentView();
+    var q = rxdr19UniqueRows(rows || []);
+
+    if (role === "soc_lead" && view === "pending_review") {
+      return rxdr19PendingLeadRows();
+    }
+
+    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+
+    if (view === "open_work") {
+      return q.filter(function (a) {
+        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+      });
+    }
+
+    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+    if (view === "all") return q;
+
+    return q;
+  }
+
+  function rxdr19ActionState(a) {
+    if (rxdr19IsClosed(a)) return "Closed Archive";
+    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+
+    // RXDR FIX: SOC Lead returned alerts are actionable again for the assigned analyst.
+    var returnedStatus = rxdr19Status(a);
+    var returnedAssignee = rxdr19Assigned(a);
+    if (returnedStatus === "returned_to_investigation") {
+      if (role === "soc_l1" && returnedAssignee.indexOf("l1-") === 0) return "Actionable";
+      if (role === "soc_l2" && returnedAssignee.indexOf("l2-") === 0) return "Actionable";
+    }
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) return "With L2";
+
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    if (role === "soc_l1") {
+      if (q === "soc_l1" && assignee.indexOf("l2-") !== 0 && assignee !== "soc-lead-01") return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_l2") {
+      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_lead") {
+      if (rxdr19IsSubmitted(a)) return "Actionable";
+      return "Read-only";
+    }
+
+    return "Read-only";
+  }
+
+  function rxdr19IsActionable(a) {
+    return rxdr19ActionState(a) === "Actionable";
+  }
+
+  function rxdr19DisplayQueue(a) {
+    var q = rxdr19OwnerQueue(a);
+    return q || "";
+  }
+  // RXDR FIX 19A canonical SOC workflow helpers END
+
+  function countsHtml(c) {
+    var q = rxdr19QueueData();
+
+    function isFalsePositive(a) {
+      var st = rxdr19Status(a);
+      var raw = rxdr19RawStatus(a);
+      var dec = rxdr19Decision(a);
+      var disposition = String((a && (a.closure_disposition || a.display_status || a.label || a.review_type)) || "").toLowerCase();
+
+      return rxdr19Bucket(a) === "closed" && (
+        st === "false_positive" ||
+        st === "closed_false_positive" ||
+        raw === "closed_false_positive" ||
+        dec === "false_positive_approved" ||
+        disposition.indexOf("false_positive") >= 0 ||
+        disposition.indexOf("false positive") >= 0
+      );
+    }
+
+    var active = q.filter(function (a) { return rxdr19Bucket(a) === "active"; }).length;
+    var escalated = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+    var submitted = q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; }).length;
+    var closed = q.filter(function (a) { return rxdr19Bucket(a) === "closed"; }).length;
+    var falsePositive = q.filter(isFalsePositive).length;
+
+    if (role === "soc_lead") {
+      var pending = rxdr19PendingLeadRows().length;
+      var total = pending + active + escalated + closed;
+
+---- function rxdr19IsEscalatedToL2 line=2717 ----
+           st === "submitted_to_lead" ||
+           st === "closure_requested" ||
+           st === "false_positive_requested" ||
+           lock.indexOf("submitted to lead") >= 0 ||
+           lock.indexOf("awaiting lead") >= 0;
+  }
+
+  function rxdr19IsClosed(a) {
+    // Pending review wins over stale raw_status=resolved.
+    // This prevents pending_lead_review rows from leaking into Closed.
+    if (rxdr19IsPendingReview(a)) return false;
+
+    var st = rxdr19Status(a);
+    var raw = rxdr19RawStatus(a);
+    var dec = rxdr19Decision(a);
+    var lock = rxdr19LockText(a);
+
+    return st === "resolved" ||
+           st === "false_positive" ||
+           st === "closed" ||
+           st === "closed_approved" ||
+           st === "closed_false_positive" ||
+           raw === "closed_approved" ||
+           raw === "closed_false_positive" ||
+           dec === "approved" ||
+           dec === "closure_approved" ||
+           dec === "false_positive_approved" ||
+           lock.indexOf("closed archive") >= 0;
+  }
+
+  function rxdr19IsSubmitted(a) {
+    if (rxdr19IsClosed(a)) return false;
+    return rxdr19IsPendingReview(a);
+  }
+
+  function rxdr19IsEscalatedToL2(a) {
+    if (rxdr19IsClosed(a) || rxdr19IsSubmitted(a)) return false;
+
+    var st = rxdr19Status(a);
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    // RXDR FIX: returned_to_investigation belongs to the assigned analyst.
+    // L1 should treat L2-assigned returned alerts as "With L2".
+    // L2 should treat L2-assigned returned alerts as Active work.
+    if (st === "returned_to_investigation") {
+      return role === "soc_l1" && assignee.indexOf("l2-") === 0;
+    }
+
+    return st === "escalated" ||
+           q === "soc_l2" ||
+           assignee.indexOf("l2-") === 0;
+  }
+
+  function rxdr19QueueData() {
+    return rxdr19UniqueRows((lastData && Array.isArray(lastData.queue)) ? lastData.queue : []);
+  }
+
+  function rxdr19ReviewData() {
+    return rxdr19UniqueRows((lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : []);
+  }
+
+  function rxdr19CurrentView() {
+    if (!rxdrRoleView) {
+      rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+    }
+
+    // RXDR FIX: L1 has no escalated drill-down tab.
+    // Escalated-to-L2 remains a count only; L2 owns those alerts as Active work.
+    if (role === "soc_l1" && rxdrRoleView === "escalated") {
+      rxdrRoleView = "active";
+      try { localStorage.setItem("rxdr.buyer.view." + role, "active"); } catch (e) {}
+    }
+
+    return rxdrRoleView;
+  }
+
+  function rxdr19PendingLeadRows() {
+    var map = {};
+    var reviews = rxdr19ReviewData();
+    var q = rxdr19QueueData();
+
+    reviews.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id) map[id] = r;
+    });
+
+    q.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id && rxdr19IsSubmitted(r) && !map[id]) map[id] = r;
+    });
+
+    return Object.keys(map).map(function (id) { return map[id]; });
+  }
+
+  function rxdr19Bucket(a) {
+    if (rxdr19IsClosed(a)) return "closed";
+    if (rxdr19IsSubmitted(a)) return "submitted";
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) {
+      return "escalated";
+    }
+
+    return "active";
+  }
+
+  function rxdr19RowsForCurrentView(rows) {
+    var view = rxdr19CurrentView();
+    var q = rxdr19UniqueRows(rows || []);
+
+    if (role === "soc_lead" && view === "pending_review") {
+      return rxdr19PendingLeadRows();
+    }
+
+    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+
+    if (view === "open_work") {
+      return q.filter(function (a) {
+        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+      });
+    }
+
+    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+    if (view === "all") return q;
+
+    return q;
+  }
+
+  function rxdr19ActionState(a) {
+    if (rxdr19IsClosed(a)) return "Closed Archive";
+    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+
+    // RXDR FIX: SOC Lead returned alerts are actionable again for the assigned analyst.
+    var returnedStatus = rxdr19Status(a);
+    var returnedAssignee = rxdr19Assigned(a);
+    if (returnedStatus === "returned_to_investigation") {
+      if (role === "soc_l1" && returnedAssignee.indexOf("l1-") === 0) return "Actionable";
+      if (role === "soc_l2" && returnedAssignee.indexOf("l2-") === 0) return "Actionable";
+    }
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) return "With L2";
+
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    if (role === "soc_l1") {
+      if (q === "soc_l1" && assignee.indexOf("l2-") !== 0 && assignee !== "soc-lead-01") return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_l2") {
+      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_lead") {
+      if (rxdr19IsSubmitted(a)) return "Actionable";
+      return "Read-only";
+    }
+
+    return "Read-only";
+  }
+
+  function rxdr19IsActionable(a) {
+    return rxdr19ActionState(a) === "Actionable";
+  }
+
+  function rxdr19DisplayQueue(a) {
+    var q = rxdr19OwnerQueue(a);
+    return q || "";
+  }
+  // RXDR FIX 19A canonical SOC workflow helpers END
+
+  function countsHtml(c) {
+
+---- function rxdr19IsSubmitted line=2712 ----
+
+    return Boolean(a && a.submitted_to_lead) ||
+           st === "pending_lead_review" ||
+           st === "pending_review" ||
+           st === "submitted" ||
+           st === "submitted_to_lead" ||
+           st === "closure_requested" ||
+           st === "false_positive_requested" ||
+           lock.indexOf("submitted to lead") >= 0 ||
+           lock.indexOf("awaiting lead") >= 0;
+  }
+
+  function rxdr19IsClosed(a) {
+    // Pending review wins over stale raw_status=resolved.
+    // This prevents pending_lead_review rows from leaking into Closed.
+    if (rxdr19IsPendingReview(a)) return false;
+
+    var st = rxdr19Status(a);
+    var raw = rxdr19RawStatus(a);
+    var dec = rxdr19Decision(a);
+    var lock = rxdr19LockText(a);
+
+    return st === "resolved" ||
+           st === "false_positive" ||
+           st === "closed" ||
+           st === "closed_approved" ||
+           st === "closed_false_positive" ||
+           raw === "closed_approved" ||
+           raw === "closed_false_positive" ||
+           dec === "approved" ||
+           dec === "closure_approved" ||
+           dec === "false_positive_approved" ||
+           lock.indexOf("closed archive") >= 0;
+  }
+
+  function rxdr19IsSubmitted(a) {
+    if (rxdr19IsClosed(a)) return false;
+    return rxdr19IsPendingReview(a);
+  }
+
+  function rxdr19IsEscalatedToL2(a) {
+    if (rxdr19IsClosed(a) || rxdr19IsSubmitted(a)) return false;
+
+    var st = rxdr19Status(a);
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    // RXDR FIX: returned_to_investigation belongs to the assigned analyst.
+    // L1 should treat L2-assigned returned alerts as "With L2".
+    // L2 should treat L2-assigned returned alerts as Active work.
+    if (st === "returned_to_investigation") {
+      return role === "soc_l1" && assignee.indexOf("l2-") === 0;
+    }
+
+    return st === "escalated" ||
+           q === "soc_l2" ||
+           assignee.indexOf("l2-") === 0;
+  }
+
+  function rxdr19QueueData() {
+    return rxdr19UniqueRows((lastData && Array.isArray(lastData.queue)) ? lastData.queue : []);
+  }
+
+  function rxdr19ReviewData() {
+    return rxdr19UniqueRows((lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : []);
+  }
+
+  function rxdr19CurrentView() {
+    if (!rxdrRoleView) {
+      rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+    }
+
+    // RXDR FIX: L1 has no escalated drill-down tab.
+    // Escalated-to-L2 remains a count only; L2 owns those alerts as Active work.
+    if (role === "soc_l1" && rxdrRoleView === "escalated") {
+      rxdrRoleView = "active";
+      try { localStorage.setItem("rxdr.buyer.view." + role, "active"); } catch (e) {}
+    }
+
+    return rxdrRoleView;
+  }
+
+  function rxdr19PendingLeadRows() {
+    var map = {};
+    var reviews = rxdr19ReviewData();
+    var q = rxdr19QueueData();
+
+    reviews.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id) map[id] = r;
+    });
+
+    q.forEach(function (r) {
+      var id = rxdr19AlertId(r);
+      if (id && rxdr19IsSubmitted(r) && !map[id]) map[id] = r;
+    });
+
+    return Object.keys(map).map(function (id) { return map[id]; });
+  }
+
+  function rxdr19Bucket(a) {
+    if (rxdr19IsClosed(a)) return "closed";
+    if (rxdr19IsSubmitted(a)) return "submitted";
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) {
+      return "escalated";
+    }
+
+    return "active";
+  }
+
+  function rxdr19RowsForCurrentView(rows) {
+    var view = rxdr19CurrentView();
+    var q = rxdr19UniqueRows(rows || []);
+
+    if (role === "soc_lead" && view === "pending_review") {
+      return rxdr19PendingLeadRows();
+    }
+
+    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+
+    if (view === "open_work") {
+      return q.filter(function (a) {
+        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+      });
+    }
+
+    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+    if (view === "all") return q;
+
+    return q;
+  }
+
+  function rxdr19ActionState(a) {
+    if (rxdr19IsClosed(a)) return "Closed Archive";
+    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+
+    // RXDR FIX: SOC Lead returned alerts are actionable again for the assigned analyst.
+    var returnedStatus = rxdr19Status(a);
+    var returnedAssignee = rxdr19Assigned(a);
+    if (returnedStatus === "returned_to_investigation") {
+      if (role === "soc_l1" && returnedAssignee.indexOf("l1-") === 0) return "Actionable";
+      if (role === "soc_l2" && returnedAssignee.indexOf("l2-") === 0) return "Actionable";
+    }
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) return "With L2";
+
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    if (role === "soc_l1") {
+      if (q === "soc_l1" && assignee.indexOf("l2-") !== 0 && assignee !== "soc-lead-01") return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_l2") {
+      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_lead") {
+      if (rxdr19IsSubmitted(a)) return "Actionable";
+      return "Read-only";
+    }
+
+    return "Read-only";
+  }
+
+  function rxdr19IsActionable(a) {
+    return rxdr19ActionState(a) === "Actionable";
+  }
+
+  function rxdr19DisplayQueue(a) {
+    var q = rxdr19OwnerQueue(a);
+
+---- function rxdr19ActionState line=2812 ----
+  function rxdr19Bucket(a) {
+    if (rxdr19IsClosed(a)) return "closed";
+    if (rxdr19IsSubmitted(a)) return "submitted";
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) {
+      return "escalated";
+    }
+
+    return "active";
+  }
+
+  function rxdr19RowsForCurrentView(rows) {
+    var view = rxdr19CurrentView();
+    var q = rxdr19UniqueRows(rows || []);
+
+    if (role === "soc_lead" && view === "pending_review") {
+      return rxdr19PendingLeadRows();
+    }
+
+    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+
+    if (view === "open_work") {
+      return q.filter(function (a) {
+        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+      });
+    }
+
+    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+    if (view === "all") return q;
+
+    return q;
+  }
+
+  function rxdr19ActionState(a) {
+    if (rxdr19IsClosed(a)) return "Closed Archive";
+    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+
+    // RXDR FIX: SOC Lead returned alerts are actionable again for the assigned analyst.
+    var returnedStatus = rxdr19Status(a);
+    var returnedAssignee = rxdr19Assigned(a);
+    if (returnedStatus === "returned_to_investigation") {
+      if (role === "soc_l1" && returnedAssignee.indexOf("l1-") === 0) return "Actionable";
+      if (role === "soc_l2" && returnedAssignee.indexOf("l2-") === 0) return "Actionable";
+    }
+
+    if (role === "soc_l1" && rxdr19IsEscalatedToL2(a)) return "With L2";
+
+    var q = rxdr19OwnerQueue(a);
+    var assignee = rxdr19Assigned(a);
+
+    if (role === "soc_l1") {
+      if (q === "soc_l1" && assignee.indexOf("l2-") !== 0 && assignee !== "soc-lead-01") return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_l2") {
+      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+      return "Read-only";
+    }
+
+    if (role === "soc_lead") {
+      if (rxdr19IsSubmitted(a)) return "Actionable";
+      return "Read-only";
+    }
+
+    return "Read-only";
+  }
+
+  function rxdr19IsActionable(a) {
+    return rxdr19ActionState(a) === "Actionable";
+  }
+
+  function rxdr19DisplayQueue(a) {
+    var q = rxdr19OwnerQueue(a);
+    return q || "";
+  }
+  // RXDR FIX 19A canonical SOC workflow helpers END
+
+  function countsHtml(c) {
+    var q = rxdr19QueueData();
+
+    function isFalsePositive(a) {
+      var st = rxdr19Status(a);
+      var raw = rxdr19RawStatus(a);
+      var dec = rxdr19Decision(a);
+      var disposition = String((a && (a.closure_disposition || a.display_status || a.label || a.review_type)) || "").toLowerCase();
+
+      return rxdr19Bucket(a) === "closed" && (
+        st === "false_positive" ||
+        st === "closed_false_positive" ||
+        raw === "closed_false_positive" ||
+        dec === "false_positive_approved" ||
+        disposition.indexOf("false_positive") >= 0 ||
+        disposition.indexOf("false positive") >= 0
+      );
+    }
+
+    var active = q.filter(function (a) { return rxdr19Bucket(a) === "active"; }).length;
+    var escalated = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+    var submitted = q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; }).length;
+    var closed = q.filter(function (a) { return rxdr19Bucket(a) === "closed"; }).length;
+    var falsePositive = q.filter(isFalsePositive).length;
+
+    if (role === "soc_lead") {
+      var pending = rxdr19PendingLeadRows().length;
+      var total = pending + active + escalated + closed;
+
+      return `
+        <div class="rxdr-counts">
+          <div class="rxdr-card"><span>Total SOC Alerts</span><b>${esc(total)}</b></div>
+          <div class="rxdr-card"><span>Pending Lead Review</span><b>${esc(pending)}</b></div>
+          <div class="rxdr-card"><span>Open Analyst Work</span><b>${esc(active + escalated)}</b></div>
+          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+          <div class="rxdr-card"><span>False Positives</span><b>${esc(falsePositive)}</b></div>
+        </div>
+      `;
+    }
+
+    if (role === "soc_l1") {
+      var totalL1 = active + escalated + submitted + closed;
+
+      return `
+        <div class="rxdr-counts">
+          <div class="rxdr-card"><span>My L1 Alerts</span><b>${esc(totalL1)}</b></div>
+          <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+          <div class="rxdr-card"><span>Escalated to L2</span><b>${esc(escalated)}</b></div>
+          <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+          <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+        </div>
+      `;
+    }
+
+    var totalL2 = active + submitted + closed;
+
+    return `
+      <div class="rxdr-counts">
+        <div class="rxdr-card"><span>My L2 Alerts</span><b>${esc(totalL2)}</b></div>
+        <div class="rxdr-card"><span>Pending Work</span><b>${esc(active)}</b></div>
+        <div class="rxdr-card"><span>Submitted to Lead</span><b>${esc(submitted)}</b></div>
+        <div class="rxdr-card"><span>Closed Archive</span><b>${esc(closed)}</b></div>
+      </div>
+    `;
+  }
+
+function workflowViewTabsHtml() {
+    var view = rxdr19CurrentView();
+
+    if (role === "soc_lead") {
+      return `
+        <div class="rxdr-view-tabs">
+          <button type="button" class="${view === "pending_review" ? "active" : ""}" data-buyer-view="pending_review">Pending Review</button>
+          <button type="button" class="${view === "open_work" ? "active" : ""}" data-buyer-view="open_work">Open Analyst Work</button>
+          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed Archive</button>
+          <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All SOC Alerts</button>
+        </div>
+      `;
+    }
+
+    if (role === "soc_l1") {
+      return `
+        <div class="rxdr-view-tabs">
+          <button type="button" class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+          <button type="button" class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+          <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="rxdr-view-tabs">
+        <button type="button" class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+        <button type="button" class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+        <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+
+---- function workflowTableHtml line=2964 ----
+          <button type="button" class="${view === "pending_review" ? "active" : ""}" data-buyer-view="pending_review">Pending Review</button>
+          <button type="button" class="${view === "open_work" ? "active" : ""}" data-buyer-view="open_work">Open Analyst Work</button>
+          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed Archive</button>
+          <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All SOC Alerts</button>
+        </div>
+      `;
+    }
+
+    if (role === "soc_l1") {
+      return `
+        <div class="rxdr-view-tabs">
+          <button type="button" class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+          <button type="button" class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+          <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+          <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="rxdr-view-tabs">
+        <button type="button" class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+        <button type="button" class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+        <button type="button" class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+        <button type="button" class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+      </div>
+    `;
+  }
+
+window.rxdrBuyerSetWorkflowView = function (viewName) {
+    rxdrRoleView = viewName || (role === "soc_lead" ? "pending_review" : "active");
+    localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+    render();
+  };
+
+  function workflowTableHtml() {
+    var view = rxdr19CurrentView();
+
+    if (role === "soc_lead" && view === "pending_review") {
+      return `<table><thead><tr><th>Alert</th><th>Review</th><th>Label</th><th>Requested By</th><th>Reason</th><th>Comment</th><th>Lead Decision</th></tr></thead><tbody>${reviewRows(rxdr19PendingLeadRows())}</tbody></table>`;
+    }
+
+    var label = "";
+
+    if (role === "soc_lead") {
+      label = view === "closed" ? "Closed Archive" :
+              view === "open_work" ? "Open Analyst Work" :
+              view === "all" ? "All SOC Alerts" :
+              "";
+    } else if (role === "soc_l1") {
+      label = view === "escalated" ? "Escalated to SOC L2" : "";
+    }
+
+    return `${label ? '<div class="rxdr-sub" style="margin: 0 0 8px 0;">' + esc(label) + '</div>' : ""}
+      <table><thead><tr><th>Alert</th><th>Severity</th><th>Risk</th><th>Status</th><th>Assigned</th><th>Queue</th><th>Action State</th></tr></thead><tbody>${queueRows(rxdr19QueueData())}</tbody></table>`;
+  }
+
+  function alertLockedForRole(a) {
+    return !rxdr19IsActionable(a);
+  }
+
+  function lockReason(a) {
+    return rxdr19ActionState(a);
+  }
+
+function selectedAlertObject() {
+    if (!lastData) return null;
+
+    if (role === "soc_lead") {
+      var rs = lastData.pending_reviews || [];
+      for (var i = 0; i < rs.length; i++) {
+        if (rs[i].alert_id === selectedAlert) return rs[i];
+      }
+      return null;
+    }
+
+    var q = lastData.queue || [];
+    for (var j = 0; j < q.length; j++) {
+      if (q[j].alert_id === selectedAlert) return q[j];
+    }
+    return null;
+  }
+
+  function queueRows(q) {
+    q = rxdr19RowsForCurrentView(q);
+
+    if (!q || !q.length) {
+      return `<tr><td colspan="7">No alerts for ${esc(roleLabel(role))} / ${esc(rxdr19CurrentView())}.</td></tr>`;
+    }
+
+    // RXDR FINAL UI FIX v2: hide reopened_pending_assignment from analyst tables.
+
+    // This state is SOC Lead-owned and must not appear in SOC L1/SOC L2 Active.
+
+    if (role !== "soc_lead") {
+
+      q = (q || []).filter(function (a) {
+
+        try {
+
+          return rxdr19Status(a) !== "reopened_pending_assignment";
+
+        } catch (e) {
+
+          var aw = (a && a.authoritative_workflow) || {};
+
+          var st = String(aw.raw_status || aw.status || a.workflow_status || a.raw_status || a.status || "").toLowerCase();
+
+          return st !== "reopened_pending_assignment";
+
+        }
+
+      });
+
+    }
+
+
+    return q.slice(0, 80).map(function (a) {
+      var alertId = rxdr19AlertId(a);
+      var actionState = rxdr19ActionState(a);
+      var bucket = rxdr19Bucket(a);
+      var restricted = actionState !== "Actionable";
+
+      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+                     (restricted ? "locked " : "") +
+                     (bucket === "closed" ? "completed " : "") +
+                     (bucket === "submitted" ? "submitted " : "") +
+                     (bucket === "escalated" ? "escalated " : "");
+
+      return `
+        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-rxdr-workflow-bucket="${esc(bucket)}" data-rxdr-action-state="${esc(actionState)}">
+          <td><button type="button" data-buyer-select="${esc(alertId)}">${esc(alertId)}</button></td>
+          <td>${esc(a.severity || "")}</td>
+          <td>${esc(a.risk_score == null ? "" : a.risk_score)}</td>
+          <td>${esc(rxdr19Status(a) || a.status || "")}</td>
+          <td>${esc(rxdr19Assigned(a))}</td>
+          <td>${esc(rxdr19DisplayQueue(a))}</td>
+          <td>${actionState ? '<span class="badge locked">' + esc(actionState) + '</span>' : ""}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function reviewRows(rs) {
+    rs = rxdr19UniqueRows(rs || []);
+
+    if (!rs || !rs.length) return `<tr><td colspan="7">No pending SOC Lead reviews.</td></tr>`;
+
+    return rs.slice(0, 80).map(function (r) {
+      var alertId = rxdr19AlertId(r);
+      var rowClass = alertId === selectedAlert ? "selected" : "";
+      var reviewType = r.review_type || r.type || "closure";
+
+      return `
+        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">
+          <td><button type="button" data-buyer-select="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">${esc(alertId)}</button></td>
+          <td>${esc(reviewType)}</td>
+          <td>${esc(r.label || "")}</td>
+          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+          <td>${esc(r.reason || "")}</td>
+          <td>${esc(r.comment || "")}</td>
+          <td><span class="badge">${esc(reviewType === "false_positive" ? "FP approval" : "closure approval")}</span></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+function buttonsHtml() {
+    var a = arguments[0] || {};
+
+    // RXDR FINAL UI FIX v2:
+    // render() calls buttonsHtml() without passing the selected row.
+    // Resolve the selected alert from lastData so the action panel uses the same row as the table.
+    if (!a || !Object.keys(a).length) {
+      try {
+        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+
+---- function buttonsHtml line=3096 ----
+          <td>${esc(a.severity || "")}</td>
+          <td>${esc(a.risk_score == null ? "" : a.risk_score)}</td>
+          <td>${esc(rxdr19Status(a) || a.status || "")}</td>
+          <td>${esc(rxdr19Assigned(a))}</td>
+          <td>${esc(rxdr19DisplayQueue(a))}</td>
+          <td>${actionState ? '<span class="badge locked">' + esc(actionState) + '</span>' : ""}</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  function reviewRows(rs) {
+    rs = rxdr19UniqueRows(rs || []);
+
+    if (!rs || !rs.length) return `<tr><td colspan="7">No pending SOC Lead reviews.</td></tr>`;
+
+    return rs.slice(0, 80).map(function (r) {
+      var alertId = rxdr19AlertId(r);
+      var rowClass = alertId === selectedAlert ? "selected" : "";
+      var reviewType = r.review_type || r.type || "closure";
+
+      return `
+        <tr class="${rowClass}" data-buyer-alert="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">
+          <td><button type="button" data-buyer-select="${esc(alertId)}" data-buyer-review="${esc(reviewType)}">${esc(alertId)}</button></td>
+          <td>${esc(reviewType)}</td>
+          <td>${esc(r.label || "")}</td>
+          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+          <td>${esc(r.reason || "")}</td>
+          <td>${esc(r.comment || "")}</td>
+          <td><span class="badge">${esc(reviewType === "false_positive" ? "FP approval" : "closure approval")}</span></td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+function buttonsHtml() {
+    var a = arguments[0] || {};
+
+    // RXDR FINAL UI FIX v2:
+    // render() calls buttonsHtml() without passing the selected row.
+    // Resolve the selected alert from lastData so the action panel uses the same row as the table.
+    if (!a || !Object.keys(a).length) {
+      try {
+        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+        var rows = [];
+
+        if (lastData && Array.isArray(lastData.pending_reviews)) rows = rows.concat(lastData.pending_reviews);
+        if (lastData && Array.isArray(lastData.queue)) rows = rows.concat(lastData.queue);
+        if (lastData && Array.isArray(lastData.alerts)) rows = rows.concat(lastData.alerts);
+        if (lastData && Array.isArray(lastData.items)) rows = rows.concat(lastData.items);
+
+        for (var i = 0; i < rows.length; i++) {
+          var rid = rows[i].alert_id || rows[i].display_id || rows[i]._id || rows[i].id || "";
+          if (String(rid).trim() === selectedId) {
+            a = rows[i];
+            break;
+          }
+        }
+
+        if ((!a || !Object.keys(a).length) && selectedId) {
+          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+          var sid = snap.alert_id || snap.display_id || snap._id || snap.id || "";
+          if (String(sid).trim() === selectedId) a = snap;
+        }
+      } catch (e) {}
+    }
+
+    var reviewType = String(arguments[1] || selectedReviewType || a.review_type || a.type || a.label || "").toLowerCase();
+
+    function safeStatus(x) {
+      try {
+        return rxdr19Status(x);
+      } catch (e) {
+        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+      }
+    }
+
+    function safeBucket(x) {
+      try {
+        return rxdr19Bucket(x);
+      } catch (e) {
+        var st = safeStatus(x);
+        if (st === "pending_lead_review") return "submitted";
+        if (st === "resolved" || st === "false_positive" || st === "closed_approved" || st === "closed_false_positive") return "closed";
+        return "active";
+      }
+    }
+
+    function safeActionState(x) {
+      try {
+        return rxdr19ActionState(x);
+      } catch (e) {
+        return "Read-only";
+      }
+    }
+
+    function currentView() {
+      try {
+        return rxdr19CurrentView();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function readOnly(reason) {
+      return `
+        <div class="rxdr-actions">
+          <div class="rxdr-sub">Action State: ${esc(reason || "Read-only")}</div>
+          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+        </div>
+      `;
+    }
+
+    function analystButtonsL1() {
+      return `
+        <div class="rxdr-actions">
+          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+        </div>
+      `;
+    }
+
+    function analystButtonsL2() {
+      return `
+        <div class="rxdr-actions">
+          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+        </div>
+      `;
+    }
+
+    function leadPendingButtons() {
+      var isFp = reviewType.indexOf("false") >= 0 || reviewType.indexOf("fp") >= 0;
+
+      var approve = isFp
+        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+
+      return `
+        <div class="rxdr-actions">
+          ${approve}
+          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+        </div>
+      `;
+    }
+
+    function leadReopenButtons() {
+      return `
+        <div class="rxdr-actions">
+          <div class="rxdr-sub">Closed Archive: read-only unless SOC Lead explicitly reopens the investigation.</div>
+          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+        </div>
+      `;
+    }
+
+    function leadAssignmentButtons() {
+      return `
+        <div class="rxdr-actions">
+          <div class="rxdr-sub">Reopened investigation pending reassignment.</div>
+          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+        </div>
+      `;
+    }
+
+    var bucket = safeBucket(a);
+    var actionState = safeActionState(a);
+    var st = safeStatus(a);
+    var view = currentView();
+
+    if (role === "soc_l1") {

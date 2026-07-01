@@ -1,0 +1,3 @@
+served_global_bridge_count=1
+served_global_renderer_count=1
+served_global_select_case_count=4

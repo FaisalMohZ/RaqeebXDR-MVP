@@ -1,0 +1,15 @@
+ROLE soc_l1
+queue_len 70 pending_reviews_len 0
+status_counts {'pending_lead_review': 12, 'investigating': 4, 'resolved': 10, 'escalated': 1, 'new': 37, 'open': 6}
+assigned_counts {'l1-analyst-01': 60, 'l2-analyst-01': 7, 'soc-lead-01': 3}
+pending_review_alerts []
+ROLE soc_l2
+queue_len 7 pending_reviews_len 0
+status_counts {'pending_lead_review': 1, 'escalated': 1, 'resolved': 5}
+assigned_counts {'l1-analyst-01': 1, 'l2-analyst-01': 6}
+pending_review_alerts []
+ROLE soc_lead
+queue_len 18 pending_reviews_len 4
+status_counts {'pending_lead_review': 5, 'escalated': 1, 'resolved': 12}
+assigned_counts {'l1-analyst-01': 12, 'l2-analyst-01': 6}
+pending_review_alerts ['RXDR-ALERT-6E0909F1', 'RXDR-ALERT-2FC9089C', 'RXDR-ALERT-1131FDCF', 'RXDR-ALERT-B18DB35D']

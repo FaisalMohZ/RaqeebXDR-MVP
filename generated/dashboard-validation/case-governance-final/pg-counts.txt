@@ -1,0 +1,10 @@
+      table_name       | count 
+-----------------------+-------
+ case_workflow_state   |     9
+ case_alerts           |     9
+ case_evidence         |     6
+ soc_lead_reviews      |    19
+ ml_feedback_queue     |     7
+ soc_lead_return_notes |     0
+(6 rows)
+

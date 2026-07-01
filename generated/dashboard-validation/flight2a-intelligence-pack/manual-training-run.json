@@ -1,0 +1,18 @@
+{
+    "schema_version": "raqeeb.ml.training_run.v1",
+    "phase": "flight2a",
+    "run_id": "MLTRN-d31e0f4dffc04472",
+    "trigger_type": "manual",
+    "triggered_by": "ml-engineer-01",
+    "status": "completed_simulated",
+    "model_name": "raqeeb_isolation_forest",
+    "model_version_before": "0.5.0-iforest",
+    "model_version_after": "0.5.1-iforest-feedback-demo",
+    "feedback_count": 4,
+    "true_positive_count": 2,
+    "false_positive_count": 2,
+    "validation_status": "passed_demo_validation",
+    "promotion_status": "manual_promotion_required",
+    "created_at": "2026-06-24T06:25:54.646457Z",
+    "safety_note": "This records a governed retraining demonstration. It does not hot-swap production ML without validation and promotion."
+}

@@ -1,0 +1,39 @@
+1032:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1033:          localStorage.getItem("rxdr.buyer.alert") ||
+1050:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+2031:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2032:          localStorage.setItem("rxdr.buyer.alert", alertId);
+2219:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2505:    localStorage.setItem("rxdr.buyer.alert", alertId);
+2507:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+3104:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3121:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3374:          localStorage.removeItem("rxdr.buyer.alert");
+3394:    localStorage.removeItem("rxdr.buyer.alert");
+3403:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3420:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3435:      var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3503:      localStorage.getItem("rxdr.buyer.alert") ||
+3505:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3586:        localStorage.removeItem("rxdr.buyer.alert");
+3588:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3610:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3617:      if (window.rxdrFix9RenderInvestigation) {
+3619:          window.rxdrFix9RenderInvestigation();
+3765:    return localStorage.getItem("rxdr.buyer.alert") ||
+3767:           localStorage.getItem("rxdr.main.selectedAlert") ||
+4073:  function selectedAlertId() {
+4075:      localStorage.getItem("rxdr.buyer.alert") ||
+4077:      localStorage.getItem("rxdr.main.selectedAlert") ||
+4086:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4198:    const alertId = selectedAlertId();
+4308:  window.rxdrFix9RenderInvestigation = function () {
+4351:      localStorage.setItem("rxdr.buyer.alert", alertId);
+4353:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4404:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));
+4434:      if (window.rxdrFix9RenderInvestigation) {
+4436:          window.rxdrFix9RenderInvestigation();
+4450:        if (visible && window.rxdrFix9RenderInvestigation) {
+4451:          try { window.rxdrFix9RenderInvestigation(); } catch (e) {}
+4466:      localStorage.getItem("rxdr.buyer.alert") ||
+4468:      localStorage.getItem("rxdr.main.selectedAlert") ||

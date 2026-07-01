@@ -1,0 +1,10 @@
+MISSING: /assign
+MISSING: /approve
+MISSING: /reject
+MISSING: /execute
+PRESENT: /api/workflow/alerts/
+PRESENT: /api/response/actions/
+PRESENT: /api/cases/
+PRESENT: /response-actions
+PRESENT: /api/compliance/evaluate
+PRESENT: /api/lifecycle/snapshot

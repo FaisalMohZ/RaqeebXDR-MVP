@@ -1,0 +1,104 @@
+[
+  {
+    "test": "SOC workflow detail before",
+    "artifact": "soc-workflow-before",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "SOC assign alert",
+    "artifact": "soc-assign",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "SOC set investigating",
+    "artifact": "soc-status",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "SOC add note",
+    "artifact": "soc-note",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "SOC workflow detail after",
+    "artifact": "soc-workflow-after",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Create case from alert",
+    "artifact": "case-create",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Case detail before/fallback",
+    "artifact": "case-detail-before",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Case status update",
+    "artifact": "case-status",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Case note",
+    "artifact": "case-note",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Case evidence",
+    "artifact": "case-evidence",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Case detail after",
+    "artifact": "case-detail-after",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Response action create",
+    "artifact": "response-action-create",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Response action approve",
+    "artifact": "response-action-approve",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Response action execute",
+    "artifact": "response-action-execute",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Response action after",
+    "artifact": "response-action-after",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Compliance evaluate",
+    "artifact": "compliance-evaluate",
+    "http_code": "200",
+    "status": "PASS"
+  },
+  {
+    "test": "Lifecycle snapshot",
+    "artifact": "lifecycle-snapshot",
+    "http_code": "200",
+    "status": "PASS"
+  }
+]

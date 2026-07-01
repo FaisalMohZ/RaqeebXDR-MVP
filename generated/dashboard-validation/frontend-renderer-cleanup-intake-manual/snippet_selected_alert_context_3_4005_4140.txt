@@ -1,0 +1,136 @@
+4005:     `;
+4006:     document.head.appendChild(style);
+4007:   }
+4008: 
+4009:   function ensurePanel(id, title) {
+4010:     installStyle();
+4011: 
+4012:     var existing = document.getElementById(id);
+4013:     if (existing) return existing;
+4014: 
+4015:     var panel = document.createElement("div");
+4016:     panel.id = id;
+4017:     panel.className = "rxdr-case-gov-panel";
+4018:     panel.innerHTML = "<h3>" + esc(title) + "</h3><div>Loading...</div>";
+4019: 
+4020:     var h = document.querySelector("h1");
+4021:     if (h && h.parentNode) {
+4022:       var after = h.nextElementSibling || h;
+4023:       after.parentNode.insertBefore(panel, after.nextSibling);
+4024:     } else {
+4025:       document.body.prepend(panel);
+4026:     }
+4027: 
+4028:     return panel;
+4029:   }
+4030: 
+4031:   async function renderSelectedContextPanel() {
+4032:     var title = currentPageTitle();
+4033:     if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;
+4034: 
+4035:     var alertId = selectedAlert();
+4036:     var panel = ensurePanel("rxdr-selected-alert-context-panel", "Selected Alert Context");
+4037: 
+4038:     if (!alertId) {
+4039:       table = workflowTableHtml();
+4040:       panel.innerHTML = `
+4041:         <h3>Selected Alert Context</h3>
+4042:         <div class="rxdr-case-gov-card rxdr-case-gov-warning">
+4043:           Select an alert from SOC Analyst Queue to populate this section.
+4044:         </div>
+4045:       `;
+4046:       return;
+4047:     }
+4048: 
+4049:     try {
+4050:       var ctx = await getJson(apiBase() + "/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId));
+4051:       var c = ctx.case_context || {};
+4052:       var rg = ctx.response_governance || {};
+4053:       var note = c.latest_return_note;
+4054: 
+4055:       var evidenceRows = (c.evidence || []).slice(0, 5).map(function (e) {
+4056:         return `
+4057:           <tr>
+4058:             <td>${esc(e.evidence_id || "")}</td>
+4059:             <td>${esc(e.evidence_type || e.title || "evidence")}</td>
+4060:             <td>${esc(e.created_by || "")}</td>
+4061:             <td>${esc(e.created_at || "")}</td>
+4062:           </tr>
+4063:         `;
+4064:       }).join("");
+4065: 
+4066:       var playbooks = (rg.recommended_playbooks || []).map(function (p) {
+4067:         return `<span class="rxdr-case-gov-badge">${esc(p.title)}</span>`;
+4068:       }).join("");
+4069: 
+4070:       panel.innerHTML = `
+4071:         <h3>Selected Alert Context</h3>
+4072:         <div><b>${esc(alertId)}</b></div>
+4073:         <div class="rxdr-case-gov-grid">
+4074:           <div class="rxdr-case-gov-card"><span>Case</span><b>${esc(c.case_id || "No case linked")}</b></div>
+4075:           <div class="rxdr-case-gov-card"><span>Case Status</span><b>${esc((c.case && c.case.status) || c.status || "none")}</b></div>
+4076:           <div class="rxdr-case-gov-card"><span>Evidence</span><b>${esc(c.evidence_count || 0)}</b></div>
+4077:           <div class="rxdr-case-gov-card"><span>Response</span><b>${esc(rg.status || "unknown")}</b></div>
+4078:         </div>
+4079: 
+4080:         ${note ? `
+4081:           <div class="rxdr-case-gov-card rxdr-case-gov-warning">
+4082:             <b>SOC Lead Return Note</b><br/>
+4083:             Returned to: ${esc(note.returned_to)}<br/>
+4084:             Reason: ${esc(note.reason)}<br/>
+4085:             Comment: ${esc(note.comment)}
+4086:           </div>
+4087:         ` : ""}
+4088: 
+4089:         ${
+4090:           rg.case_exists
+4091:             ? `<div style="margin-top:8px;"><b>Recommended Response Playbooks</b><br/>${playbooks || "No playbooks."}</div>`
+4092:             : `<div class="rxdr-case-gov-card rxdr-case-gov-warning" style="margin-top:8px;">${esc(rg.message || "Create or link a case to request a response action.")}</div>`
+4093:         }
+4094: 
+4095:         ${
+4096:           evidenceRows
+4097:             ? `<div style="margin-top:10px;"><b>Latest Evidence</b><table><thead><tr><th>ID</th><th>Type</th><th>By</th><th>Created</th></tr></thead><tbody>${evidenceRows}</tbody></table></div>`
+4098:             : ""
+4099:         }
+4100:       `;
+4101:     } catch (e) {
+4102:       panel.innerHTML = `<h3>Selected Alert Context</h3><pre>${esc(String(e))}</pre>`;
+4103:     }
+4104:   }
+4105: 
+4106:   async function renderLeadResolvedMiniPanel() {
+4107:     var title = currentPageTitle();
+4108:     if (!/SOC Analyst Queue/i.test(title)) return;
+4109: 
+4110:     var role = localStorage.getItem("rxdr.buyer.role") || "";
+4111:     if (role !== "soc_lead") return;
+4112: 
+4113:     var host = document.getElementById("rxdr-buyer-soc-workbench");
+4114:     if (!host) return;
+4115: 
+4116:     var panel = document.getElementById("rxdr-lead-resolved-mini-panel");
+4117:     if (!panel) {
+4118:       panel = document.createElement("div");
+4119:       panel.id = "rxdr-lead-resolved-mini-panel";
+4120:       panel.className = "rxdr-case-gov-panel";
+4121:       host.appendChild(panel);
+4122:     }
+4123: 
+4124:     try {
+4125:       var data = await getJson(apiBase() + "/api/soc/lead/resolved");
+4126:       var rows = (data.resolved || []).slice(0, 8).map(function (r) {
+4127:         return `
+4128:           <tr>
+4129:             <td>${esc(r.alert_id)}</td>
+4130:             <td>${esc(r.review_type)}</td>
+4131:             <td>${esc(r.label)}</td>
+4132:             <td>${esc(r.case_id || "")}</td>
+4133:             <td>${esc(r.reviewed_by || "")}</td>
+4134:             <td>${esc(r.created_at || "")}</td>
+4135:           </tr>
+4136:         `;
+4137:       }).join("");
+4138: 
+4139:       panel.innerHTML = `
+4140:         <h3>SOC Lead Resolved / Approved</h3>

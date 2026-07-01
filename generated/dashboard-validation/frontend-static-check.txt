@@ -1,0 +1,23 @@
+Frontend marker checks
+======================
+6:  <title>Raqeeb XDR - SOC/XDR Command Center</title>
+367:        <button class="active" data-view="demo">Demo Control</button>
+382:          <strong id="current-view-title">Demo Control</strong>
+409:          <h2>Demo Control</h2>
+822:        setHtml("demo-status", errorBox("Demo Control", error));
+368:        <button data-view="executive">Executive Overview</button>
+440:          <h2>Executive Overview</h2>
+369:        <button data-view="soc">SOC Analyst Queue</button>
+460:          <h2>SOC Analyst Queue</h2>
+937:        setHtml("investigation-context", emptyBox("Select an alert from SOC Analyst Queue first."));
+370:        <button data-view="investigation">Investigation Workbench</button>
+496:          <h2>Investigation Workbench</h2>
+371:        <button data-view="cases">Case & Evidence</button>
+518:          <h2>Case & Evidence</h2>
+372:        <button data-view="response">Response Governance</button>
+552:          <h2>Response Governance</h2>
+373:        <button data-view="threat">Threat Intel & ML/XAI</button>
+592:          <h2>Threat Intel & ML/XAI</h2>
+374:        <button data-view="compliance">Compliance & Lifecycle</button>
+618:          <h2>Compliance & Lifecycle</h2>
+375:        <button data-view="platform">Platform Admin & Detection Ops</button>

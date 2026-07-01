@@ -1,0 +1,890 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-27T06:30:32.585782Z",
+    "role": "soc_l1",
+    "counts": {
+        "total_alerts": 21,
+        "l1_visible": 21,
+        "l2_visible": 1,
+        "pending_lead_reviews": 1,
+        "pending_response_actions": 5
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-40713796",
+            "timestamp": "2026-06-26T11:18:54.544091+00:00",
+            "status": "resolved",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "ENG-LINUX-03"
+            },
+            "user": {
+                "name": "developer"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-40713796",
+                "status": "resolved",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-26T12:13:16.946425+00:00",
+                "version": 15
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-4AADA233",
+            "timestamp": "2026-06-26T11:18:54.500536+00:00",
+            "status": "resolved",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "HR-WS-02"
+            },
+            "user": {
+                "name": "hr.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-4AADA233",
+                "status": "resolved",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-26T12:18:41.428815+00:00",
+                "version": 9
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-D0428198",
+            "timestamp": "2026-06-26T11:18:54.433170+00:00",
+            "status": "investigating",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-D0428198",
+                "status": "investigating",
+                "assigned_to": null,
+                "updated_at": "2026-06-26T12:21:33.197004+00:00",
+                "version": 1
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-5539E49F",
+            "timestamp": "2026-06-26T11:18:54.385882+00:00",
+            "status": "assigned",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-5539E49F",
+                "status": "assigned",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-26T05:36:57.146805+00:00",
+                "version": 4
+            },
+            "submitted_to_lead": true
+        },
+        {
+            "alert_id": "RXDR-ALERT-BB11804E",
+            "timestamp": "2026-06-26T11:18:54.327585+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-8D007DB8",
+            "timestamp": "2026-06-26T11:18:54.256978+00:00",
+            "status": "investigating",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T092753Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-8D007DB8",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T13:32:47.083607+00:00",
+                "version": 9
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-413E96DC",
+            "timestamp": "2026-06-26T11:18:54.199088+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T092753Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-413E96DC",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": "2026-06-23T17:22:55.071588+00:00",
+                "version": 1
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-49FCB59A",
+            "timestamp": "2026-06-26T11:18:54.129500+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T092753Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-BF761B85",
+            "timestamp": "2026-06-26T11:18:54.062728+00:00",
+            "status": "new",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T075339Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-BF761B85",
+                "status": "new",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T13:20:31.690713+00:00",
+                "version": 4
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-81CC76D7",
+            "timestamp": "2026-06-26T11:18:53.961248+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T075339Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-5E23837E",
+            "timestamp": "2026-06-26T11:18:53.884939+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T075339Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-5E23837E",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": "2026-06-23T13:28:06.400902+00:00",
+                "version": 2
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-AA963AAA",
+            "timestamp": "2026-06-26T11:18:53.767302+00:00",
+            "status": "new",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T063807Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-AA963AAA",
+                "status": "new",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T13:28:10.853837+00:00",
+                "version": 4
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-07FC9729",
+            "timestamp": "2026-06-26T11:18:53.677834+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T063807Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-3FC662C4",
+            "timestamp": "2026-06-26T11:18:53.600827+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260623T063807Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-9F50EEC4",
+            "timestamp": "2026-06-26T11:18:53.494723+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-EEA54797",
+            "timestamp": "2026-06-26T11:18:53.373793+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-6FC2051A",
+            "timestamp": "2026-06-26T11:18:53.289093+00:00",
+            "status": "new",
+            "assigned_to": null,
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {},
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-90C20A8C",
+            "timestamp": "2026-06-26T11:18:52.209094+00:00",
+            "status": "resolved",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase04",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-90C20A8C",
+                "status": "resolved",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-22T11:14:04.519359+00:00",
+                "version": 6
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-DD16171A",
+            "timestamp": "2026-06-26T11:18:52.124357+00:00",
+            "status": "investigating",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase03",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-DD16171A",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-20T19:18:02.762399+00:00",
+                "version": 3
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-3D59C194",
+            "timestamp": "2026-06-19T17:18:47.485485+00:00",
+            "status": "investigating",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase02",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3D59C194",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T05:05:39.108054+00:00",
+                "version": 3
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-64EAC96E",
+            "timestamp": "2026-06-19T06:42:49.016329+00:00",
+            "status": "resolved",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase04",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-64EAC96E",
+                "status": "resolved",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T07:21:15.712735+00:00",
+                "version": 3
+            },
+            "submitted_to_lead": false
+        }
+    ],
+    "pending_reviews": [],
+    "pending_response_actions": [],
+    "actions": [
+        "set_investigating",
+        "submit_resolved",
+        "submit_false_positive",
+        "escalate_to_l2"
+    ]
+}

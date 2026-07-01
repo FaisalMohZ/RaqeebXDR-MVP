@@ -1,0 +1,89 @@
+5135:@app.get("/api/soc/role-workflow/queue")
+7359:# Normalizes /api/soc/role-workflow/queue at the API response source.
+7363:from fastapi.responses import JSONResponse as _rxdr_fix5_JSONResponse
+7364:import json as _rxdr_fix5_json
+7366:def _rxdr_fix5_conn():
+7383:def _rxdr_fix5_one(sql, params):
+7384:    conn = _rxdr_fix5_conn()
+7394:def _rxdr_fix5_effective(alert_id, existing=None, requested_role=""):
+7402:        workflow = _rxdr_fix5_one("""
+7413:        review = _rxdr_fix5_one("""
+7483:def _rxdr_fix5_patch_object(obj, requested_role=""):
+7486:            _rxdr_fix5_patch_object(item, requested_role)
+7501:        info = _rxdr_fix5_effective(alert_id, obj, requested_role)
+7522:            _rxdr_fix5_patch_object(value, requested_role)
+7528:async def rxdr_fix5_authoritative_role_queue_middleware(request, call_next):
+7531:    if request.method.upper() == "GET" and path == "/api/soc/role-workflow/queue":
+7539:            data = _rxdr_fix5_json.loads(body.decode("utf-8") or "{}")
+7542:            _rxdr_fix5_patch_object(data, requested_role)
+7544:            return _rxdr_fix5_JSONResponse(
+7555:            return _rxdr_fix5_JSONResponse(
+7557:                    "schema_version": "raqeeb.soc.role_workflow.queue.fix5_error",
+7578:# Overrides _rxdr_fix5_patch_object to avoid N+1 DB lookups.
+7582:def _rxdr_fix10_conn():
+7599:def _rxdr_fix10_collect_alert_objects(obj, out):
+7602:            _rxdr_fix10_collect_alert_objects(item, out)
+7621:            _rxdr_fix10_collect_alert_objects(value, out)
+7624:def _rxdr_fix10_batch_workflows(alert_ids):
+7628:    conn = _rxdr_fix10_conn()
+7648:def _rxdr_fix10_batch_reviews(alert_ids):
+7652:    conn = _rxdr_fix10_conn()
+7674:def _rxdr_fix10_status(alert_id, existing, workflow, review):
+7704:def _rxdr_fix10_assigned(existing, workflow, status, requested_role):
+7727:def _rxdr_fix5_patch_object(obj, requested_role=""):
+7729:    _rxdr_fix10_collect_alert_objects(obj, alert_objects)
+7734:        workflows = _rxdr_fix10_batch_workflows(alert_ids)
+7740:        reviews = _rxdr_fix10_batch_reviews(alert_ids)
+7749:        status, raw_status = _rxdr_fix10_status(alert_id, item, workflow, review)
+7750:        assigned = _rxdr_fix10_assigned(item, workflow, status, requested_role)
+7789:import json as _rxdr_fix15_json
+7790:from fastapi.responses import JSONResponse as _rxdr_fix15_JSONResponse
+7791:from starlette.responses import Response as _rxdr_fix15_Response
+7794:def _rxdr_fix15_conn():
+7808:def _rxdr_fix15_iso(v):
+7815:def _rxdr_fix15_owner_role(row):
+7825:def _rxdr_fix15_status(row):
+7836:def _rxdr_fix15_fetch_closed_archive_rows(role):
+7837:    conn = _rxdr_fix15_conn()
+7915:        owner_role = _rxdr_fix15_owner_role(row)
+7924:        final_status = _rxdr_fix15_status(row)
+7963:            "closed_at": _rxdr_fix15_iso(row.get("review_updated_at") or row.get("workflow_updated_at")),
+7964:            "updated_at": _rxdr_fix15_iso(row.get("review_updated_at") or row.get("workflow_updated_at")),
+7983:def _rxdr_fix15_is_closed_item(item):
+8001:def _rxdr_fix15_item_id(item):
+8005:def _rxdr_fix15_patch_queue_response(data, role):
+8013:    archive_rows = _rxdr_fix15_fetch_closed_archive_rows(role)
+8014:    archive_by_id = {_rxdr_fix15_item_id(x): x for x in archive_rows if _rxdr_fix15_item_id(x)}
+8023:        aid = _rxdr_fix15_item_id(item)
+8029:        if _rxdr_fix15_is_closed_item(item):
+8042:        aid = _rxdr_fix15_item_id(item)
+8059:        "schema_version": "raqeeb.soc.role_workflow.archive.fix15",
+8069:async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+8076:        if request.url.path != "/api/soc/role-workflow/queue":
+8088:            data = _rxdr_fix15_json.loads(body.decode("utf-8"))
+8092:            return _rxdr_fix15_Response(
+8099:        data = _rxdr_fix15_patch_queue_response(data, role)
+8101:        return _rxdr_fix15_JSONResponse(
+8113:        return _rxdr_fix15_JSONResponse(
+8115:                "schema_version": "raqeeb.soc.role_workflow.archive.fix15_error",
+8618:            "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+8649:                        "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+8818:                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+8835:async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+8877:                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+8879:                "error": "fix20a_lead_action_failed",
+9172:async def _rxdr20a3_canonicalize_role_queue_payload(data):
+9336:    data["rxdr_fix20a3_authoritative_status"] = True
+9337:    data["rxdr_fix20a3_role_visibility"] = {
+9346:async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+9349:    if request.method.upper() != "GET" or path != "/api/soc/role-workflow/queue":
+9375:        data = await _rxdr20a3_canonicalize_role_queue_payload(data)
+9384:                "schema_version": "raqeeb.soc.role_workflow.queue.fix20a3.v1",
+9386:                "error": "fix20a3_authoritative_queue_failed",
+9403:def _rxdr_terminal_owner_guard_normalize_owner(owner):
+9415:def _rxdr_terminal_owner_guard_review_owner(alert_id):
+9442:                return _rxdr_terminal_owner_guard_normalize_owner(row[0])
+9448:def _rxdr_terminal_owner_guard_repair_alert(alert_id):
+9453:    owner = _rxdr_terminal_owner_guard_review_owner(alert_id)
+9483:async def _rxdr_terminal_owner_guard_middleware(request, call_next):
+9496:                _rxdr_terminal_owner_guard_repair_alert(alert_id)

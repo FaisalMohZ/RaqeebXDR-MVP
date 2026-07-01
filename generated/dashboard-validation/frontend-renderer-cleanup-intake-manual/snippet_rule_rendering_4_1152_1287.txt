@@ -1,0 +1,136 @@
+1152:             if (raw === "resolved" && !rxdrFix6HasApprovedLeadReview) {
+1153:               return "pending_lead_review";
+1154:             }
+1155:             return raw;
+1156:           }
+1157: 
+1158:           if (ctx) return ctx;
+1159:           if (raw) return raw;
+1160:           return "new";
+1161:         }
+1162: 
+1163:         function rxdrFix6EffectiveAssignedTo() {
+1164:           const rawAssigned = String(rxdrFix6RawAssignedTo || "").trim();
+1165:           const ctxAssigned = String(rxdrFix6ContextAssignedTo || "").trim();
+1166:           const status = rxdrFix6Norm(rxdrFix6EffectiveStatus());
+1167: 
+1168:           if (ctxAssigned && ctxAssigned.toLowerCase() !== "unassigned") {
+1169:             // If context is only default L1 but raw workflow clearly shows L2, keep L2.
+1170:             if (
+1171:               ctxAssigned === "l1-analyst-01" &&
+1172:               rawAssigned.toLowerCase().indexOf("l2") === 0 &&
+1173:               (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0 || status === "investigating")
+1174:             ) {
+1175:               return rawAssigned;
+1176:             }
+1177:             return ctxAssigned;
+1178:           }
+1179: 
+1180:           if (rawAssigned && rawAssigned.toLowerCase() !== "unassigned") {
+1181:             return rawAssigned;
+1182:           }
+1183: 
+1184:           if (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0) {
+1185:             return "l2-analyst-01";
+1186:           }
+1187: 
+1188:           return "l1-analyst-01";
+1189:         }
+1190: 
+1191:         const rxdrFix4SelectedContext = rxdrFix6SelectedContext;
+1192:         const rxdrFix4WorkflowStatus = rxdrFix6EffectiveStatus();
+1193:         const rxdrFix4AssignedTo = rxdrFix6EffectiveAssignedTo();
+1194: 
+1195:         setHtml("investigation-context", kv([
+1196:           ["Alert", id],
+1197:           ["Rule", alert.rule_name || "not loaded"],
+1198:           ["Severity", alert.severity || "not loaded"],
+1199:           ["Risk", alert.risk_score ?? "not loaded"],
+1200:           ["MITRE", alert.mitre?.technique || "not loaded"],
+1201:           ["Workflow Status", rxdrFix4WorkflowStatus],
+1202:           ["Assigned To", rxdrFix4AssignedTo]
+1203:         ]));
+1204:         setText("investigation-raw", JSON.stringify({
+1205:           alert,
+1206:           workflow,
+1207:           authoritative_selected_alert_context: rxdrFix4SelectedContext,
+1208:           effective_workflow_decision: {
+1209:             displayed_workflow_status: rxdrFix4WorkflowStatus,
+1210:             displayed_assigned_to: rxdrFix4AssignedTo,
+1211:             raw_workflow_status: rxdrFix6RawWorkflowStatus,
+1212:             raw_assigned_to: rxdrFix6RawAssignedTo,
+1213:             context_status: rxdrFix6ContextStatus,
+1214:             context_assigned_to: rxdrFix6ContextAssignedTo,
+1215:             has_case: rxdrFix6HasCase,
+1216:             has_pending_lead_review: rxdrFix6HasPendingLeadReview,
+1217:             has_approved_lead_review: rxdrFix6HasApprovedLeadReview,
+1218:             selected_soc_queue_snapshot: rxdrFix7QueueSnapshot
+1219:           }
+1220:         }, null, 2));
+1221:       } catch (error) {
+1222:         setHtml("investigation-context", errorBox("Investigation", error));
+1223:       }
+1224:     }
+1225: 
+1226:     async function workflowPost(action, body) {
+1227:       if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1228:       try {
+1229:         const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1230:         toast(`Alert ${action} completed`);
+1231:         await loadSoc();
+1232:         await selectAlert(state.selectedAlertId);
+1233:         return result;
+1234:       } catch (error) {
+1235:         toast(`${action} failed`, "bad");
+1236:         setHtml("selected-alert-box", errorBox(`Alert ${action}`, error));
+1237:       }
+1238:     }
+1239: 
+1240:     function rxdrCasesReadSelectedAlertId() {
+1241:       // READ-ONLY resolver.
+1242:       // This function must never write selected-alert localStorage keys.
+1243:       const keys = [
+1244:         "rxdr.buyer.alert",
+1245:         "rxdr.main.selectedAlert",
+1246:         "rxdr.selected.alert",
+1247:         "rxdr.safe.main.alert",
+1248:         "rxdr.final.selectedAlert",
+1249:         "rxdr.f1a.reliable.selectedAlert",
+1250:         "rxdr.ciso.selectedAlert"
+1251:       ];
+1252: 
+1253:       for (const k of keys) {
+1254:         const id = String(localStorage.getItem(k) || "").trim();
+1255:         if (id.startsWith("RXDR-ALERT-")) return id;
+1256:       }
+1257: 
+1258:       try {
+1259:         const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}";
+1260:         const snap = JSON.parse(raw);
+1261:         const sid = String(
+1262:           snap.__rxdr_selected_alert_id ||
+1263:           snap.alert_id ||
+1264:           snap.display_id ||
+1265:           snap._id ||
+1266:           snap.id ||
+1267:           ""
+1268:         ).trim();
+1269: 
+1270:         if (sid.startsWith("RXDR-ALERT-")) return sid;
+1271:       } catch (e) {}
+1272: 
+1273:       const fallback = String(state.selectedAlertId || "").trim();
+1274:       if (fallback.startsWith("RXDR-ALERT-")) return fallback;
+1275: 
+1276:       return "";
+1277:     }
+1278: 
+1279:     function rxdrCasesSetSelectedCaseOnly(caseId) {
+1280:       // CASE-ONLY state propagation.
+1281:       // Safe for Response Governance. Does not mutate selected alert.
+1282:       caseId = String(caseId || "").trim();
+1283:       if (!caseId) return;
+1284: 
+1285:       state.selectedCaseId = caseId;
+1286:       state.selectedResponseCaseId = caseId;
+1287: 

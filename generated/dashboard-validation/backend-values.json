@@ -1,0 +1,18 @@
+{
+  "api_status": "healthy",
+  "alerts": 4,
+  "cases": 3,
+  "response_playbooks": 4,
+  "response_actions": 1,
+  "compliance_evaluations": 2,
+  "compliance_score": "100",
+  "lifecycle_indices": 25,
+  "lifecycle_docs": 100,
+  "lifecycle_store_bytes": 390775,
+  "connector_checks": 5,
+  "gitops_status": "ready",
+  "tuning_recommendations": 1,
+  "suppression_rules": 1,
+  "model_card_status": "available",
+  "model_name": "raqeeb_isolation_forest"
+}

@@ -1,0 +1,114 @@
+{
+    "schema_version": "raqeeb.demo.core_functions_summary.v1",
+    "phase": "flight2b",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:29:28.838004Z",
+    "summary_counts": {
+        "total_alerts": 21,
+        "l1_queue": 17,
+        "l2_queue": 4,
+        "new": 16,
+        "investigating": 3,
+        "escalated": 0,
+        "high_or_critical": 21
+    },
+    "core_functions": [
+        {
+            "id": "core_01",
+            "name": "Dynamic Alert Pipeline",
+            "proof": "OpenSearch event/detection/alert/risk/ML/XAI counts",
+            "status": "ready",
+            "backend_routes": [
+                "/api/soc/workbench",
+                "/api/pipeline/intelligence/summary"
+            ]
+        },
+        {
+            "id": "core_02",
+            "name": "SOC Workflow and Case Management",
+            "proof": "Alert workflow state, cases, case-alert links, evidence records",
+            "status": "ready",
+            "backend_routes": [
+                "/api/soc/workbench",
+                "/api/cases"
+            ]
+        },
+        {
+            "id": "core_03",
+            "name": "Governed Response Actions",
+            "proof": "Pending/approved/executed response actions",
+            "status": "ready",
+            "backend_routes": [
+                "/api/response/actions"
+            ]
+        },
+        {
+            "id": "core_04",
+            "name": "SOC Lead Governance and ML Feedback",
+            "proof": "Closure reviews, false-positive reviews, ML feedback queue, suppression candidates",
+            "status": "ready",
+            "backend_routes": [
+                "/api/governance/lead-review/summary",
+                "/api/governance/ml-feedback"
+            ]
+        },
+        {
+            "id": "core_05",
+            "name": "Noise Reduction and Pipeline Funnel",
+            "proof": "Event-to-alert-to-case ratios and suppression candidates",
+            "status": "ready",
+            "backend_routes": [
+                "/api/noise-reduction/summary"
+            ]
+        },
+        {
+            "id": "core_06",
+            "name": "XAI and ML Transparency",
+            "proof": "ML model card, ML findings, XAI explanations, manual training run",
+            "status": "ready",
+            "backend_routes": [
+                "/api/ml/model-card",
+                "/api/xai/summary",
+                "/api/ml/training/summary"
+            ]
+        },
+        {
+            "id": "core_07",
+            "name": "Storage and Cost Optimization",
+            "proof": "Hot/warm/cold retention posture and index inventory",
+            "status": "ready",
+            "backend_routes": [
+                "/api/storage/cost-optimization/summary",
+                "/api/lifecycle/summary"
+            ]
+        },
+        {
+            "id": "core_08",
+            "name": "Role-Based SOC Operations",
+            "proof": "L1/L2/SOC Lead/Incident Commander/Executive API views",
+            "status": "ready",
+            "backend_routes": [
+                "/api/roles/catalog",
+                "/api/roles/view/soc_l1",
+                "/api/roles/view/soc_l2",
+                "/api/roles/view/soc_lead",
+                "/api/roles/view/incident_commander",
+                "/api/roles/view/executive_ciso"
+            ]
+        }
+    ],
+    "demo_guidance": {
+        "front_end_validation_later": true,
+        "recommended_demo_flow": [
+            "Run brute-force demo",
+            "Open SOC Analyst L1 view",
+            "Select alert and investigate",
+            "Create case and evidence",
+            "Create response action",
+            "Switch to SOC Lead and approve",
+            "Approve true/false-positive decision",
+            "Show ML feedback and manual training run",
+            "Show CISO value summary and storage posture"
+        ]
+    }
+}

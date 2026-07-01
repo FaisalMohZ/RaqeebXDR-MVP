@@ -1,0 +1,26 @@
+5164:            "lead_assign_l1",
+5165:            "lead_assign_l2",
+5169:            "lead_reject_return"
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+5268:    elif action == "lead_assign_l1" and role == "soc_lead":
+5271:    elif action == "lead_assign_l2" and role == "soc_lead":
+5336:    elif action == "lead_reject_return" and role == "soc_lead":
+5720:    if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+5727:        m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+5761:            elif action == "lead_reject_return":
+6299:    if action in ["lead_reject_return", "lead_assign_l1"]:
+6303:    if action == "lead_assign_l2":
+6312:    if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+6328:            alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+8095:# - Closed archive should not be returned through lead_reject_return; use future reopen flow.
+8105:    "lead_reject_return",
+8106:    "lead_assign_l1",
+8107:    "lead_assign_l2",
+8325:    elif action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+8600:            if action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+8622:                "lead_reject_return",
+8623:                "lead_assign_l1",
+8624:                "lead_assign_l2",
+8712:            elif action == "lead_reject_return":
+8728:            elif action == "lead_assign_l1":
+8743:            elif action == "lead_assign_l2":

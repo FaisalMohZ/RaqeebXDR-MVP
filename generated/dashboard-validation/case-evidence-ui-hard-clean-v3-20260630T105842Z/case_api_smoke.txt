@@ -1,0 +1,6 @@
+status= ready
+schema_version= raqeeb.case.list.explicit.v2
+explicit_case_filter= True
+api_cases_count= 18
+bad_non_explicit_rows= 0
+bad_placeholder_rows= 0

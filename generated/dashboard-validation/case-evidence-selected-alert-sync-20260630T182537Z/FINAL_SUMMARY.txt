@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-evidence-selected-alert-sync-20260630T182537Z
+checkpoint_ui=generated/stable-checkpoints/index.CASE_EVIDENCE_SELECTED_ALERT_SYNC.20260630T182537Z.html
+status=PASS

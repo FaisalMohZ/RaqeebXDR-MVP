@@ -1,0 +1,111 @@
+        try {
+          await selectAlert(alertId);
+        } catch (error) {
+          setHtml("investigation-context", errorBox("Select alert", error));
+        }
+      }, false);
+
+
+document.getElementById("assign-alert").addEventListener("click", () => workflowPost("assign", {
+        assigned_to: actor(),
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("set-investigating").addEventListener("click", () => workflowPost("status", {
+        status: "investigating",
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("set-alert-status").addEventListener("click", () => workflowPost("status", {
+        status: document.getElementById("alert-status").value,
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("add-alert-note").addEventListener("click", () => workflowPost("notes", {
+        note: document.getElementById("alert-note").value,
+        author: actor(),
+        actor: actor(),
+        actor_role: actor()
+      }));
+
+      document.getElementById("create-case-from-alert").addEventListener("click", async () => {
+        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+        try {
+          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+            title: `Investigation for ${state.selectedAlertId}`,
+            priority: "high",
+            severity: "high",
+            assigned_to: actor(),
+            actor: actor()
+          });
+          toast("Case created");
+          await loadCases();
+          if (result.case_id) await selectCase(result.case_id);
+        } catch (error) {
+          toast("Case creation failed", "bad");
+          setHtml("selected-case-box", errorBox("Create case", error));
+        }
+      });
+
+      document.getElementById("set-case-status").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+            status: document.getElementById("case-status").value,
+            actor: actor()
+          });
+          toast("Case status updated");
+          await loadCases();
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Case status", error));
+        }
+      });
+
+      document.getElementById("add-case-note").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+            note: document.getElementById("case-note").value,
+            author: actor(),
+            actor: actor()
+          });
+          toast("Case note added");
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Case note", error));
+        }
+      });
+
+      document.getElementById("add-evidence").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+            title: document.getElementById("evidence-title").value || "Dashboard evidence metadata",
+            description: document.getElementById("evidence-description").value || "Evidence metadata added from dashboard",
+            evidence_type: "dashboard_note",
+            source_uri: `dashboard://case/${state.selectedCaseId}`,
+            actor: actor()
+          });
+          toast("Evidence metadata added");
+          await loadCases();
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Add evidence", error));
+        }
+      });
+
+      const createResponseButton = document.getElementById("create-response-action");
+      if (createResponseButton) createResponseButton.addEventListener("click", createResponseActionFromCase);
+
+      const approveResponseButton = document.getElementById("approve-response");
+      if (approveResponseButton) approveResponseButton.addEventListener("click", () => responsePost("approve"));
+
+      const rejectResponseButton = document.getElementById("reject-response");
+      if (rejectResponseButton) rejectResponseButton.addEventListener("click", () => responsePost("reject"));
+
+      const executeResponseButton = document.getElementById("execute-response");
+      if (executeResponseButton) executeResponseButton.addEventListener("click", () => responsePost("execute"));
+
+      document.getElementById("run-compliance").addEventListener("click", async () => {
+        try {

@@ -1,0 +1,9 @@
+FRONTEND PASS: SOC/XDR Command Center
+FRONTEND PASS: Run Brute Force
+FRONTEND PASS: SOC Analyst Queue
+FRONTEND PASS: Executive Overview
+FRONTEND PASS: Assign to Current Analyst
+FRONTEND PASS: Create Case
+FRONTEND PASS: Approve
+FRONTEND PASS: Execute Simulated
+FRONTEND PASS: Run Compliance Evaluation

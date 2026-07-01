@@ -1,0 +1,121 @@
+417:        <button data-view="investigation">Investigation Workbench</button>
+543:          <h2>Investigation Workbench</h2>
+661:            <h3>Suppression Rules</h3>
+729:      selectedAlertId: null,
+927:        safe("/api/suppressions/rules", { rules: [] })
+936:      const suppressionCount = (suppressions.rules || suppressions.suppressions || suppressions.items || []).length;
+946:        ["Tuning/Suppressions", `${tuningCount}/${suppressionCount}`, "recommendations / rules", "warn"]
+965:        ["Suppression rules", suppressionCount]
+971:        { label: "Rule", value: a => a.rule_name },
+984:          { label: "Rule", value: a => a.rule_name },
+999:      state.selectedAlertId = displayId;
+1003:        ["Rule", alert.rule_name || ""],
+1014:      const id = state.selectedAlertId;
+1031:          state.selectedAlertId ||
+1033:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1038:          ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix6ResolvedAlertId)}`).catch(() => ({}))
+1197:          ["Rule", alert.rule_name || "not loaded"],
+1227:      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1229:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1232:        await selectAlert(state.selectedAlertId);
+1245:        "rxdr.main.selectedAlert",
+1248:        "rxdr.final.selectedAlert",
+1249:        "rxdr.f1a.reliable.selectedAlert",
+1250:        "rxdr.ciso.selectedAlert"
+1273:      const fallback = String(state.selectedAlertId || "").trim();
+1305:        const ctx = await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(alertId)}`);
+1316:          ["Linked Case", caseId || "not created"],
+1951:        safe("/api/suppressions/rules", { rules: [] })
+1967:        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+1972:      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+1973:      setHtml("suppression-box", table(rules, [
+1975:        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+1978:      ], "No suppression rules returned."));
+2030:        safe("/api/suppressions/rules", { rules: [] })
+2054:        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+2059:      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+2060:      setHtml("platform-suppressions-box", table(rules, [
+2062:        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+2065:      ], "No suppression rules returned."));
+2131:        state.selectedAlertId = alertId;
+2135:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2170:        const selectedAlertForCase = rxdrCasesReadSelectedAlertId();
+2171:        if (!selectedAlertForCase) return toast("Select an alert first", "bad");
+2174:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(selectedAlertForCase)}`, {
+2175:            title: `Investigation for ${selectedAlertForCase}`,
+2333:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2614:    selectedAlert = alertId;
+2621:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2623:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2624:    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2625:    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+3108:function selectedAlertObject() {
+3114:        if (rs[i].alert_id === selectedAlert) return rs[i];
+3121:      if (q[j].alert_id === selectedAlert) return q[j];
+3166:      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+3193:      var rowClass = alertId === selectedAlert ? "selected" : "";
+3218:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3417:          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+3472:      if (selectedAlert) {
+3477:            if (r.alert_id === selectedAlert) exists = true;
+3481:            if (a.alert_id === selectedAlert) exists = true;
+3486:          selectedAlert = "";
+3505:    selectedAlert = "";
+3514:    selectedAlert = alertId || "";
+3517:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3522:    // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+3527:        return id === selectedAlert;
+3530:      if (selectedAlert) {
+3531:        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3538:    syncOriginalSelection(selectedAlert);
+3544:      var row = selectedAlertObject ? selectedAlertObject() : null;
+3638:      selectedAlert ||
+3641:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3649:    selectedAlert = alertBefore;
+3681:      rule_id: "RXDR-RULE-0001"
+3743:        selectedAlert = "";
+3755:      selectedAlert = alertBefore;
+3773:          // escalated/investigating snapshot that misleads Investigation Workbench.
+3928:  function selectedAlert() {
+3931:           localStorage.getItem("rxdr.main.selectedAlert") ||
+4033:    if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;
+4035:    var alertId = selectedAlert();
+4050:      var ctx = await getJson(apiBase() + "/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId));
+4198:/* RXDR FIX 9 Reliable Investigation Workbench Loader */
+4237:  function selectedAlertId() {
+4241:      localStorage.getItem("rxdr.main.selectedAlert") ||
+4243:      localStorage.getItem("rxdr.final.selectedAlert") ||
+4362:    const alertId = selectedAlertId();
+4392:      const ctx = await getJson("/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId));
+4415:        ["Rule", first([snap.rule_name, snap.rule_id, c.title], "not loaded")],
+4421:        ["Linked Case", first([cc.case_id, c.case_id], "no case linked")],
+4455:    // Do not refresh Investigation Workbench on action buttons.
+4486:   - Restore Investigation Workbench selection from SOC L1/L2/Lead rows.
+4517:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4519:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4520:      localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4521:      localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4609:      // When user navigates to Investigation Workbench, render using the already-selected alert.
+4632:      localStorage.getItem("rxdr.main.selectedAlert") ||
+4749:      "rxdr.selectedAlert",
+4751:      "selectedAlertId",
+4752:      "rxdr.case.selectedAlert",
+4753:      "rxdr.soc.selectedAlert"
+4777:      if (window.state && window.state.selectedAlertId) {
+4778:        return String(window.state.selectedAlertId);
+4783:      if (window.state && window.state.selectedAlert && typeof window.state.selectedAlert === "object") {
+4785:          window.state.selectedAlert.alert_id ||
+4786:          window.state.selectedAlert.display_id ||
+4787:          window.state.selectedAlert._id ||
+4788:          window.state.selectedAlert.id ||
+5121:  function selectedAlertId() {
+5124:      "rxdr.selectedAlert",
+5126:      "selectedAlertId",
+5127:      "rxdr.case.selectedAlert",
+5128:      "rxdr.soc.selectedAlert"
+5152:      if (window.state && window.state.selectedAlertId) return String(window.state.selectedAlertId);
+5153:      if (window.state && window.state.selectedAlert) {
+5154:        var a = window.state.selectedAlert;
+5267:      var res = await fetch(apiBase() + "/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId), {
+5337:    var alertId = selectedAlertId();
+5393:    var alertId = selectedAlertId();

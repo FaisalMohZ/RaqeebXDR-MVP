@@ -1,0 +1,6 @@
+selected_alert_render_has_linked_case= False
+selected_alert_render_has_workflow_status= False
+selected_alert_render_has_soc_lead_review= False
+selected_alert_render_has_selected_soc_alert= False
+select_case_has_json_block= False
+PASS: Case & Evidence renderer is minimal and selected case renderer is clean

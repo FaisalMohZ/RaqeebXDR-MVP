@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-side-panel-global-bridge-20260630T192351Z
+checkpoint_ui=generated/stable-checkpoints/index.CASE_SIDE_PANEL_GLOBAL_BRIDGE.20260630T192351Z.html
+status=PASS

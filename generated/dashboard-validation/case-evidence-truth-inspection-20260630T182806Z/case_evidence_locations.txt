@@ -1,0 +1,13 @@
+572:            <div id="case-readonly-selected-alert" class="notice">No SOC alert selected.</div>
+573:            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+579:            <div id="selected-case-box" class="notice">No case selected.</div>
+1240:    function rxdrCasesNormalizeAlertId(value) {
+1273:    function rxdrCasesReadSelectedAlertId() {
+1426:    function rxdrCasesSetCaseControlsVisible(visible) {
+1472:    async function rxdrCasesRenderReadonlySelectedAlert() {
+1524:            ${createDisabled ? "Open case already exists" : "Create Case from Selected Alert"}
+1554:    async function rxdrCreateCaseForSelectedAlertModel(alertId) {
+1599:    async function loadCases() {
+1605:          setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1627:    async function selectCase(caseId) {
+1632:        setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));

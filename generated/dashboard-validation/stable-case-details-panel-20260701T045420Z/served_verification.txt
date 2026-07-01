@@ -1,0 +1,3 @@
+served_stable_details_panel_count=1
+served_severity_priority_context_count=1
+served_priority_source_count=1

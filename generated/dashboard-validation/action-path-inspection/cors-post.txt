@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+date: Mon, 29 Jun 2026 09:26:13 GMT
+server: uvicorn
+content-length: 727
+content-type: application/json
+
+{"schema_version":"raqeeb.soc.lead_action.fix20a.v1","status":"ok","action":"lead_reject_return","alert_id":"RXDR-ALERT-1131FDCF","assigned_to":"l1-analyst-01","queue":"soc_l1","review":{"review_id":"REV-4d43c3b8c6fd4e07","alert_id":"RXDR-ALERT-1131FDCF","case_id":"CASE-a4d1470545504046","rule_id":"RXDR-RULE-0001","review_type":"closure","requested_by":"l1-analyst-01","reviewed_by":"soc-lead-01","review_status":"rejected","decision":"returned_to_investigation","label":"true_positive_candidate","reason":"cors_probe","comment":"cors probe","created_at":"2026-06-27T18:35:58.304800+00:00","updated_at":"2026-06-29T09:26:13.503405+00:00"},"workflow":{"updated":1,"inserted":0},"ml_feedback":null,"suppression_candidate":null}

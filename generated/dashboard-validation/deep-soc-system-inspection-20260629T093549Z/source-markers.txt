@@ -1,0 +1,58 @@
+---- UI markers ----
+362:<style id="rxdr-fix13e-view-tabs-style">
+1011:        // RXDR FIX 4 visible authoritative workflow
+1013:        // RXDR FIX 6 investigation effective workflow status
+1033:        // RXDR FIX 7:
+2000:      // RXDR FIX 8 safe selected-alert bridge
+2490:    // RXDR FIX 7:
+2606:  // RXDR FIX 19A canonical SOC workflow helpers START
+2821:  // RXDR FIX 19A canonical SOC workflow helpers END
+3233:      // RXDR FIX 14B lead supervisory merged queue
+3316:    // RXDR FIX 7:
+3339:    // RXDR FIX 11:
+3466:    // RXDR FIX 11:
+3480:    // RXDR FIX 8: action buttons must run actions only, not also row selection.
+3868:<script id="rxdr-fix9-reliable-investigation-workbench">
+3869:/* RXDR FIX 9 Reliable Investigation Workbench Loader */
+4125:    // RXDR FIX 11:
+4154:<script id="rxdr-fix12b-passive-selection-bridge">
+4155:/* RXDR FIX 12B Passive SOC Selection Bridge Only
+4319:<!-- RXDR FIX 7 Workbench Row Snapshot -->
+4323:<!-- RXDR FIX 11 Button Stability -->
+4325:<!-- RXDR FIX 13E SOC Role Summary Filters -->
+4327:<!-- RXDR FIX 14B Functional SOC Filters -->
+4329:<!-- RXDR FIX 16D DOM API SOC Filters -->
+4331:<!-- RXDR FIX 16E DOM API SOC Filters -->
+4333:<!-- RXDR FIX 16F Native Table SOC Filters -->
+4335:<!-- RXDR FIX 16G Selection Stability -->
+4337:<!-- RXDR FIX 16H Preserve Filter After Selection -->
+4339:<!-- RXDR FIX 18 Native Render Filtered Table -->
+4341:<!-- RXDR FIX 19A Simplified SOC Workflow Buckets -->
+4343:<!-- RXDR FIX 20B SOC Lead Action Gating -->
+4345:<!-- RXDR FIX 20A-2 JSON Safe and Authoritative Status -->
+4347:<!-- RXDR FIX 20A-4 Clear Stale Lock -->
+
+---- API markers ----
+6597:# RXDR FIX 1 Workflow Status Semantics
+6657:        print("RXDR FIX1 bootstrap warning:", e)
+6663:    print("RXDR FIX1 startup warning:", e)
+6836:        print("RXDR FIX1 write workflow warning:", alert_id, status, assigned_to, e)
+6906:# RXDR FIX 1B Source Alert Workflow Semantics
+6960:        print("RXDR FIX1B bootstrap warning:", e)
+6966:    print("RXDR FIX1B startup warning:", e)
+7105:        print("RXDR FIX1B write workflow warning:", alert_id, status, assigned_to, e)
+7179:# RXDR FIX 1C Selected Alert Workflow Reader
+7318:# RXDR FIX 5 Authoritative Role Queue Middleware
+7533:# RXDR FIX 5B Role Queue CORS restored
+7537:# RXDR FIX 10 Batch Role Queue Enrichment
+7697:        print("RXDR FIX10 workflow batch warning:", e)
+7703:        print("RXDR FIX10 review batch warning:", e)
+7740:# RXDR FIX 10 Batch Role Queue Enrichment
+7744:# RXDR FIX 15 Role Queue Closed Archive Source
+8088:# RXDR FIX 15 Role Queue Closed Archive Source
+8090:# RXDR FIX 20A SOC LEAD DECISION SEMANTICS START
+8846:# RXDR FIX 20A SOC LEAD DECISION SEMANTICS END
+8848:# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS START
+9227:# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS END
+9229:# RXDR FIX 20A-4 Clear Stale Lock
+9231:# RXDR FIX 20D-CORS SOC Action POST Headers

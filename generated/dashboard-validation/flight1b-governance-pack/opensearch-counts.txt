@@ -1,0 +1,60 @@
+--- sec-governance-000001 ---
+{
+    "count": 29,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-ml-feedback-000001 ---
+{
+    "count": 2,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-suppressions-000001 ---
+{
+    "count": 1,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-governance-000001 ---
+{
+    "count": 33,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-ml-feedback-000001 ---
+{
+    "count": 4,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-suppressions-000001 ---
+{
+    "count": 2,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}

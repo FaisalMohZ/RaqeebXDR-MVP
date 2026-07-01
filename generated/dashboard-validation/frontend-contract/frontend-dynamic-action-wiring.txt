@@ -1,0 +1,7 @@
+1231:      document.getElementById("assign-alert").addEventListener("click", () => workflowPost("assign", {
+1236:      document.getElementById("set-investigating").addEventListener("click", () => workflowPost("status", {
+1241:      document.getElementById("set-alert-status").addEventListener("click", () => workflowPost("status", {
+1246:      document.getElementById("add-alert-note").addEventListener("click", () => workflowPost("notes", {
+1340:      document.getElementById("approve-response").addEventListener("click", () => responsePost("approve"));
+1341:      document.getElementById("reject-response").addEventListener("click", () => responsePost("reject"));
+1342:      document.getElementById("execute-response").addEventListener("click", () => responsePost("execute"));

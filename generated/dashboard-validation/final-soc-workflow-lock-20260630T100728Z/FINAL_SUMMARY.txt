@@ -1,0 +1,5 @@
+output_dir=generated/dashboard-validation/final-soc-workflow-lock-20260630T100728Z
+checkpoint_api=generated/stable-checkpoints/main.SOC_WORKFLOW_LOCKED.20260630T100728Z.py
+checkpoint_ui=generated/stable-checkpoints/index.SOC_WORKFLOW_LOCKED.20260630T100728Z.html
+checkpoint_db=generated/stable-checkpoints/postgres.SOC_WORKFLOW_LOCKED.20260630T100728Z.sql
+status=PASS

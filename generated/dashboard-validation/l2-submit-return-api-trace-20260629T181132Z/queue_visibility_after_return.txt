@@ -1,0 +1,6 @@
+-- soc_l1
+status= returned_to_investigation assigned= l2-analyst-01 queue= soc_l2 aw= {'status': 'returned_to_investigation', 'raw_status': 'returned_to_investigation', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'lock': '', 'case_id': 'CASE-4e8e5890ebd14adc', 'closure_disposition': None, 'updated_at': '2026-06-29T18:11:34.979108+00:00'}
+-- soc_l2
+status= returned_to_investigation assigned= l2-analyst-01 queue= soc_l2 aw= {'status': 'returned_to_investigation', 'raw_status': 'returned_to_investigation', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'lock': '', 'case_id': 'CASE-4e8e5890ebd14adc', 'closure_disposition': None, 'updated_at': '2026-06-29T18:11:34.979108+00:00'}
+-- soc_lead
+status= returned_to_investigation assigned= l2-analyst-01 queue= soc_l2 aw= {'status': 'returned_to_investigation', 'raw_status': 'returned_to_investigation', 'assigned_to': 'l2-analyst-01', 'queue': 'soc_l2', 'lock': '', 'case_id': 'CASE-4e8e5890ebd14adc', 'closure_disposition': None, 'updated_at': '2026-06-29T18:11:34.979108+00:00'}

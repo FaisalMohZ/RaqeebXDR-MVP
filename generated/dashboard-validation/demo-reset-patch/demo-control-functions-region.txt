@@ -1,0 +1,56 @@
+    }
+
+    async function safe(path, fallback) {
+      try { return await get(path); }
+      catch (error) { return { ...fallback, _error: error.message }; }
+    }
+
+    function setView(view) {
+      state.view = view;
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${view}`).classList.add("active");
+
+      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      const label = document.querySelector(`.nav button[data-view="${view}"]`)?.textContent || view;
+      document.getElementById("current-view-title").textContent = label;
+
+      loadView(view);
+    }
+
+    async function checkApi() {
+      try {
+        const health = await get("/health");
+        document.getElementById("api-status").textContent = health.status || "healthy";
+      } catch (error) {
+        document.getElementById("api-status").textContent = "API unavailable";
+      }
+    }
+
+    async function loadDemo() {
+      try {
+        const [status, pipeline] = await Promise.all([
+          safe("/api/demo/status", {}),
+          safe("/api/system/pipeline/status", {})
+        ]);
+        setHtml("demo-status", kv([
+          ["Status", status.status || status.demo_status || status._error || "available"],
+          ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
+          ["Service", status.service || "dashboard-api"],
+          ["Schema", status.schema_version || "not reported"]
+        ]) + jsonBlock(status));
+        setHtml("demo-pipeline", jsonBlock(pipeline));
+      } catch (error) {
+        setHtml("demo-status", errorBox("Demo Control", error));
+      }
+    }
+
+    async function runDemoAction(label, path, body = {}) {
+      setText("demo-output", `${label} running...`);
+      try {
+        const result = await post(path, body);
+        setText("demo-output", JSON.stringify(result, null, 2));
+        toast(`${label} completed`);
+        await Promise.all([loadDemo(), loadExecutive(), loadSoc()]);
+      } catch (error) {
+        setText("demo-output", `${label} failed: ${error.message}`);
+        toast(`${label} failed`, "bad");

@@ -1,0 +1,112 @@
+services/endpoint-simulator/app.py:13:RAW_ENDPOINT_TOPIC = os.getenv("RAW_ENDPOINT_TOPIC", "raw.endpoint")
+services/endpoint-simulator/app.py:22:    demo_run_id: str | None = None
+services/endpoint-simulator/app.py:27:    "brute_force_success": {
+services/endpoint-simulator/app.py:131:    demo_run_id: str,
+services/endpoint-simulator/app.py:142:        "demo_run_id": demo_run_id,
+services/endpoint-simulator/app.py:178:def emit_scenarios(demo_run_id: str, scenario_ids: list[str]) -> list[dict[str, Any]]:
+services/endpoint-simulator/app.py:190:                    demo_run_id=demo_run_id,
+services/endpoint-simulator/app.py:197:                    RAW_ENDPOINT_TOPIC,
+services/endpoint-simulator/app.py:218:        "raw_endpoint_topic": RAW_ENDPOINT_TOPIC,
+services/endpoint-simulator/app.py:246:def emit_single_scenario(scenario_id: str, demo_run_id: str | None = None) -> dict[str, Any]:
+services/endpoint-simulator/app.py:247:    run_id = demo_run_id or f"demo-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+services/endpoint-simulator/app.py:254:        "demo_run_id": run_id,
+services/endpoint-simulator/app.py:255:        "topic": RAW_ENDPOINT_TOPIC,
+services/endpoint-simulator/app.py:265:    run_id = request.demo_run_id or f"demo-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+services/endpoint-simulator/app.py:278:        "demo_run_id": run_id,
+services/endpoint-simulator/app.py:279:        "topic": RAW_ENDPOINT_TOPIC,
+services/layer3-storage-ml-analytics/xai/app.py:193:        "demo_run_id": ml_finding.get("demo_run_id", ""),
+services/layer3-storage-ml-analytics/detection/app/main.py:86:        "demo_run_id": event.get("demo_run_id"),
+services/layer3-storage-ml-analytics/detection/app/main.py:121:        "demo_run_id": event.get("demo_run_id"),
+services/layer3-storage-ml-analytics/risk/app/main.py:103:        "demo_run_id": alert.get("demo_run_id"),
+services/layer3-storage-ml-analytics/ml/features.py:282:        "demo_run_id": _get_any(event, ["demo_run_id"], ""),
+services/layer3-storage-ml-analytics/ml/score_iforest.py:124:        "demo_run_id": meta.get("demo_run_id", ""),
+services/layer1-intake-normalization/app/main.py:17:RAW_TOPIC = "raw.endpoint"
+services/layer1-intake-normalization/app/main.py:19:DLQ_TOPIC = "dlq.invalid"
+services/layer1-intake-normalization/app/main.py:27:    "dlq_written": 0,
+services/layer1-intake-normalization/app/main.py:37:    required = ["event_id", "demo_run_id", "data_origin", "correlation_id", "lineage_id", "source_type"]
+services/layer1-intake-normalization/app/main.py:49:        "demo_run_id": event["demo_run_id"],
+services/layer1-intake-normalization/app/main.py:65:def dlq_record(raw_payload, reason):
+services/layer1-intake-normalization/app/main.py:67:        "schema_version": "raqeeb.dlq.v1",
+services/layer1-intake-normalization/app/main.py:69:        "event_id": raw_payload.get("event_id") or "dlq-" + str(uuid4()),
+services/layer1-intake-normalization/app/main.py:70:        "demo_run_id": raw_payload.get("demo_run_id", "unknown"),
+services/layer1-intake-normalization/app/main.py:74:        "pipeline_stage": "layer1.dlq",
+services/layer1-intake-normalization/app/main.py:84:def index_dlq(record):
+services/layer1-intake-normalization/app/main.py:85:    url = f"{OPENSEARCH_URL}/sec-dlq-000001/_doc/{record['event_id']}"
+services/layer1-intake-normalization/app/main.py:114:                    rec = dlq_record(raw, reason)
+services/layer1-intake-normalization/app/main.py:115:                    producer.send(DLQ_TOPIC, rec)
+services/layer1-intake-normalization/app/main.py:117:                    index_dlq(rec)
+services/layer1-intake-normalization/app/main.py:118:                    stats["dlq_written"] += 1
+services/layer2-enrichment-routing/threat-intel/app/main.py:66:                    "demo_run_id": event.get("demo_run_id"),
+apps/dashboard-ui/index.html:817:          ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
+apps/dashboard-ui/index.html:818:          ["last_dashboard_demo_run_id", state.lastDemoRunId || localStorage.getItem("rxdr.lastDemoRunId") || "not captured yet"],
+apps/dashboard-ui/index.html:834:          result.demo_run_id ||
+apps/dashboard-ui/index.html:835:          result.current_demo_run_id ||
+apps/dashboard-ui/index.html:837:          body.demo_run_id ||
+apps/dashboard-ui/index.html:1249:          "Enter demo_run_id to reset. This resets only that demo run, not all data.",
+apps/dashboard-ui/index.html:1254:          toast("Demo reset cancelled: demo_run_id is required", "bad");
+apps/dashboard-ui/index.html:1259:        if (confirm(`Reset only demo_run_id ${cleanRunId}?`)) {
+apps/dashboard-ui/index.html:1260:          runDemoAction("Reset demo data", "/api/demo/reset", { demo_run_id: cleanRunId });
+apps/dashboard-ui/index.html:1265:        scenario_id: "brute_force_success",
+apps/dashboard-ui/index.html:1266:        scenario: "brute_force_success"
+apps/dashboard-api/app/main.py:2908:RAW_ENDPOINT_TOPIC = os.getenv("RAW_ENDPOINT_TOPIC", "raw.endpoint")
+apps/dashboard-api/app/main.py:2918:    "sec-dlq-000001",
+apps/dashboard-api/app/main.py:2969:def _phase10_delete_demo_docs(demo_run_id: str) -> list[dict[str, Any]]:
+apps/dashboard-api/app/main.py:2976:                    {"term": {"demo_run_id.keyword": demo_run_id}},
+apps/dashboard-api/app/main.py:2977:                    {"term": {"demo_run_id": demo_run_id}},
+apps/dashboard-api/app/main.py:3045:        "raw_endpoint_topic": RAW_ENDPOINT_TOPIC,
+apps/dashboard-api/app/main.py:3068:        "raw_endpoint_topic": RAW_ENDPOINT_TOPIC,
+apps/dashboard-api/app/main.py:3078:    demo_run_id = str(payload.get("demo_run_id", "")).strip()
+apps/dashboard-api/app/main.py:3080:    if not demo_run_id:
+apps/dashboard-api/app/main.py:3081:        raise HTTPException(status_code=400, detail="demo_run_id is required")
+apps/dashboard-api/app/main.py:3083:    results = _phase10_delete_demo_docs(demo_run_id)
+apps/dashboard-api/app/main.py:3091:        "demo_run_id": demo_run_id,
+apps/dashboard-api/app/main.py:3100:    demo_run_id = str(payload.get("demo_run_id", "")).strip() or f"demo-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+apps/dashboard-api/app/main.py:3108:            params={"demo_run_id": demo_run_id},
+apps/dashboard-api/app/main.py:3125:        "demo_run_id": demo_run_id,
+apps/dashboard-api/app/main.py:3134:    demo_run_id = str(payload.get("demo_run_id", "")).strip() or f"demo-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+apps/dashboard-api/app/main.py:3137:    replay_payload: dict[str, Any] = {"demo_run_id": demo_run_id}
+apps/dashboard-api/app/main.py:3162:        "demo_run_id": demo_run_id,
+configs/connectors/catalog.json:12:      "data_topics": ["raw.endpoint"],
+configs/connectors/catalog.json:23:      "data_topics": ["raw.endpoint", "normalized.security", "enriched.security", "alerts.security", "ml.findings"],
+scripts/run_full_demo.sh:4:DEMO_RUN_ID="${1:-${DEMO_RUN_ID:-demo-$(date -u +%Y%m%dT%H%M%SZ)}}"
+scripts/run_full_demo.sh:7:echo "DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/run_full_demo.sh:9:echo "${DEMO_RUN_ID}" >/tmp/raqeeb_phase10_demo_run_id.txt
+scripts/run_full_demo.sh:16:DEMO_RUN_ID="${DEMO_RUN_ID}" bash scripts/reset_demo_data.sh "${DEMO_RUN_ID}"
+scripts/run_full_demo.sh:58:  -d "{\"demo_run_id\":\"${DEMO_RUN_ID}\"}" \
+scripts/run_full_demo.sh:69:assert data["topic"] == "raw.endpoint", data
+scripts/run_full_demo.sh:77:bash scripts/validate_phase.sh "${DEMO_RUN_ID}"
+scripts/run_full_demo.sh:79:echo "PASS: Phase 10 full demo run completed for DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/run_layer2_test.sh:7:EVENT='{"event_id":"rxdr-l2-valid-0001","demo_run_id":"demo-phase03","data_origin":"demo","correlation_id":"corr-phase03-0001","lineage_id":"lin-phase03-0001","source_type":"endpoint","host_name":"demo-host-01","user_name":"alice","source_ip":"10.10.10.5","event_dataset":"auth","message":"successful login from suspicious source"}'
+scripts/run_layer2_test.sh:9:printf '%s\n' "$EVENT" | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic raw.endpoint
+scripts/validate_phase.sh:4:DEMO_RUN_ID="${1:-${DEMO_RUN_ID:-}}"
+scripts/validate_phase.sh:6:if [ -z "${DEMO_RUN_ID}" ]; then
+scripts/validate_phase.sh:7:  if [ -f /tmp/raqeeb_phase10_demo_run_id.txt ]; then
+scripts/validate_phase.sh:8:    DEMO_RUN_ID="$(cat /tmp/raqeeb_phase10_demo_run_id.txt)"
+scripts/validate_phase.sh:10:    echo "FAIL: DEMO_RUN_ID not supplied and /tmp/raqeeb_phase10_demo_run_id.txt not found"
+scripts/validate_phase.sh:16:echo "DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/validate_phase.sh:36:assert health["raw_endpoint_topic"] == "raw.endpoint", health
+scripts/validate_phase.sh:52:    "brute_force_success",
+scripts/validate_phase.sh:97:grep -q '^raw.endpoint$' /tmp/phase10_validate_topics.txt
+scripts/validate_phase.sh:102:echo "== 5. Validate emitted demo_run_id exists on raw.endpoint =="
+scripts/validate_phase.sh:103:RAW_SAMPLE="/tmp/phase10_validate_raw_endpoint_sample.jsonl"
+scripts/validate_phase.sh:109:  --topic raw.endpoint \
+scripts/validate_phase.sh:120:grep -q "\"demo_run_id\": \"${DEMO_RUN_ID}\"" "${RAW_SAMPLE}"
+scripts/validate_phase.sh:122:echo "PASS: raw.endpoint contains DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/validate_phase.sh:148:echo "PASS: Phase 10 demo validation completed for DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/run_layer1_test.sh:7:VALID='{"event_id":"rxdr-l1-valid-0001","demo_run_id":"demo-phase02","data_origin":"demo","correlation_id":"corr-phase02-0001","lineage_id":"lin-phase02-0001","source_type":"endpoint","host_name":"demo-host-01","user_name":"alice","source_ip":"10.10.10.5","event_dataset":"auth","message":"successful login"}'
+scripts/run_layer1_test.sh:10:printf '%s\n%s\n' "$VALID" "$INVALID" | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic raw.endpoint
+scripts/run_layer1_test.sh:15:curl -fsS http://localhost:9200/sec-dlq-000001/_count?pretty
+scripts/create_indices.sh:51:        "demo_run_id": {"type": "keyword"},
+scripts/create_indices.sh:94:sec-dlq-000001
+scripts/create_topics.sh:7:raw.endpoint
+scripts/create_topics.sh:12:dlq.invalid
+scripts/reset_demo_data.sh:4:DEMO_RUN_ID="${1:-${DEMO_RUN_ID:-phase10-demo}}"
+scripts/reset_demo_data.sh:8:echo "DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/reset_demo_data.sh:10:export DEMO_RUN_ID
+scripts/reset_demo_data.sh:16:demo_run_id = os.environ["DEMO_RUN_ID"]
+scripts/reset_demo_data.sh:23:                {"term": {"demo_run_id.keyword": demo_run_id}},
+scripts/reset_demo_data.sh:24:                {"term": {"demo_run_id": demo_run_id}}
+scripts/reset_demo_data.sh:41:  sec-dlq-000001
+scripts/reset_demo_data.sh:49:echo "PASS: Phase 10 demo reset completed for DEMO_RUN_ID=${DEMO_RUN_ID}"
+scripts/run_layer3_detection_test.sh:8:EVENT="{\"event_id\":\"$EVENT_ID\",\"demo_run_id\":\"demo-phase04\",\"data_origin\":\"demo\",\"correlation_id\":\"corr-phase04-$EVENT_ID\",\"lineage_id\":\"lin-phase04-$EVENT_ID\",\"source_type\":\"endpoint\",\"host_name\":\"demo-host-01\",\"user_name\":\"alice\",\"source_ip\":\"10.10.10.5\",\"event_dataset\":\"auth\",\"message\":\"brute force success after failed login count 8\"}"
+scripts/run_layer3_detection_test.sh:10:printf '%s\n' "$EVENT" | docker compose exec -T kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic raw.endpoint

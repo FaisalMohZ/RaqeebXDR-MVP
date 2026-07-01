@@ -1,0 +1,314 @@
+----- lifecycle summary -----
+{
+    "schema_version": "raqeeb.lifecycle.summary.v1",
+    "phase": "phase08",
+    "service": "dashboard-api",
+    "count": 3,
+    "snapshots": [
+        {
+            "snapshot_id": "LFC-e577efb74b3b4f76",
+            "total_indices": 25,
+            "total_docs": 116,
+            "total_store_bytes": 422926,
+            "hot_days": 30,
+            "warm_days": 180,
+            "cold_days": 365,
+            "estimated_monthly_growth_bytes": 12687780,
+            "recommendations": {
+                "cold_tier": {
+                    "days": 365,
+                    "purpose": "Long-term retention evidence with reduced query expectations."
+                },
+                "cost_controls": [
+                    "Move verbose logs from hot to warm after active investigation period.",
+                    "Retain audit, case, evidence, response, compliance, and lifecycle indices longer than noisy telemetry.",
+                    "Use lifecycle snapshots to compare growth before expanding retention."
+                ],
+                "hot_tier": {
+                    "days": 30,
+                    "purpose": "Recent search, dashboards, SOC triage, and active investigations."
+                },
+                "warm_tier": {
+                    "days": 180,
+                    "purpose": "Lower-cost searchable evidence and compliance lookback."
+                }
+            },
+            "created_by": "soc-lead-01",
+            "created_at": "2026-06-23T05:05:45.199960Z"
+        },
+        {
+            "snapshot_id": "LFC-154c5f47f6b32930",
+            "total_indices": 25,
+            "total_docs": 50,
+            "total_store_bytes": 247303,
+            "hot_days": 30,
+            "warm_days": 180,
+            "cold_days": 365,
+            "estimated_monthly_growth_bytes": 7419090,
+            "recommendations": {
+                "cold_tier": {
+                    "days": 365,
+                    "purpose": "Long-term retention evidence with reduced query expectations."
+                },
+                "cost_controls": [
+                    "Move verbose logs from hot to warm after active investigation period.",
+                    "Retain audit, case, evidence, response, compliance, and lifecycle indices longer than noisy telemetry.",
+                    "Use lifecycle snapshots to compare growth before expanding retention."
+                ],
+                "hot_tier": {
+                    "days": 30,
+                    "purpose": "Recent search, dashboards, SOC triage, and active investigations."
+                },
+                "warm_tier": {
+                    "days": 180,
+                    "purpose": "Lower-cost searchable evidence and compliance lookback."
+                }
+            },
+            "created_by": "soc-lead-01",
+            "created_at": "2026-06-21T13:07:44.118350Z"
+        },
+        {
+            "snapshot_id": "LFC-40d7e70d8174d51d",
+            "total_indices": 25,
+            "total_docs": 47,
+            "total_store_bytes": 235864,
+            "hot_days": 30,
+            "warm_days": 180,
+            "cold_days": 365,
+            "estimated_monthly_growth_bytes": 7075920,
+            "recommendations": {
+                "cold_tier": {
+                    "days": 365,
+                    "purpose": "Long-term retention evidence with reduced query expectations."
+                },
+                "cost_controls": [
+                    "Move verbose logs from hot to warm after active investigation period.",
+                    "Retain audit, case, evidence, response, compliance, and lifecycle indices longer than noisy telemetry.",
+                    "Use lifecycle snapshots to compare growth before expanding retention."
+                ],
+                "hot_tier": {
+                    "days": 30,
+                    "purpose": "Recent search, dashboards, SOC triage, and active investigations."
+                },
+                "warm_tier": {
+                    "days": 180,
+                    "purpose": "Lower-cost searchable evidence and compliance lookback."
+                }
+            },
+            "created_by": "soc-lead-01",
+            "created_at": "2026-06-21T12:04:48.657294Z"
+        }
+    ]
+}
+
+----- source health summary -----
+{
+    "schema_version": "raqeeb.source_health.summary.v1",
+    "phase": "phase11",
+    "status": "healthy",
+    "connector_health": {
+        "schema_version": "raqeeb.connectors.health.v1",
+        "phase": "phase11",
+        "status": "healthy",
+        "count": 5,
+        "healthy_count": 4,
+        "planned_count": 1,
+        "checks": [
+            {
+                "connector_id": "conn-endpoint-simulator",
+                "name": "Endpoint Simulator",
+                "type": "endpoint",
+                "status": "healthy",
+                "mode": "active",
+                "detail": "ok",
+                "health_url": "http://endpoint-simulator:8096/health"
+            },
+            {
+                "connector_id": "conn-kafka",
+                "name": "Kafka Event Bus",
+                "type": "message_bus",
+                "status": "healthy",
+                "mode": "active",
+                "detail": "tcp_connect_ok",
+                "health_url": "tcp://kafka:9092"
+            },
+            {
+                "connector_id": "conn-opensearch",
+                "name": "OpenSearch Security Data Store",
+                "type": "data_store",
+                "status": "healthy",
+                "mode": "active",
+                "detail": "ok",
+                "health_url": "http://opensearch:9200"
+            },
+            {
+                "connector_id": "conn-postgres",
+                "name": "PostgreSQL Workflow Store",
+                "type": "workflow_store",
+                "status": "healthy",
+                "mode": "active",
+                "detail": "ok",
+                "health_url": "postgresql://postgres:5432/raqeebxdr"
+            },
+            {
+                "connector_id": "conn-darkweb-design",
+                "name": "Dark Web Intel Connector",
+                "type": "threat_intel",
+                "status": "planned",
+                "mode": "design_stub",
+                "detail": "design-level connector; runtime health not expected"
+            }
+        ]
+    },
+    "indices": {
+        "sec-source-health-000001": 1,
+        "sec-suppressions-000001": 0,
+        "sec-suppressed-000001": 0
+    }
+}
+
+----- demo status -----
+{
+    "schema_version": "raqeeb.demo.status.v1",
+    "phase": "phase10",
+    "status": "ready",
+    "timestamp": "2026-06-23T06:34:17.462795Z",
+    "endpoint_simulator_url": "http://endpoint-simulator:8096",
+    "raw_endpoint_topic": "raw.endpoint",
+    "scenario_count": 3,
+    "endpoint_simulator": {
+        "name": "endpoint-simulator",
+        "status": "healthy",
+        "detail": "ok",
+        "url": "http://endpoint-simulator:8096/health",
+        "data": {
+            "schema_version": "raqeeb.health.v1",
+            "service": "endpoint-simulator",
+            "status": "healthy",
+            "phase": "phase10",
+            "kafka_bootstrap_servers": "kafka:9092",
+            "raw_endpoint_topic": "raw.endpoint",
+            "scenario_count": 3,
+            "timestamp": "2026-06-23T06:34:17.409044Z"
+        }
+    },
+    "scenarios": [
+        {
+            "scenario_id": "brute_force_success",
+            "title": "Brute force followed by successful login",
+            "severity": "high",
+            "tactic": "Credential Access",
+            "technique_id": "T1110",
+            "event_count": 3
+        },
+        {
+            "scenario_id": "suspicious_powershell",
+            "title": "Suspicious encoded PowerShell execution",
+            "severity": "high",
+            "tactic": "Execution",
+            "technique_id": "T1059.001",
+            "event_count": 1
+        },
+        {
+            "scenario_id": "data_staging",
+            "title": "Suspicious archive creation in user profile",
+            "severity": "medium",
+            "tactic": "Collection",
+            "technique_id": "T1560",
+            "event_count": 1
+        }
+    ],
+    "pipeline_status": {
+        "schema_version": "raqeeb.system.pipeline_status.v1",
+        "phase": "phase10",
+        "status": "healthy",
+        "timestamp": "2026-06-23T06:34:17.462777Z",
+        "raw_endpoint_topic": "raw.endpoint",
+        "services": [
+            {
+                "name": "dashboard-api",
+                "status": "healthy",
+                "detail": "ok"
+            },
+            {
+                "name": "kafka",
+                "status": "healthy",
+                "detail": "ok"
+            },
+            {
+                "name": "postgres",
+                "status": "healthy",
+                "detail": "ok"
+            },
+            {
+                "name": "opensearch",
+                "status": "healthy",
+                "detail": "200"
+            },
+            {
+                "name": "endpoint-simulator",
+                "status": "healthy",
+                "detail": "ok",
+                "url": "http://endpoint-simulator:8096/health",
+                "data": {
+                    "schema_version": "raqeeb.health.v1",
+                    "service": "endpoint-simulator",
+                    "status": "healthy",
+                    "phase": "phase10",
+                    "kafka_bootstrap_servers": "kafka:9092",
+                    "raw_endpoint_topic": "raw.endpoint",
+                    "scenario_count": 3,
+                    "timestamp": "2026-06-23T06:34:17.415063Z"
+                }
+            },
+            {
+                "name": "endpoint-simulator-scenarios",
+                "status": "healthy",
+                "detail": "ok",
+                "url": "http://endpoint-simulator:8096/scenarios",
+                "data": {
+                    "schema_version": "raqeeb.demo.scenarios.v1",
+                    "service": "endpoint-simulator",
+                    "phase": "phase10",
+                    "count": 3,
+                    "scenarios": [
+                        {
+                            "scenario_id": "brute_force_success",
+                            "title": "Brute force followed by successful login",
+                            "severity": "high",
+                            "tactic": "Credential Access",
+                            "technique_id": "T1110",
+                            "event_count": 3
+                        },
+                        {
+                            "scenario_id": "suspicious_powershell",
+                            "title": "Suspicious encoded PowerShell execution",
+                            "severity": "high",
+                            "tactic": "Execution",
+                            "technique_id": "T1059.001",
+                            "event_count": 1
+                        },
+                        {
+                            "scenario_id": "data_staging",
+                            "title": "Suspicious archive creation in user profile",
+                            "severity": "medium",
+                            "tactic": "Collection",
+                            "technique_id": "T1560",
+                            "event_count": 1
+                        }
+                    ]
+                }
+            }
+        ],
+        "indices": {
+            "sec-events-000001": 10,
+            "sec-alerts-000001": 7,
+            "sec-detections-000001": 7,
+            "sec-risk-000001": 7,
+            "sec-ml-000001": 10,
+            "sec-xai-000001": 9,
+            "sec-ti-matches-000001": 7,
+            "sec-dlq-000001": 36
+        }
+    }
+}

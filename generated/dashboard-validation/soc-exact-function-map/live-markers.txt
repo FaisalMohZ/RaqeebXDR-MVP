@@ -1,0 +1,7 @@
+3992:/* RXDR FIX 16F
+4474:  /* RXDR FIX 16G removed row-click filter reapply to prevent selection blinking. */
+4488:/* RXDR FIX 16G
+4586:/* RXDR FIX 16H
+4794:<!-- RXDR FIX 16F Native Table SOC Filters -->
+4796:<!-- RXDR FIX 16G Selection Stability -->
+4798:<!-- RXDR FIX 16H Preserve Filter After Selection -->

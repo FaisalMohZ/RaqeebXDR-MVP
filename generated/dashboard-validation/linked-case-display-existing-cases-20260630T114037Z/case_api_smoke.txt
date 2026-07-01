@@ -1,0 +1,7 @@
+status= ready
+schema_version= raqeeb.case.list.explicit.v2
+explicit_case_filter= True
+api_cases_count= 18
+bad_non_explicit_rows= 0
+bad_placeholder_rows= 0
+alerts_with_cases_sample= [('RXDR-ALERT-3D985D69', 1), ('RXDR-ALERT-78562448', 2), ('RXDR-ALERT-2651F85B', 1), ('RXDR-ALERT-33E91FE6', 1), ('RXDR-ALERT-3FC662C4', 1), ('RXDR-ALERT-64EAC96E', 1), ('RXDR-ALERT-NOTREAL', 1), ('RXDR-ALERT-2EE1EDE8', 1), ('RXDR-ALERT-8D007DB8', 1), ('RXDR-ALERT-90C20A8C', 1), ('RXDR-ALERT-2A3CE315', 1), ('RXDR-ALERT-E9BCD8A7', 1), ('RXDR-ALERT-413E96DC', 1), ('RXDR-ALERT-BF761B85', 1), ('RXDR-ALERT-AA963AAA', 1)]

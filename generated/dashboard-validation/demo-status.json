@@ -1,0 +1,144 @@
+{
+    "schema_version": "raqeeb.demo.status.v1",
+    "phase": "phase10",
+    "status": "ready",
+    "timestamp": "2026-06-23T04:53:52.115428Z",
+    "endpoint_simulator_url": "http://endpoint-simulator:8096",
+    "raw_endpoint_topic": "raw.endpoint",
+    "scenario_count": 3,
+    "endpoint_simulator": {
+        "name": "endpoint-simulator",
+        "status": "healthy",
+        "detail": "ok",
+        "url": "http://endpoint-simulator:8096/health",
+        "data": {
+            "schema_version": "raqeeb.health.v1",
+            "service": "endpoint-simulator",
+            "status": "healthy",
+            "phase": "phase10",
+            "kafka_bootstrap_servers": "kafka:9092",
+            "raw_endpoint_topic": "raw.endpoint",
+            "scenario_count": 3,
+            "timestamp": "2026-06-23T04:53:52.058606Z"
+        }
+    },
+    "scenarios": [
+        {
+            "scenario_id": "brute_force_success",
+            "title": "Brute force followed by successful login",
+            "severity": "high",
+            "tactic": "Credential Access",
+            "technique_id": "T1110",
+            "event_count": 3
+        },
+        {
+            "scenario_id": "suspicious_powershell",
+            "title": "Suspicious encoded PowerShell execution",
+            "severity": "high",
+            "tactic": "Execution",
+            "technique_id": "T1059.001",
+            "event_count": 1
+        },
+        {
+            "scenario_id": "data_staging",
+            "title": "Suspicious archive creation in user profile",
+            "severity": "medium",
+            "tactic": "Collection",
+            "technique_id": "T1560",
+            "event_count": 1
+        }
+    ],
+    "pipeline_status": {
+        "schema_version": "raqeeb.system.pipeline_status.v1",
+        "phase": "phase10",
+        "status": "healthy",
+        "timestamp": "2026-06-23T04:53:52.115410Z",
+        "raw_endpoint_topic": "raw.endpoint",
+        "services": [
+            {
+                "name": "dashboard-api",
+                "status": "healthy",
+                "detail": "ok"
+            },
+            {
+                "name": "kafka",
+                "status": "healthy",
+                "detail": "ok"
+            },
+            {
+                "name": "postgres",
+                "status": "healthy",
+                "detail": "ok"
+            },
+            {
+                "name": "opensearch",
+                "status": "healthy",
+                "detail": "200"
+            },
+            {
+                "name": "endpoint-simulator",
+                "status": "healthy",
+                "detail": "ok",
+                "url": "http://endpoint-simulator:8096/health",
+                "data": {
+                    "schema_version": "raqeeb.health.v1",
+                    "service": "endpoint-simulator",
+                    "status": "healthy",
+                    "phase": "phase10",
+                    "kafka_bootstrap_servers": "kafka:9092",
+                    "raw_endpoint_topic": "raw.endpoint",
+                    "scenario_count": 3,
+                    "timestamp": "2026-06-23T04:53:52.064673Z"
+                }
+            },
+            {
+                "name": "endpoint-simulator-scenarios",
+                "status": "healthy",
+                "detail": "ok",
+                "url": "http://endpoint-simulator:8096/scenarios",
+                "data": {
+                    "schema_version": "raqeeb.demo.scenarios.v1",
+                    "service": "endpoint-simulator",
+                    "phase": "phase10",
+                    "count": 3,
+                    "scenarios": [
+                        {
+                            "scenario_id": "brute_force_success",
+                            "title": "Brute force followed by successful login",
+                            "severity": "high",
+                            "tactic": "Credential Access",
+                            "technique_id": "T1110",
+                            "event_count": 3
+                        },
+                        {
+                            "scenario_id": "suspicious_powershell",
+                            "title": "Suspicious encoded PowerShell execution",
+                            "severity": "high",
+                            "tactic": "Execution",
+                            "technique_id": "T1059.001",
+                            "event_count": 1
+                        },
+                        {
+                            "scenario_id": "data_staging",
+                            "title": "Suspicious archive creation in user profile",
+                            "severity": "medium",
+                            "tactic": "Collection",
+                            "technique_id": "T1560",
+                            "event_count": 1
+                        }
+                    ]
+                }
+            }
+        ],
+        "indices": {
+            "sec-events-000001": 4,
+            "sec-alerts-000001": 4,
+            "sec-detections-000001": 4,
+            "sec-risk-000001": 4,
+            "sec-ml-000001": 4,
+            "sec-xai-000001": 3,
+            "sec-ti-matches-000001": 4,
+            "sec-dlq-000001": 33
+        }
+    }
+}

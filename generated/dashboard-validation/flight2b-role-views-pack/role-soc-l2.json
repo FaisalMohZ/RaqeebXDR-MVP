@@ -1,0 +1,198 @@
+{
+    "schema_version": "raqeeb.roles.view.v1",
+    "phase": "flight2b",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:29:26.697777Z",
+    "summary_counts": {
+        "total_alerts": 21,
+        "l1_queue": 17,
+        "l2_queue": 4,
+        "new": 16,
+        "investigating": 3,
+        "escalated": 0,
+        "high_or_critical": 21
+    },
+    "role": "soc_l2",
+    "view_name": "SOC Analyst L2 Escalation Queue",
+    "primary_queue": [
+        {
+            "alert_id": "RXDR-ALERT-90C20A8C",
+            "timestamp": "2026-06-19T17:19:36.358365+00:00",
+            "status": "resolved",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase04",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-90C20A8C",
+                "status": "resolved",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-22T11:14:04.519359+00:00",
+                "version": 6
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-DD16171A",
+            "timestamp": "2026-06-19T17:19:08.559863+00:00",
+            "status": "investigating",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase03",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-DD16171A",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-20T19:18:02.762399+00:00",
+                "version": 3
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-3D59C194",
+            "timestamp": "2026-06-19T17:18:47.485485+00:00",
+            "status": "investigating",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase02",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3D59C194",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T05:05:39.108054+00:00",
+                "version": 3
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-64EAC96E",
+            "timestamp": "2026-06-19T06:42:49.016329+00:00",
+            "status": "resolved",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase04",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-64EAC96E",
+                "status": "resolved",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T07:21:15.712735+00:00",
+                "version": 3
+            }
+        }
+    ],
+    "allowed_actions": [
+        "take_ownership",
+        "deep_investigation",
+        "attach_evidence",
+        "request_response_action",
+        "recommend_closure",
+        "recommend_false_positive",
+        "escalate_to_soc_lead"
+    ],
+    "decision_boundary": "L2 performs deeper investigation but final closure/false-positive approval remains with SOC Lead."
+}

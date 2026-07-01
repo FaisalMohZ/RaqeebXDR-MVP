@@ -1,0 +1,9 @@
+{
+    "schema_version": "raqeeb.governance.lead_review_summary.v1",
+    "phase": "flight1b",
+    "status": "ready",
+    "review_counts": [],
+    "ml_feedback_counts": [],
+    "suppression_counts": [],
+    "latest_reviews": []
+}

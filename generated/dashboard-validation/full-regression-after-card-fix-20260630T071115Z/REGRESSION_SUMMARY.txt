@@ -1,0 +1,9 @@
+timestamp=20260630T071115Z
+output_dir=generated/dashboard-validation/full-regression-after-card-fix-20260630T071115Z
+fails=0
+warnings=0
+l1_test_alert=RXDR-ALERT-BF7584F1
+l2_test_alert=RXDR-ALERT-78562448
+case_test_alert=RXDR-ALERT-78562448
+case_id=CASE-f1d78ceae7be3440
+response_action_id=ACT-53a9fea052c29e53

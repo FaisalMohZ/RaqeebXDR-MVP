@@ -1,0 +1,12 @@
+L1_REFERENCE_ROWS_NON_L1= 11
+('RXDR-ALERT-BDA5CBAD', 'l2-analyst-01', 'soc_l2')
+('RXDR-ALERT-3488BDF6', 'l1-analyst-01', 'soc_lead')
+('RXDR-ALERT-739781E5', 'l2-analyst-01', 'soc_l2')
+('RXDR-ALERT-4BBA1D82', 'l1-analyst-01', 'soc_lead')
+('RXDR-ALERT-CAC5C89A', 'l1-analyst-01', 'soc_lead')
+('RXDR-ALERT-6FDCFCBA', 'l1-analyst-01', 'soc_lead')
+('RXDR-ALERT-78562448', 'l2-analyst-01', 'soc_l2')
+('RXDR-ALERT-E9BCD8A7', 'l2-analyst-01', 'soc_l2')
+('RXDR-ALERT-413E96DC', 'soc-lead-01', 'soc_lead')
+('RXDR-ALERT-DD16171A', 'soc-lead-01', 'soc_lead')
+('RXDR-ALERT-3D59C194', 'l2-analyst-01', 'soc_l2')

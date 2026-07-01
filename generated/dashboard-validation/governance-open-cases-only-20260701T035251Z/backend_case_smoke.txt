@@ -1,0 +1,6 @@
+status= ready
+schema_version= raqeeb.case.list.explicit.v3.safe
+case_status_separate= True
+total_cases= 20
+open_cases= 15
+closed_cases= 5

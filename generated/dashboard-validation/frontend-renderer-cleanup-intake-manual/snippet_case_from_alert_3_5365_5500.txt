@@ -1,0 +1,136 @@
+5365:     }
+5366: 
+5367:     panel.innerHTML =
+5368:       '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
+5369:         '<div>' +
+5370:           '<div style="font-weight:800;color:#dbeafe;margin-bottom:4px;">Selected alert</div>' +
+5371:           '<div style="color:#fde68a;font-weight:800;">' + esc(alertId) + '</div>' +
+5372:           '<div id="rxdr-case-v3-owner-hint" style="margin-top:6px;color:#93a4b8;font-size:13px;">Owner will be resolved from the selected alert workflow.</div>' +
+5373:         '</div>' +
+5374:         '<button id="rxdr-case-v3-create-btn" style="background:#2563eb;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;">Create Case from Selected Alert</button>' +
+5375:       '</div>' +
+5376:       '<div id="rxdr-case-v3-status" style="margin-top:10px;color:#93a4b8;"></div>';
+5377: 
+5378:     var btn = document.getElementById("rxdr-case-v3-create-btn");
+5379:     if (btn && !btn.__rxdrV3Bound) {
+5380:       btn.__rxdrV3Bound = true;
+5381:       btn.addEventListener("click", createCaseV3);
+5382:     }
+5383: 
+5384:     resolveSelectedAlertOwner(alertId).then(function (owner) {
+5385:       var hint = document.getElementById("rxdr-case-v3-owner-hint");
+5386:       if (hint) {
+5387:         hint.textContent = "Case will be assigned to " + owner.assigned_to + " (" + owner.owner_role + ").";
+5388:       }
+5389:     });
+5390:   }
+5391: 
+5392:   async function createCaseV3() {
+5393:     var alertId = selectedAlertId();
+5394:     var status = document.getElementById("rxdr-case-v3-status");
+5395: 
+5396:     if (!alertId) {
+5397:       if (status) status.textContent = "No selected alert found.";
+5398:       return;
+5399:     }
+5400: 
+5401:     if (status) status.textContent = "Resolving alert owner...";
+5402: 
+5403:     var owner = await resolveSelectedAlertOwner(alertId);
+5404:     var ownerLabel = owner.owner_role === "soc_l2" ? "SOC L2" : "SOC L1";
+5405:     var title = "Investigation Case - " + alertId + " - " + ownerLabel;
+5406: 
+5407:     if (status) status.textContent = "Creating explicit case...";
+5408: 
+5409:     try {
+5410:       var res = await fetch(apiBase() + "/api/cases/from-alert/" + encodeURIComponent(alertId), {
+5411:         method: "POST",
+5412:         headers: { "Content-Type": "application/json" },
+5413:         body: JSON.stringify({
+5414:           title: title,
+5415:           assigned_to: owner.assigned_to,
+5416:           requested_by: owner.requested_by,
+5417:           actor: owner.requested_by,
+5418:           created_by: owner.requested_by,
+5419:           owner_role: owner.owner_role,
+5420:           reason: "explicit_case_creation_from_case_evidence_ui"
+5421:         })
+5422:       });
+5423: 
+5424:       var text = await res.text();
+5425:       var data = {};
+5426:       try { data = JSON.parse(text); } catch (e) {}
+5427: 
+5428:       if (!res.ok) throw new Error("HTTP " + res.status + ": " + text);
+5429: 
+5430:       var caseId = data.case_id || (data.case && data.case.case_id);
+5431:       if (!caseId) throw new Error("case_id missing from response");
+5432: 
+5433:       try {
+5434:         localStorage.setItem("rxdr.selected.case", caseId);
+5435:         localStorage.setItem("rxdr.selectedCaseId", caseId);
+5436:         localStorage.setItem("rxdr.response.case", caseId);
+5437:         if (window.state) {
+5438:           window.state.selectedCaseId = caseId;
+5439:           window.state.selectedResponseCaseId = caseId;
+5440:         }
+5441:       } catch (e) {}
+5442: 
+5443:       if (status) status.textContent = "Case created: " + caseId + " assigned to " + owner.assigned_to;
+5444: 
+5445:       try {
+5446:         if (typeof window.loadCases === "function") await window.loadCases();
+5447:         else if (typeof loadCases === "function") await loadCases();
+5448:       } catch (e) {}
+5449: 
+5450:       try {
+5451:         if (typeof window.selectCase === "function") window.selectCase(caseId);
+5452:         else if (typeof selectCase === "function") selectCase(caseId);
+5453:       } catch (e) {}
+5454: 
+5455:       setTimeout(function () {
+5456:         try {
+5457:           if (typeof window.loadCases === "function") window.loadCases();
+5458:           else if (typeof loadCases === "function") loadCases();
+5459:         } catch (e) {}
+5460:       }, 800);
+5461: 
+5462:     } catch (e) {
+5463:       if (status) status.textContent = "Create case failed: " + e.message;
+5464:     }
+5465:   }
+5466: 
+5467:   function removeObjectObjectText() {
+5468:     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+5469:     var node;
+5470:     var replacement = "";
+5471: 
+5472:     try {
+5473:       replacement = localStorage.getItem("rxdr.selected.case") ||
+5474:                     localStorage.getItem("rxdr.selectedCaseId") ||
+5475:                     localStorage.getItem("rxdr.response.case") ||
+5476:                     "";
+5477:     } catch (e) {}
+5478: 
+5479:     while ((node = walker.nextNode())) {
+5480:       if (String(node.nodeValue || "").indexOf("[object Object]") >= 0) {
+5481:         node.nodeValue = String(node.nodeValue || "").replace(/\[object Object\]/g, replacement || "—");
+5482:       }
+5483:     }
+5484:   }
+5485: 
+5486:   function apply() {
+5487:     if (!isCaseEvidencePage()) {
+5488:       removeObjectObjectText();
+5489:       return;
+5490:     }
+5491: 
+5492:     clearBadLocalSelections();
+5493:     hideOldSelectedAlertDiagnostic();
+5494:     ensureCleanCreatePanel();
+5495:     hideSelectedCaseControlsWhenNoCase();
+5496:     removeObjectObjectText();
+5497:   }
+5498: 
+5499:   window.rxdrCaseEvidenceHardCleanV3Apply = apply;
+5500: 

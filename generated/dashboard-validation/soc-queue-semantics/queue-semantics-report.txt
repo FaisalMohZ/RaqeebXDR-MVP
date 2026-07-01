@@ -1,0 +1,95 @@
+
+== Fetch role queue: soc_l1 ==
+ROLE=soc_l1
+queue_rows=70 unique=70 duplicate_ids=0 pending_reviews=0
+bucket_counts= {'submitted': 9, 'closed': 13, 'active': 48}
+status_counts= {'pending_lead_review': 10, 'resolved': 12, 'investigating': 4, 'escalated': 1, 'new': 37, 'open': 6}
+assigned_counts= {'l1-analyst-01': 60, 'l2-analyst-01': 7, 'soc-lead-01': 3}
+queue_counts= {'soc_l1': 65, 'soc_l2': 5}
+
+SUSPICIOUS_ROWS
+{"reasons": ["l1_active_but_l2_owned"], "row": {"alert_id": "RXDR-ALERT-33E91FE6", "assigned_to": "l2-analyst-01", "authoritative_workflow": {"assigned_to": "l2-analyst-01", "lock": "", "queue": "soc_l1", "raw_status": "escalated", "status": "escalated"}, "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l2", "raw_status": "escalated", "resolved_by_role": null, "status": "escalated", "submitted_to_lead": false}}
+{"reasons": ["analyst_queue_assigned_to_soc_lead"], "row": {"alert_id": "RXDR-ALERT-8D007DB8", "assigned_to": "soc-lead-01", "authoritative_workflow": {"assigned_to": "soc-lead-01", "lock": "submitted to lead", "queue": "soc_l1", "raw_status": "returned_to_investigation", "status": "pending_lead_review"}, "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "returned_to_investigation", "resolved_by_role": null, "status": "pending_lead_review", "submitted_to_lead": false}}
+{"reasons": ["analyst_queue_assigned_to_soc_lead"], "row": {"alert_id": "RXDR-ALERT-413E96DC", "assigned_to": "soc-lead-01", "authoritative_workflow": {"assigned_to": "soc-lead-01", "lock": "", "queue": "soc_l1", "raw_status": "open", "status": "open"}, "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "open", "resolved_by_role": null, "status": "open", "submitted_to_lead": false}}
+{"reasons": ["l1_active_but_l2_owned", "analyst_queue_assigned_to_soc_lead"], "row": {"alert_id": "RXDR-ALERT-DD16171A", "assigned_to": "soc-lead-01", "authoritative_workflow": {"assigned_to": "soc-lead-01", "lock": "", "queue": "soc_l1", "raw_status": "open", "status": "open"}, "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l2", "raw_status": "open", "resolved_by_role": null, "status": "open", "submitted_to_lead": false}}
+{"reasons": ["l1_active_but_l2_owned"], "row": {"alert_id": "RXDR-ALERT-3D59C194", "assigned_to": "l2-analyst-01", "authoritative_workflow": {"assigned_to": "l2-analyst-01", "lock": "", "queue": "soc_l1", "raw_status": "open", "status": "open"}, "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l2", "raw_status": "open", "resolved_by_role": null, "status": "open", "submitted_to_lead": false}}
+{"reasons": ["closed_bucket_but_status_not_closed"], "row": {"alert_id": "RXDR-ALERT-64EAC96E", "assigned_to": "l1-analyst-01", "authoritative_workflow": {"assigned_to": "l1-analyst-01", "lock": "submitted to lead", "queue": "soc_l1", "raw_status": "resolved", "status": "pending_lead_review"}, "bucket": "closed", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l2", "raw_status": "resolved", "resolved_by_role": null, "status": "pending_lead_review", "submitted_to_lead": false}}
+
+FIRST_25_ROWS
+{"alert_id": "RXDR-ALERT-2C6F9E74", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "open", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-BF7584F1", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-BDA5CBAD", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-3488BDF6", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l2", "raw_status": "returned_to_investigation", "status": "pending_lead_review", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-8C096827", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-14ED39AC", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "investigating", "status": "investigating", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-739781E5", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "investigating", "status": "investigating", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-27BE618D", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-1C07BA23", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "investigating", "status": "investigating", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-33E91FE6", "assigned_to": "l2-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l2", "raw_status": "escalated", "status": "escalated", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-49328BAD", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-A84354E1", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-4BBA1D82", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-76A87FCB", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-CAC5C89A", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-C44A542F", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-45ABCFC7", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-889B3A1F", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-6FDCFCBA", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-643A387B", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-435C10BA", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-29E326DE", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-D9BDA5EC", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-3EF12CD3", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-78562448", "assigned_to": "l1-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l1", "raw_status": "new", "status": "new", "submitted_to_lead": false}
+
+== Fetch role queue: soc_l2 ==
+ROLE=soc_l2
+queue_rows=7 unique=7 duplicate_ids=0 pending_reviews=0
+bucket_counts= {'submitted': 1, 'active': 1, 'closed': 5}
+status_counts= {'pending_lead_review': 1, 'escalated': 1, 'resolved': 5}
+assigned_counts= {'l1-analyst-01': 1, 'l2-analyst-01': 6}
+queue_counts= {'soc_l2': 7}
+
+SUSPICIOUS_ROWS
+
+FIRST_25_ROWS
+{"alert_id": "RXDR-ALERT-3488BDF6", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l2", "raw_status": "returned_to_investigation", "status": "pending_lead_review", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-33E91FE6", "assigned_to": "l2-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l2", "raw_status": "escalated", "status": "escalated", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-27BE618D", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-CF49F6A0", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-BF7584F1", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-BDA5CBAD", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-E9BCD8A7", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "open", "status": "resolved", "submitted_to_lead": null}
+
+== Fetch role queue: soc_lead ==
+ROLE=soc_lead
+queue_rows=21 unique=21 duplicate_ids=0 pending_reviews=7
+bucket_counts= {'submitted': 8, 'active': 1, 'closed': 12}
+status_counts= {'pending_lead_review': 8, 'escalated': 1, 'resolved': 12}
+assigned_counts= {'l1-analyst-01': 15, 'l2-analyst-01': 6}
+queue_counts= {'soc_l1': 14, 'soc_l2': 7}
+
+SUSPICIOUS_ROWS
+
+FIRST_25_ROWS
+{"alert_id": "RXDR-ALERT-2C6F9E74", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "open", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-3488BDF6", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l2", "raw_status": "returned_to_investigation", "status": "pending_lead_review", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-8C096827", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-33E91FE6", "assigned_to": "l2-analyst-01", "bucket": "active", "decision": "", "lock_reason": "", "queue": "soc_l2", "raw_status": "escalated", "status": "escalated", "submitted_to_lead": false}
+{"alert_id": "RXDR-ALERT-49328BAD", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-1131FDCF", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-2FC9089C", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-6E0909F1", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-B18DB35D", "assigned_to": "l1-analyst-01", "bucket": "submitted", "decision": "", "lock_reason": "submitted to lead", "queue": "soc_l1", "raw_status": "pending_lead_review", "status": "pending_lead_review", "submitted_to_lead": true}
+{"alert_id": "RXDR-ALERT-27BE618D", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-90C20A8C", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-CF49F6A0", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-BF7584F1", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-BDA5CBAD", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-8447B355", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-2A3CE315", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "open", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-2EE1EDE8", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-E9BCD8A7", "assigned_to": "l2-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l2", "raw_status": "open", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-D0428198", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "investigating", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-4AADA233", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "open", "status": "resolved", "submitted_to_lead": null}
+{"alert_id": "RXDR-ALERT-40713796", "assigned_to": "l1-analyst-01", "bucket": "closed", "decision": "closure_approved", "lock_reason": "closed archive", "queue": "soc_l1", "raw_status": "closed_approved", "status": "resolved", "submitted_to_lead": null}

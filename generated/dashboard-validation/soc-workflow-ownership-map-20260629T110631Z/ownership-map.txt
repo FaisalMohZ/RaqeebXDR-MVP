@@ -1,0 +1,314 @@
+== 1. Current branch and dirty files ==
+phase/12-final-demo-ready
+ M apps/dashboard-api/app/main.py
+ M apps/dashboard-api/requirements.txt
+ M apps/dashboard-ui/index.html
+ M services/endpoint-simulator/app.py
+?? generated/dashboard-rescue/
+?? generated/dashboard-validation/
+?? scripts/rxdr_final_platform_smoke.sh
+?? scripts/rxdr_validate_case_governance_final.sh
+?? scripts/rxdr_validate_workflow_polish_chunk1.sh
+
+== 2. All SOC role workflow route decorators ==
+385:@app.get("/api/workflow/alerts/{alert_id}")
+439:@app.post("/api/workflow/alerts/{alert_id}/assign")
+506:@app.post("/api/workflow/alerts/{alert_id}/status")
+558:@app.post("/api/workflow/alerts/{alert_id}/notes")
+5135:@app.get("/api/soc/role-workflow/queue")
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+
+== 3. Direct action endpoint existence ==
+
+== 4. Alert-specific action endpoint existence ==
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+
+== 5. Middleware/path interception for SOC workflow ==
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+5712:@app.middleware("http")
+5713:async def rxdr_case_governance_middleware(request, call_next):
+5714:    path = str(request.url.path)
+5720:    if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+5727:        m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+5731:    response = await call_next(request)
+6308:@app.middleware("http")
+6309:async def rxdr_workflow_polish_middleware(request, call_next):
+6310:    path = str(request.url.path)
+6312:    if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+6325:        response = await call_next(request)
+6328:            alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+6336:    return await call_next(request)
+7487:@app.middleware("http")
+7488:async def rxdr_fix5_authoritative_role_queue_middleware(request, call_next):
+7489:    path = str(request.url.path)
+7492:        response = await call_next(request)
+7529:    return await call_next(request)
+8028:@app.middleware("http")
+8029:async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+8030:    response = await call_next(request)
+8036:        if request.url.path != "/api/soc/role-workflow/queue":
+8794:@app.middleware("http")
+8795:async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+8796:    path = request.url.path
+8799:        return await call_next(request)
+8806:        return await call_next(request)
+8819:        return await call_next(request)
+8825:            return await call_next(request)
+9181:@app.middleware("http")
+9182:async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+9183:    path = request.url.path
+9186:        return await call_next(request)
+9188:    response = await call_next(request)
+
+== 6. Canonicalization and status-preference logic ==
+5093:        a["submitted_to_lead"] = a.get("alert_id") in pending_ids
+5108:            if a.get("submitted_to_lead")
+5131:        "pending_lead_reviews": len(pending),
+5346:            decision="returned_to_investigation",
+5551:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+5746:                    status="pending_lead_review",
+5766:                    status="returned_to_investigation",
+6056:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+6183:# - pending_lead_review semantics
+6288:        _rxdr_polish_upsert_workflow(alert_id, "pending_lead_review", "soc-lead-01")
+6300:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l1-analyst-01")
+6304:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l2-analyst-01")
+6599:# L1/L2 submit -> pending_lead_review.
+6705:def _rxdr_fix1_effective_status(alert_id, raw_status):
+6706:    raw = str(raw_status or "").lower()
+6720:        return "pending_lead_review"
+6724:        return "pending_lead_review"
+6726:    if raw in ["submitted", "submitted_to_lead", "closure_requested", "false_positive_requested"]:
+6727:        return "pending_lead_review"
+6886:        raw_status = data.get("status")
+6887:        data["raw_status"] = raw_status
+6888:        data["status"] = _rxdr_fix1_effective_status(alert_id, raw_status)
+6908:# Analyst submit -> pending_lead_review.
+7010:def _rxdr_fix1b_effective_status(alert_id, raw_status):
+7011:    raw = str(raw_status or "").lower()
+7025:        return "pending_lead_review"
+7027:    if raw in ["resolved", "submitted", "submitted_to_lead", "closure_requested", "false_positive_requested"]:
+7028:        return "pending_lead_review"
+7158:        raw_status = data.get("status")
+7159:        data["raw_status"] = raw_status
+7160:        data["status"] = _rxdr_fix1b_effective_status(alert_id, raw_status)
+7225:def _rxdr_fix1c_effective_status(alert_id, raw_status):
+7226:    raw = str(raw_status or "").lower()
+7231:        if raw in ["resolved", "submitted", "submitted_to_lead", "closure_requested", "false_positive_requested"]:
+7232:            return "pending_lead_review"
+7246:        return "pending_lead_review"
+7248:    if raw in ["resolved", "submitted", "submitted_to_lead", "closure_requested", "false_positive_requested"]:
+7249:        return "pending_lead_review"
+7297:        raw_status = data.get("status")
+7298:        data["raw_status"] = raw_status
+7299:        data["status"] = _rxdr_fix1c_effective_status(alert_id, raw_status)
+7385:    raw_status = str(
+7403:        status = "pending_lead_review"
+7404:    elif raw_status in ["resolved", "submitted", "submitted_to_lead", "closure_requested", "false_positive_requested"]:
+7405:        status = "pending_lead_review"
+7407:        status = raw_status or "new"
+7419:        if "l2" in queue_hint or "l2" in status or raw_status in ["escalated_to_l2"]:
+7428:    lock = existing.get("lock") or existing.get("lock_reason") or existing.get("workflow_lock") or ""
+7429:    if status == "pending_lead_review":
+7434:        "raw_status": raw_status,
+7465:        obj["raw_status"] = info["raw_status"]
+7471:        obj["lock_reason"] = info["lock"]
+7472:        obj["authoritative_workflow"] = {
+7474:            "raw_status": info["raw_status"],
+7656:        return "pending_lead_review", raw
+7658:    if raw in ["resolved", "submitted", "submitted_to_lead", "closure_requested", "false_positive_requested"]:
+7659:        return "pending_lead_review", raw
+7709:        status, raw_status = _rxdr_fix10_status(alert_id, item, workflow, review)
+7716:        lock = item.get("lock") or item.get("lock_reason") or ""
+7717:        if status == "pending_lead_review":
+7722:        item["raw_status"] = raw_status
+7728:        item["lock_reason"] = lock
+7729:        item["authoritative_workflow"] = {
+7731:            "raw_status": raw_status,
+7897:            "raw_status": row.get("workflow_status"),
+7912:            "lock_reason": "closed archive",
+7925:            "authoritative_workflow": {
+7927:                "raw_status": row.get("workflow_status"),
+7947:        or (item.get("authoritative_workflow") or {}).get("status")
+7952:        item.get("raw_status")
+7953:        or (item.get("authoritative_workflow") or {}).get("raw_status")
+8327:        decision = "returned_to_investigation"
+8328:        label = target.get("label") or "returned_to_investigation"
+8382:    raw_status=None,
+8403:    add("raw_status", raw_status or status)
+8443:    insert("raw_status", raw_status or status)
+8667:                    raw_status="closed_approved",
+8691:                    raw_status="closed_false_positive",
+8719:                    status="returned_to_investigation",
+8723:                    raw_status="returned_to_investigation",
+8734:                    status="returned_to_investigation",
+8738:                    raw_status="returned_to_investigation",
+8753:                    raw_status="escalated",
+8768:                    raw_status="reopened_pending_assignment",
+8849:# Corrects role queue API rows so authoritative_workflow.status comes from
+8928:        "pending_lead_review",
+8931:        "submitted_to_lead",
+9010:        "raw_status",
+9065:    aw = dict(row.get("authoritative_workflow") or {})
+9071:    db_raw_status = str(wf.get("raw_status") or db_status or "").strip().lower()
+9076:        "pending_lead_review",
+9079:        "submitted_to_lead",
+9083:        canonical_status = "pending_lead_review"
+9085:        canonical_status = db_status or str(row.get("workflow_status") or row.get("status") or "").lower()
+9087:    display_status = _rxdr20a3_display_status(canonical_status, row)
+9088:    lock_text = _rxdr20a3_lock_for_status(canonical_status)
+9092:    if canonical_status in {"pending_lead_review", "pending_review", "submitted", "submitted_to_lead"}:
+9095:    if canonical_status == "escalated":
+9099:    if _rxdr20a3_is_closed_status(canonical_status):
+9103:    aw["raw_status"] = db_raw_status or canonical_status
+9111:    row["authoritative_workflow"] = aw
+9118:    row["lock_reason"] = lock_text
+9174:        data["counts"]["pending_lead_reviews"] = len(data["pending_reviews"])
+
+== 7. Queue builder functions ==
+5088:def _rxdr_f2c_filter_queue(role):
+5136:async def rxdr_f2c_role_workflow_queue(role: str = "soc_l1"):
+5141:            "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+5149:        "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+5160:        payload["queue"] = _rxdr_f2c_filter_queue(role)
+5172:        payload["queue"] = _rxdr_f2c_filter_queue(role)
+7488:async def rxdr_fix5_authoritative_role_queue_middleware(request, call_next):
+7517:                    "schema_version": "raqeeb.soc.role_workflow.queue.fix5_error",
+7965:def _rxdr_fix15_patch_queue_response(data, role):
+8029:async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+8059:        data = _rxdr_fix15_patch_queue_response(data, role)
+8212:def _rxdr20_queue_for_assignee(assignee):
+8469:    cols = await _rxdr20_columns(conn, "ml_feedback_queue")
+8714:                queue = _rxdr20_queue_for_assignee(assigned_to)
+8783:                "queue": _rxdr20_queue_for_assignee(assigned_to) if assigned_to != "soc-lead-01" else "soc_lead",
+8897:def _rxdr20a3_queue_for_assignee(assignee):
+9090:    owner_queue = _rxdr20a3_queue_for_assignee(assigned_to)
+9100:        owner_queue = _rxdr20a3_queue_for_assignee(assigned_to)
+9132:async def _rxdr20a3_canonicalize_role_queue_payload(data):
+9182:async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+9211:        data = await _rxdr20a3_canonicalize_role_queue_payload(data)
+9220:                "schema_version": "raqeeb.soc.role_workflow.queue.fix20a3.v1",
+
+== 8. FastAPI registered routes at runtime ==
+RXDR workflow polish bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1 bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1B bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+GET                  /api/soc/workbench                                                     soc_workbench
+GET                  /api/workflow/alerts/{alert_id}                                        workflow_alert_detail
+POST                 /api/workflow/alerts/{alert_id}/assign                                 assign_alert
+POST                 /api/workflow/alerts/{alert_id}/status                                 update_alert_status
+POST                 /api/workflow/alerts/{alert_id}/notes                                  add_workflow_note
+GET                  /api/soc/role-workflow/queue                                           rxdr_f2c_role_workflow_queue
+POST                 /api/soc/role-workflow/alerts/{alert_id}/action                        rxdr_f2c_role_workflow_action
+GET                  /api/soc/lead/resolved                                                 rxdr_soc_lead_resolved
+GET                  /api/soc/completed-history                                             rxdr_soc_completed_history
+
+== 9. DB truth by alert, focused on pending/returned/reopened ==
+        case_id        |   source_alert_id   |          db_status          | db_assigned_to | version |          updated_at           |      review_id       | review_status  |             decision              | requested_by  | reviewed_by |       review_updated_at       
+-----------------------+---------------------+-----------------------------+----------------+---------+-------------------------------+----------------------+----------------+-----------------------------------+---------------+-------------+-------------------------------
+ CASE-d9dd7ba8972040a8 | RXDR-ALERT-NOTREAL  | returned_to_investigation   | l1-analyst-01  |       2 | 2026-06-29 09:35:51.088047+00 |                      |                |                                   |               |             | 
+ CASE-a4d1470545504046 | RXDR-ALERT-1131FDCF | returned_to_investigation   | l1-analyst-01  |       4 | 2026-06-29 09:26:13.503405+00 | REV-4d43c3b8c6fd4e07 | rejected       | returned_to_investigation         | l1-analyst-01 | soc-lead-01 | 2026-06-29 09:26:13.503405+00
+ CASE-e3b9092865d084ee | RXDR-ALERT-2EE1EDE8 | reopened_pending_assignment | soc-lead-01    |       2 | 2026-06-29 09:11:44.143513+00 | REV-aea67ec0e5664ab7 | reopened       | reopen_requested                  | l2-analyst-01 | soc-lead-01 | 2026-06-29 09:11:44.143513+00
+ CASE-6abec29366f543fc | RXDR-ALERT-CF49F6A0 | reopened_pending_assignment | soc-lead-01    |       2 | 2026-06-29 09:11:39.718622+00 | REV-5f71a683dec34b78 | reopened       | reopen_requested                  | l2-analyst-01 | soc-lead-01 | 2026-06-29 09:11:39.718622+00
+ CASE-481c81c4d058482a | RXDR-ALERT-27BE618D | reopened_pending_assignment | soc-lead-01    |       2 | 2026-06-29 09:11:24.838738+00 | REV-bf9b4c7710e84f9f | reopened       | reopen_requested                  | l2-analyst-01 | soc-lead-01 | 2026-06-29 09:11:24.838738+00
+ CASE-ea6fe164117f4504 | RXDR-ALERT-2FC9089C | returned_to_investigation   | l1-analyst-01  |       2 | 2026-06-29 08:11:50.521939+00 | REV-9b6f8696b2064744 | rejected       | returned_to_investigation         | l1-analyst-01 | soc-lead-01 | 2026-06-29 08:11:50.521939+00
+ CASE-0c81e87053e14563 | RXDR-ALERT-6E0909F1 | returned_to_investigation   | l1-analyst-01  |       2 | 2026-06-29 08:09:36.916848+00 | REV-c43f79ce4fb24766 | rejected       | returned_to_investigation         | l1-analyst-01 | soc-lead-01 | 2026-06-29 08:09:36.916848+00
+ CASE-49b586aa67e84d1c | RXDR-ALERT-5539E49F | returned_to_investigation   | l1-analyst-01  |       2 | 2026-06-29 07:56:53.912795+00 | REV-4203b41b3b984c11 | superseded     | superseded_by_later_lead_decision | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-ebbf084629a7f104 | RXDR-ALERT-8D007DB8 | returned_to_investigation   | l1-analyst-01  |       7 | 2026-06-29 07:56:53.912795+00 | REV-e238d15ffa224dbd | superseded     | superseded_by_later_lead_decision | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-8152bce13dd1d5da | RXDR-ALERT-2C6F9E74 | returned_to_investigation   | l1-analyst-01  |       1 | 2026-06-29 07:35:31.690372+00 | REV-2b77ac0ac99c475c | superseded     | superseded_by_later_lead_decision | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-bed03182dedb4874 | RXDR-ALERT-49328BAD | returned_to_investigation   | l1-analyst-01  |       1 | 2026-06-29 07:29:33.995198+00 | REV-2319193a03d04e56 | superseded     | superseded_by_later_lead_decision | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-8b6ce515e94e432f | RXDR-ALERT-8C096827 | returned_to_investigation   | l1-analyst-01  |       1 | 2026-06-29 07:29:22.38676+00  | REV-225d3e19abee45eb | superseded     | superseded_by_later_lead_decision | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-4d0788b844a841d2 | RXDR-ALERT-BDA5CBAD | returned_to_investigation   | l2-analyst-01  |       1 | 2026-06-29 07:29:03.242097+00 | REV-40b749520e9e4225 | superseded     | superseded_by_later_lead_decision | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-06d28924c8604d81 | RXDR-ALERT-BF7584F1 | returned_to_investigation   | l2-analyst-01  |       1 | 2026-06-29 07:27:48.126923+00 | REV-6541d8bdfc44493d | superseded     | superseded_by_later_lead_decision | l2-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-9338369e21c8b49f | RXDR-ALERT-3488BDF6 | returned_to_investigation   | l1-analyst-01  |       1 | 2026-06-29 05:00:03.259412+00 | REV-04288ee4bc6c43c2 | superseded     | superseded_by_later_lead_decision | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-709c6ce3a897430e | RXDR-ALERT-2C6F9E74 | pending_lead_review         | l1-analyst-01  |       1 | 2026-06-28 04:23:59.841031+00 | REV-2b77ac0ac99c475c | superseded     | superseded_by_later_lead_decision | l1-analyst-01 | soc-lead-01 | 2026-06-29 07:56:53.912795+00
+ CASE-a087cefc270fad67 | RXDR-ALERT-B18DB35D | pending_lead_review         | l1-analyst-01  |       2 | 2026-06-27 17:59:53.866558+00 | REV-e90b6e4382de489a | pending_review | closure_requested                 | l1-analyst-01 |             | 2026-06-27 17:59:53.866558+00
+(17 rows)
+
+
+== 10. API output conflict detector ==
+-- role=soc_l1
+count: 70 api_counts: {'total_alerts': 66, 'l1_visible': 66, 'l2_visible': 2, 'pending_lead_reviews': 0, 'pending_response_actions': 10, 'closed_archive': 10, 'queue_total_after_archive_merge': 70}
+CONFLICT {'alert_id': 'RXDR-ALERT-2C6F9E74', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-BF7584F1', 'top_status': 'returned_to_investigation', 'top_assigned': 'l2-analyst-01', 'top_queue': 'soc_l2', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l2-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l2-analyst-01', 'aw_queue': 'soc_l2', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-BDA5CBAD', 'top_status': 'returned_to_investigation', 'top_assigned': 'l2-analyst-01', 'top_queue': 'soc_l2', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l2-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l2-analyst-01', 'aw_queue': 'soc_l2', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-3488BDF6', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-8C096827', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-27BE618D', 'top_status': 'reopened_pending_assignment', 'top_assigned': 'soc-lead-01', 'top_queue': 'soc_lead', 'top_lock': 'pending assignment'} {'wf_status': 'pending_lead_review', 'wf_assigned': 'soc-lead-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'reopened_pending_assignment', 'aw_raw_status': 'reopened_pending_assignment', 'aw_assigned': 'soc-lead-01', 'aw_queue': 'soc_lead', 'aw_lock': 'pending assignment'}
+CONFLICT {'alert_id': 'RXDR-ALERT-49328BAD', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-1131FDCF', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-2FC9089C', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-6E0909F1', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+CONFLICT {'alert_id': 'RXDR-ALERT-CF49F6A0', 'top_status': 'reopened_pending_assignment', 'top_assigned': 'soc-lead-01', 'top_queue': 'soc_lead', 'top_lock': 'pending assignment'} {'wf_status': 'pending_lead_review', 'wf_assigned': 'soc-lead-01', 'wf_queue': 'soc_l1', 'wf_lock': 'submitted to lead'} {'aw_status': 'reopened_pending_assignment', 'aw_raw_status': 'reopened_pending_assignment', 'aw_assigned': 'soc-lead-01', 'aw_queue': 'soc_lead', 'aw_lock': 'pending assignment'}
+-- role=soc_l2
+count: 5 api_counts: {'total_alerts': 66, 'l1_visible': 66, 'l2_visible': 2, 'pending_lead_reviews': 0, 'pending_response_actions': 10, 'closed_archive': 3, 'queue_total_after_archive_merge': 5}
+CONFLICT {'alert_id': 'RXDR-ALERT-3488BDF6', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_l2', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+-- role=soc_lead
+count: 16 api_counts: {'total_alerts': 66, 'l1_visible': 66, 'l2_visible': 2, 'pending_lead_reviews': 1, 'pending_response_actions': 10, 'closed_archive': 13, 'queue_total_after_archive_merge': 15}
+CONFLICT {'alert_id': 'RXDR-ALERT-3488BDF6', 'top_status': 'returned_to_investigation', 'top_assigned': 'l1-analyst-01', 'top_queue': 'soc_l1', 'top_lock': ''} {'wf_status': 'pending_lead_review', 'wf_assigned': 'l1-analyst-01', 'wf_queue': 'soc_lead', 'wf_lock': 'submitted to lead'} {'aw_status': 'returned_to_investigation', 'aw_raw_status': 'returned_to_investigation', 'aw_assigned': 'l1-analyst-01', 'aw_queue': 'soc_l1', 'aw_lock': ''}
+
+== 11. Frontend stale workflow readers ==
+973:          { label: "Workflow", value: a => a.workflow?.status || a.status || "" },
+974:          { label: "Assigned", value: a => a.workflow?.assigned_to || "unassigned" }
+1067:          rxdrFix7QueueSnapshot.workflow_status,
+1069:          rxdrFix7QueueSnapshot.authoritative_workflow?.status,
+1081:          rxdrFix7QueueSnapshot.authoritative_workflow?.assigned_to,
+1196:            displayed_workflow_status: rxdrFix4WorkflowStatus,
+1198:            raw_workflow_status: rxdrFix6RawWorkflowStatus,
+2529:        (a && (a.workflow_status || a.status || (a.authoritative_workflow && a.authoritative_workflow.status))) ||
+2536:      var raw = String((a && (a.raw_status || (a.authoritative_workflow && a.authoritative_workflow.raw_status))) || "").trim().toLowerCase();
+2554:      return Boolean(a && a.submitted_to_lead) ||
+2558:             st === "submitted_to_lead" ||
+2628:  function rxdr19Status(a) {
+2629:    var aw = (a && a.authoritative_workflow) || {};
+2630:    return String((a && (aw.status || a.workflow_status || a.status)) || "").trim().toLowerCase();
+2634:    var aw = (a && a.authoritative_workflow) || {};
+2635:    return String((a && (aw.raw_status || a.raw_status)) || "").trim().toLowerCase();
+2642:  function rxdr19Assigned(a) {
+2646:  function rxdr19OwnerQueue(a) {
+2651:    var aw = (a && a.authoritative_workflow) || {};
+2655:    if (a && Object.prototype.hasOwnProperty.call(a, "authoritative_workflow") && aw && Object.prototype.hasOwnProperty.call(aw, "lock")) {
+2659:    return String((a && (a.lock_reason || a.lock)) || "").trim().toLowerCase();
+2663:    var st = rxdr19Status(a);
+2666:    return Boolean(a && a.submitted_to_lead) ||
+2670:           st === "submitted_to_lead" ||
+2678:    // Pending review wins over stale raw_status=resolved.
+2682:    var st = rxdr19Status(a);
+2700:  function rxdr19IsSubmitted(a) {
+2706:    if (rxdr19IsClosed(a) || rxdr19IsSubmitted(a)) return false;
+2708:    var st = rxdr19Status(a);
+2709:    var q = rxdr19OwnerQueue(a);
+2710:    var assignee = rxdr19Assigned(a);
+2745:      if (id && rxdr19IsSubmitted(r) && !map[id]) map[id] = r;
+2751:  function rxdr19Bucket(a) {
+2753:    if (rxdr19IsSubmitted(a)) return "submitted";
+2770:    if (view === "closed") return q.filter(function (a) { return rxdr19Bucket(a) === "closed"; });
+2771:    if (view === "submitted") return q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; });
+2772:    if (view === "escalated") return q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; });
+2776:        return rxdr19Bucket(a) === "active" || rxdr19Bucket(a) === "escalated";
+2780:    if (view === "active") return q.filter(function (a) { return rxdr19Bucket(a) === "active"; });
+2788:    if (rxdr19IsSubmitted(a)) return role === "soc_lead" ? "Pending Lead Review" : "Awaiting Lead";
+2792:    var q = rxdr19OwnerQueue(a);
+2793:    var assignee = rxdr19Assigned(a);
+2806:      if (rxdr19IsSubmitted(a)) return "Actionable";
+2818:    var q = rxdr19OwnerQueue(a);
+2827:      var st = rxdr19Status(a);
+2832:      return rxdr19Bucket(a) === "closed" && (
+2842:    var active = q.filter(function (a) { return rxdr19Bucket(a) === "active"; }).length;
+2843:    var escalated = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+2844:    var submitted = q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; }).length;
+2845:    var closed = q.filter(function (a) { return rxdr19Bucket(a) === "closed"; }).length;
+2996:          return rxdr19Status(a) !== "reopened_pending_assignment";
+3000:          var aw = (a && a.authoritative_workflow) || {};
+3002:          var st = String(aw.raw_status || aw.status || a.workflow_status || a.raw_status || a.status || "").toLowerCase();
+3016:      var bucket = rxdr19Bucket(a);
+3030:          <td>${esc(rxdr19Status(a) || a.status || "")}</td>
+3031:          <td>${esc(rxdr19Assigned(a))}</td>
+3054:          <td>${esc(r.requested_by || r.submitted_by || rxdr19Assigned(r))}</td>
+3099:        return rxdr19Status(x);
+3101:        return String((x && (x.status || x.workflow_status)) || "").toLowerCase();
+3107:        return rxdr19Bucket(x);
+4038:      snap.workflow_status,
+4040:      snap.authoritative_workflow && snap.authoritative_workflow.status
+4072:      snap.authoritative_workflow && snap.authoritative_workflow.assigned_to,
+4158:          workflow_status: status,

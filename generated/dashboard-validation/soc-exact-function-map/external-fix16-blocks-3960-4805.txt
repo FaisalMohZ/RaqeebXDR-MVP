@@ -1,0 +1,839 @@
+  3960	        if (visible && window.rxdrFix9RenderInvestigation) {
+  3961	          try { window.rxdrFix9RenderInvestigation(); } catch (e) {}
+  3962	        }
+  3963	      }, 250);
+  3964	      return;
+  3965	    }
+  3966	
+  3967	    writeSelectedAlert(alertId);
+  3968	
+  3969	    storeQueueSnapshot(alertId).then(function () {
+  3970	      refreshWorkbenchSoon();
+  3971	    });
+  3972	  }, true);
+  3973	
+  3974	  window.rxdrFix12bSelectedAlert = function () {
+  3975	    return (
+  3976	      localStorage.getItem("rxdr.buyer.alert") ||
+  3977	      localStorage.getItem("rxdr.selected.alert") ||
+  3978	      localStorage.getItem("rxdr.main.selectedAlert") ||
+  3979	      lastAlertId ||
+  3980	      ""
+  3981	    );
+  3982	  };
+  3983	})();
+  3984	</script>
+  3985	
+  3986	
+  3987	
+  3988	
+  3989	
+  3990	
+  3991	<script id="rxdr-fix16f-native-table-filters">
+  3992	/* RXDR FIX 16F
+  3993	   Native-table SOC filters.
+  3994	   - Uses backend queue API.
+  3995	   - Replaces the existing native table only.
+  3996	   - Preserves the right-side Selected Alert Action panel.
+  3997	   - Reapplies filter after row selection/native rerender.
+  3998	   - Does not touch SOC action button logic or Investigation Workbench logic.
+  3999	*/
+  4000	(function () {
+  4001	  var applying = false;
+  4002	  var lastApplyTimer = null;
+  4003	
+  4004	  function esc(v) {
+  4005	    return String(v == null ? "" : v)
+  4006	      .replace(/&/g, "&amp;")
+  4007	      .replace(/</g, "&lt;")
+  4008	      .replace(/>/g, "&gt;")
+  4009	      .replace(/"/g, "&quot;")
+  4010	      .replace(/'/g, "&#039;");
+  4011	  }
+  4012	
+  4013	  function apiBase() {
+  4014	    try {
+  4015	      var u = new URL(window.location.href);
+  4016	      return u.searchParams.get("api") || localStorage.getItem("rxdr.api.base") || "http://localhost:8080";
+  4017	    } catch (e) {
+  4018	      return localStorage.getItem("rxdr.api.base") || "http://localhost:8080";
+  4019	    }
+  4020	  }
+  4021	
+  4022	  function roleNow() {
+  4023	    try {
+  4024	      return localStorage.getItem("rxdr.buyer.role") || "soc_l1";
+  4025	    } catch (e) {
+  4026	      return "soc_l1";
+  4027	    }
+  4028	  }
+  4029	
+  4030	  function defaultView(role) {
+  4031	    return role === "soc_lead" ? "pending_review" : "active";
+  4032	  }
+  4033	
+  4034	  function viewNow(role) {
+  4035	    try {
+  4036	      return localStorage.getItem("rxdr.buyer.view." + role) || defaultView(role);
+  4037	    } catch (e) {
+  4038	      return defaultView(role);
+  4039	    }
+  4040	  }
+  4041	
+  4042	  function alertId(x) {
+  4043	    return String((x && (x.alert_id || x.display_id || x._id || x.id)) || "").trim();
+  4044	  }
+  4045	
+  4046	  function uniqueRows(rows) {
+  4047	    var seen = {};
+  4048	    var out = [];
+  4049	
+  4050	    (rows || []).forEach(function (row) {
+  4051	      var id = alertId(row);
+  4052	      if (!id || seen[id]) return;
+  4053	      seen[id] = true;
+  4054	      out.push(row);
+  4055	    });
+  4056	
+  4057	    return out;
+  4058	  }
+  4059	
+  4060	  function statusOf(x) {
+  4061	    var aw = (x && x.authoritative_workflow) || {};
+  4062	    return String((x && (x.workflow_status || x.status || aw.status)) || "").trim().toLowerCase();
+  4063	  }
+  4064	
+  4065	  function rawStatusOf(x) {
+  4066	    var aw = (x && x.authoritative_workflow) || {};
+  4067	    return String((x && (x.raw_status || aw.raw_status)) || "").trim().toLowerCase();
+  4068	  }
+  4069	
+  4070	  function decisionOf(x) {
+  4071	    return String((x && (x.decision || x.review_decision || x.lead_decision)) || "").trim().toLowerCase();
+  4072	  }
+  4073	
+  4074	  function isClosed(x) {
+  4075	    var st = statusOf(x);
+  4076	    var raw = rawStatusOf(x);
+  4077	    var dec = decisionOf(x);
+  4078	
+  4079	    return st === "resolved" ||
+  4080	      st === "false_positive" ||
+  4081	      st === "closed" ||
+  4082	      st === "closed_approved" ||
+  4083	      st === "closed_false_positive" ||
+  4084	      raw === "resolved" ||
+  4085	      raw === "false_positive" ||
+  4086	      raw === "closed_approved" ||
+  4087	      raw === "closed_false_positive" ||
+  4088	      dec === "approved" ||
+  4089	      dec === "closure_approved" ||
+  4090	      dec === "false_positive_approved";
+  4091	  }
+  4092	
+  4093	  function isSubmitted(x) {
+  4094	    if (isClosed(x)) return false;
+  4095	
+  4096	    var st = statusOf(x);
+  4097	
+  4098	    return Boolean(x && x.submitted_to_lead) ||
+  4099	      st === "pending_lead_review" ||
+  4100	      st === "pending_review" ||
+  4101	      st === "submitted" ||
+  4102	      st === "submitted_to_lead" ||
+  4103	      st === "closure_requested" ||
+  4104	      st === "false_positive_requested";
+  4105	  }
+  4106	
+  4107	  function isOpenWork(x) {
+  4108	    return !isClosed(x) && !isSubmitted(x);
+  4109	  }
+  4110	
+  4111	  function severityOf(x) {
+  4112	    return x.severity || x.alert_severity || "";
+  4113	  }
+  4114	
+  4115	  function riskOf(x) {
+  4116	    return x.risk_score == null ? "" : x.risk_score;
+  4117	  }
+  4118	
+  4119	  function assignedOf(x) {
+  4120	    return x.assigned_to || x.assigned || x.assignee || "unassigned";
+  4121	  }
+  4122	
+  4123	  function queueOf(x) {
+  4124	    return (x.routing && x.routing.recommended_queue) || x.queue || x.resolved_by_role || "";
+  4125	  }
+  4126	
+  4127	  function lockOf(x) {
+  4128	    if (isClosed(x)) return "closed archive";
+  4129	    if (isSubmitted(x)) return "submitted to lead";
+  4130	    return x.lock_reason || x.lock || "";
+  4131	  }
+  4132	
+  4133	  function roleLabel(role) {
+  4134	    if (role === "soc_l2") return "SOC L2";
+  4135	    if (role === "soc_lead") return "SOC Lead";
+  4136	    return "SOC L1";
+  4137	  }
+  4138	
+  4139	  function queueRows(data) {
+  4140	    return uniqueRows((data && data.queue) || []);
+  4141	  }
+  4142	
+  4143	  function reviewRows(data) {
+  4144	    return uniqueRows((data && data.pending_reviews) || []);
+  4145	  }
+  4146	
+  4147	  function pendingLeadRows(data) {
+  4148	    var map = {};
+  4149	    var reviews = reviewRows(data);
+  4150	    var q = queueRows(data);
+  4151	
+  4152	    reviews.forEach(function (r) {
+  4153	      var id = alertId(r);
+  4154	      if (id) map[id] = r;
+  4155	    });
+  4156	
+  4157	    q.forEach(function (r) {
+  4158	      var id = alertId(r);
+  4159	      if (id && isSubmitted(r) && !map[id]) map[id] = r;
+  4160	    });
+  4161	
+  4162	    return Object.keys(map).map(function (id) { return map[id]; });
+  4163	  }
+  4164	
+  4165	  function bucketRows(role, view, data) {
+  4166	    var q = queueRows(data);
+  4167	
+  4168	    if (role === "soc_lead" && view === "pending_review") return pendingLeadRows(data);
+  4169	    if (view === "closed") return q.filter(isClosed);
+  4170	    if (view === "submitted") return q.filter(isSubmitted);
+  4171	    if (view === "active" || view === "open_work") return q.filter(isOpenWork);
+  4172	    if (view === "all") return q;
+  4173	
+  4174	    return q;
+  4175	  }
+  4176	
+  4177	  function countBuckets(role, data) {
+  4178	    var q = queueRows(data);
+  4179	
+  4180	    var closed = q.filter(isClosed).length;
+  4181	    var submitted = q.filter(isSubmitted).length;
+  4182	    var open = q.filter(isOpenWork).length;
+  4183	
+  4184	    if (role === "soc_lead") {
+  4185	      var pending = pendingLeadRows(data).length;
+  4186	      return {
+  4187	        total: pending + open + closed,
+  4188	        pending: pending,
+  4189	        open: open,
+  4190	        submitted: submitted,
+  4191	        closed: closed
+  4192	      };
+  4193	    }
+  4194	
+  4195	    return {
+  4196	      total: open + submitted + closed,
+  4197	      pending: 0,
+  4198	      open: open,
+  4199	      submitted: submitted,
+  4200	      closed: closed
+  4201	    };
+  4202	  }
+  4203	
+  4204	  function countsHtml(role, data) {
+  4205	    var c = countBuckets(role, data);
+  4206	
+  4207	    if (role === "soc_lead") {
+  4208	      return '<div class="rxdr-counts">' +
+  4209	        '<div class="rxdr-card"><span>Total SOC Alerts</span><b>' + esc(c.total) + '</b></div>' +
+  4210	        '<div class="rxdr-card"><span>Pending Lead Review</span><b>' + esc(c.pending) + '</b></div>' +
+  4211	        '<div class="rxdr-card"><span>Open Analyst Work</span><b>' + esc(c.open) + '</b></div>' +
+  4212	        '<div class="rxdr-card"><span>Closed Archive</span><b>' + esc(c.closed) + '</b></div>' +
+  4213	        '</div>';
+  4214	    }
+  4215	
+  4216	    return '<div class="rxdr-counts">' +
+  4217	      '<div class="rxdr-card"><span>My ' + esc(role === "soc_l2" ? "L2" : "L1") + ' Alerts</span><b>' + esc(c.total) + '</b></div>' +
+  4218	      '<div class="rxdr-card"><span>Pending Work</span><b>' + esc(c.open) + '</b></div>' +
+  4219	      '<div class="rxdr-card"><span>Submitted to Lead</span><b>' + esc(c.submitted) + '</b></div>' +
+  4220	      '<div class="rxdr-card"><span>Closed Archive</span><b>' + esc(c.closed) + '</b></div>' +
+  4221	      '</div>';
+  4222	  }
+  4223	
+  4224	  function normalTableHtml(role, view, data) {
+  4225	    var rows = bucketRows(role, view, data);
+  4226	
+  4227	    var body = rows.length
+  4228	      ? rows.map(function (x) {
+  4229	          var id = alertId(x);
+  4230	          var lock = lockOf(x);
+  4231	
+  4232	          return '<tr data-buyer-alert="' + esc(id) + '">' +
+  4233	            '<td><button type="button" data-buyer-select="' + esc(id) + '">' + esc(id) + '</button></td>' +
+  4234	            '<td>' + esc(severityOf(x)) + '</td>' +
+  4235	            '<td>' + esc(riskOf(x)) + '</td>' +
+  4236	            '<td>' + esc(statusOf(x) || x.status || "") + '</td>' +
+  4237	            '<td>' + esc(assignedOf(x)) + '</td>' +
+  4238	            '<td>' + esc(queueOf(x)) + '</td>' +
+  4239	            '<td>' + (lock ? '<span class="badge locked">' + esc(lock) + '</span>' : '') + '</td>' +
+  4240	            '</tr>';
+  4241	        }).join("")
+  4242	      : '<tr><td colspan="7">No alerts for ' + esc(roleLabel(role)) + ' / ' + esc(view) + '.</td></tr>';
+  4243	
+  4244	    return '<table><thead><tr><th>Alert</th><th>Severity</th><th>Risk</th><th>Status</th><th>Assigned</th><th>Queue</th><th>Lock</th></tr></thead><tbody>' + body + '</tbody></table>';
+  4245	  }
+  4246	
+  4247	  function reviewTableHtml(data) {
+  4248	    var rows = pendingLeadRows(data);
+  4249	
+  4250	    var body = rows.length
+  4251	      ? rows.map(function (x) {
+  4252	          var id = alertId(x);
+  4253	          var reviewType = x.review_type || x.type || "closure";
+  4254	
+  4255	          return '<tr data-buyer-alert="' + esc(id) + '" data-buyer-review="' + esc(reviewType) + '">' +
+  4256	            '<td><button type="button" data-buyer-select="' + esc(id) + '" data-buyer-review="' + esc(reviewType) + '">' + esc(id) + '</button></td>' +
+  4257	            '<td>' + esc(reviewType) + '</td>' +
+  4258	            '<td>' + esc(x.label || "") + '</td>' +
+  4259	            '<td>' + esc(x.requested_by || x.submitted_by || assignedOf(x)) + '</td>' +
+  4260	            '<td>' + esc(x.reason || "") + '</td>' +
+  4261	            '<td>' + esc(x.comment || "") + '</td>' +
+  4262	            '<td><span class="badge">' + esc(reviewType === "false_positive" ? "FP approval" : "closure approval") + '</span></td>' +
+  4263	            '</tr>';
+  4264	        }).join("")
+  4265	      : '<tr><td colspan="7">No pending SOC Lead reviews.</td></tr>';
+  4266	
+  4267	    return '<table><thead><tr><th>Alert</th><th>Review</th><th>Label</th><th>Requested By</th><th>Reason</th><th>Comment</th><th>Lead Decision</th></tr></thead><tbody>' + body + '</tbody></table>';
+  4268	  }
+  4269	
+  4270	  function tableHtml(role, view, data) {
+  4271	    if (role === "soc_lead" && view === "pending_review") {
+  4272	      return reviewTableHtml(data);
+  4273	    }
+  4274	
+  4275	    var label = "";
+  4276	
+  4277	    if (role === "soc_lead") {
+  4278	      label = view === "closed" ? "Closed Archive" :
+  4279	        view === "open_work" ? "Open Analyst Work" :
+  4280	        view === "all" ? "All SOC Alerts" :
+  4281	        "";
+  4282	    }
+  4283	
+  4284	    return (label ? '<div class="rxdr-sub rxdr-fix16f-filter-label">' + esc(label) + '</div>' : '') +
+  4285	      normalTableHtml(role, view, data);
+  4286	  }
+  4287	
+  4288	  function findSocPanel(fromEl) {
+  4289	    var n = fromEl;
+  4290	
+  4291	    while (n) {
+  4292	      if (
+  4293	        n.querySelector &&
+  4294	        n.querySelector(".rxdr-counts") &&
+  4295	        n.querySelector(".rxdr-view-tabs") &&
+  4296	        n.querySelector("[data-buyer-role]")
+  4297	      ) {
+  4298	        return n;
+  4299	      }
+  4300	
+  4301	      n = n.parentElement;
+  4302	    }
+  4303	
+  4304	    return document.getElementById("rxdr-buyer-soc-workbench");
+  4305	  }
+  4306	
+  4307	  function findNativeTable(panel) {
+  4308	    var tables = Array.prototype.slice.call(panel.querySelectorAll("table"));
+  4309	
+  4310	    for (var i = 0; i < tables.length; i++) {
+  4311	      var t = tables[i];
+  4312	      var txt = (t.tHead && t.tHead.innerText ? t.tHead.innerText : t.innerText || "").toLowerCase();
+  4313	
+  4314	      if (
+  4315	        txt.indexOf("alert") >= 0 &&
+  4316	        (
+  4317	          txt.indexOf("severity") >= 0 ||
+  4318	          txt.indexOf("review") >= 0
+  4319	        )
+  4320	      ) {
+  4321	        return t;
+  4322	      }
+  4323	    }
+  4324	
+  4325	    return null;
+  4326	  }
+  4327	
+  4328	  function removeFixLabelsNear(table) {
+  4329	    if (!table || !table.parentNode) return;
+  4330	
+  4331	    var prev = table.previousElementSibling;
+  4332	
+  4333	    while (prev && prev.classList && prev.classList.contains("rxdr-fix16f-filter-label")) {
+  4334	      var toRemove = prev;
+  4335	      prev = prev.previousElementSibling;
+  4336	      toRemove.remove();
+  4337	    }
+  4338	  }
+  4339	
+  4340	  function replaceNativeTable(panel, role, view, data) {
+  4341	    var table = findNativeTable(panel);
+  4342	    var html = tableHtml(role, view, data);
+  4343	
+  4344	    if (!table) {
+  4345	      var tabs = panel.querySelector(".rxdr-view-tabs");
+  4346	      var out = document.createElement("div");
+  4347	      out.setAttribute("data-rxdr-fix16f-created-table", "1");
+  4348	      out.innerHTML = html;
+  4349	
+  4350	      if (tabs) tabs.insertAdjacentElement("afterend", out);
+  4351	      else panel.appendChild(out);
+  4352	
+  4353	      return;
+  4354	    }
+  4355	
+  4356	    removeFixLabelsNear(table);
+  4357	
+  4358	    var wrap = document.createElement("div");
+  4359	    wrap.innerHTML = html;
+  4360	
+  4361	    var parent = table.parentNode;
+  4362	    var first = wrap.firstElementChild;
+  4363	
+  4364	    while (first) {
+  4365	      var next = first.nextElementSibling;
+  4366	      parent.insertBefore(first, table);
+  4367	      first = next;
+  4368	    }
+  4369	
+  4370	    table.remove();
+  4371	  }
+  4372	
+  4373	  function replaceCounts(panel, role, data) {
+  4374	    var old = panel.querySelector(".rxdr-counts");
+  4375	    if (!old) return;
+  4376	
+  4377	    var wrap = document.createElement("div");
+  4378	    wrap.innerHTML = countsHtml(role, data);
+  4379	    old.replaceWith(wrap.firstElementChild);
+  4380	  }
+  4381	
+  4382	  function markTabs(panel, view) {
+  4383	    panel.querySelectorAll("[data-buyer-view]").forEach(function (b) {
+  4384	      if (b.getAttribute("data-buyer-view") === view) b.classList.add("active");
+  4385	      else b.classList.remove("active");
+  4386	    });
+  4387	  }
+  4388	
+  4389	  async function fetchQueue(role) {
+  4390	    var res = await fetch(apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role), {
+  4391	      cache: "no-store"
+  4392	    });
+  4393	
+  4394	    if (!res.ok) throw new Error("SOC queue fetch failed: " + res.status);
+  4395	
+  4396	    return await res.json();
+  4397	  }
+  4398	
+  4399	  async function apply(viewOverride, sourceEl) {
+  4400	    if (applying) return;
+  4401	
+  4402	    var role = roleNow();
+  4403	    var view = viewOverride || viewNow(role);
+  4404	    var panel = sourceEl ? findSocPanel(sourceEl) : document.getElementById("rxdr-buyer-soc-workbench");
+  4405	
+  4406	    if (!panel) return;
+  4407	
+  4408	    applying = true;
+  4409	
+  4410	    try {
+  4411	      localStorage.setItem("rxdr.buyer.view." + role, view);
+  4412	      localStorage.setItem("rxdr.debug.currentWorkflowView", view);
+  4413	
+  4414	      var data = await fetchQueue(role);
+  4415	
+  4416	      replaceCounts(panel, role, data);
+  4417	      markTabs(panel, view);
+  4418	      replaceNativeTable(panel, role, view, data);
+  4419	
+  4420	      panel.setAttribute("data-rxdr-current-view", view);
+  4421	      panel.setAttribute("data-rxdr-fix16f-role", role);
+  4422	      panel.setAttribute("data-rxdr-fix16f-row-count", String(bucketRows(role, view, data).length));
+  4423	    } finally {
+  4424	      applying = false;
+  4425	    }
+  4426	  }
+  4427	
+  4428	  function scheduleApply(view, sourceEl, delay) {
+  4429	    clearTimeout(lastApplyTimer);
+  4430	
+  4431	    lastApplyTimer = setTimeout(function () {
+  4432	      apply(view, sourceEl).catch(function (e) {
+  4433	        console.error("RXDR Fix16F apply failed", e);
+  4434	      });
+  4435	    }, delay || 300);
+  4436	  }
+  4437	
+  4438	  document.addEventListener("click", function (ev) {
+  4439	    var btn = ev.target && ev.target.closest
+  4440	      ? ev.target.closest("[data-buyer-view]")
+  4441	      : null;
+  4442	
+  4443	    if (!btn) return;
+  4444	
+  4445	    ev.preventDefault();
+  4446	    ev.stopPropagation();
+  4447	
+  4448	    var view = btn.getAttribute("data-buyer-view") || "";
+  4449	
+  4450	    localStorage.setItem("rxdr.debug.lastWorkflowViewClick", view);
+  4451	    scheduleApply(view, btn, 10);
+  4452	  }, true);
+  4453	
+  4454	  document.addEventListener("click", function (ev) {
+  4455	    var roleBtn = ev.target && ev.target.closest
+  4456	      ? ev.target.closest("[data-buyer-role]")
+  4457	      : null;
+  4458	
+  4459	    if (!roleBtn) return;
+  4460	
+  4461	    scheduleApply(null, roleBtn, 700);
+  4462	  }, false);
+  4463	
+  4464	  document.addEventListener("click", function (ev) {
+  4465	    var refreshBtn = ev.target && ev.target.closest
+  4466	      ? ev.target.closest("[data-buyer-refresh]")
+  4467	      : null;
+  4468	
+  4469	    if (!refreshBtn) return;
+  4470	
+  4471	    scheduleApply(null, refreshBtn, 900);
+  4472	  }, false);
+  4473	
+  4474	  /* RXDR FIX 16G removed row-click filter reapply to prevent selection blinking. */
+  4475	
+  4476	  window.rxdrFix16FApplySocFilter = function (viewName) {
+  4477	    return apply(viewName, document.querySelector("[data-buyer-view]"));
+  4478	  };
+  4479	
+  4480	  setTimeout(function () {
+  4481	    apply().catch(function () {});
+  4482	  }, 1600);
+  4483	})();
+  4484	</script>
+  4485	
+  4486	
+  4487	<script id="rxdr-fix16g-selection-stability">
+  4488	/* RXDR FIX 16G
+  4489	   Stabilizes alert selection after SOC filters.
+  4490	   It does not re-render tables.
+  4491	   It does not touch SOC workflow action buttons.
+  4492	*/
+  4493	(function () {
+  4494	  var forwarding = false;
+  4495	
+  4496	  function alertIdFromRow(row) {
+  4497	    if (!row) return "";
+  4498	    var id = row.getAttribute("data-buyer-alert") || "";
+  4499	    if (id) return id;
+  4500	
+  4501	    var btn = row.querySelector("[data-buyer-select]");
+  4502	    if (btn) return btn.getAttribute("data-buyer-select") || btn.innerText || "";
+  4503	
+  4504	    return "";
+  4505	  }
+  4506	
+  4507	  function persistSelectedAlert(alertId) {
+  4508	    if (!alertId) return;
+  4509	
+  4510	    [
+  4511	      "rxdr.buyer.alert",
+  4512	      "rxdr.selected.alert",
+  4513	      "rxdr.main.selectedAlert",
+  4514	      "rxdr.safe.main.alert",
+  4515	      "rxdr.final.selectedAlert",
+  4516	      "rxdr.f1a.reliable.selectedAlert",
+  4517	      "rxdr.ciso.selectedAlert"
+  4518	    ].forEach(function (k) {
+  4519	      try {
+  4520	        localStorage.setItem(k, alertId);
+  4521	      } catch (e) {}
+  4522	    });
+  4523	
+  4524	    try {
+  4525	      localStorage.setItem("rxdr.debug.fix16g.selectedAlert", alertId);
+  4526	    } catch (e) {}
+  4527	  }
+  4528	
+  4529	  document.addEventListener("click", function (ev) {
+  4530	    if (forwarding) return;
+  4531	
+  4532	    var target = ev.target;
+  4533	
+  4534	    if (!target || !target.closest) return;
+  4535	
+  4536	    if (target.closest("[data-buyer-view]")) return;
+  4537	    if (target.closest("[data-buyer-role]")) return;
+  4538	    if (target.closest("[data-buyer-refresh]")) return;
+  4539	    if (target.closest("[data-buyer-action]")) return;
+  4540	    if (target.closest("textarea,input,select")) return;
+  4541	
+  4542	    var row = target.closest("#rxdr-buyer-soc-workbench [data-buyer-alert]");
+  4543	    if (!row) return;
+  4544	
+  4545	    var alertId = alertIdFromRow(row);
+  4546	    if (!alertId) return;
+  4547	
+  4548	    persistSelectedAlert(alertId);
+  4549	
+  4550	    // If the user clicked the row but not the alert button, forward once to the native selector.
+  4551	    // This lets the original SOC panel update Selected Alert Action normally.
+  4552	    var clickedSelect = target.closest("[data-buyer-select]");
+  4553	    if (!clickedSelect) {
+  4554	      var btn = row.querySelector("[data-buyer-select]");
+  4555	
+  4556	      if (btn) {
+  4557	        ev.preventDefault();
+  4558	        ev.stopPropagation();
+  4559	
+  4560	        forwarding = true;
+  4561	        try {
+  4562	          btn.click();
+  4563	        } finally {
+  4564	          setTimeout(function () {
+  4565	            forwarding = false;
+  4566	          }, 0);
+  4567	        }
+  4568	      }
+  4569	    }
+  4570	
+  4571	    // Re-render workbench only if its reliable loader exists.
+  4572	    // This does not touch SOC Role Workflow table.
+  4573	    setTimeout(function () {
+  4574	      if (window.rxdrFix9RenderInvestigation) {
+  4575	        try {
+  4576	          window.rxdrFix9RenderInvestigation();
+  4577	        } catch (e) {}
+  4578	      }
+  4579	    }, 150);
+  4580	  }, true);
+  4581	})();
+  4582	</script>
+  4583	
+  4584	
+  4585	<script id="rxdr-fix16h-preserve-filter-after-selection">
+  4586	/* RXDR FIX 16H
+  4587	   Preserve the active SOC filter after selecting an alert.
+  4588	   - Allows native selected-alert action panel to update.
+  4589	   - Then reapplies the current filter once after native render completes.
+  4590	   - Does not touch SOC action buttons.
+  4591	*/
+  4592	(function () {
+  4593	  var restoreTimer = null;
+  4594	
+  4595	  function roleNow() {
+  4596	    try {
+  4597	      return localStorage.getItem("rxdr.buyer.role") || "soc_l1";
+  4598	    } catch (e) {
+  4599	      return "soc_l1";
+  4600	    }
+  4601	  }
+  4602	
+  4603	  function defaultView(role) {
+  4604	    return role === "soc_lead" ? "pending_review" : "active";
+  4605	  }
+  4606	
+  4607	  function viewNow(role) {
+  4608	    try {
+  4609	      return localStorage.getItem("rxdr.buyer.view." + role) || defaultView(role);
+  4610	    } catch (e) {
+  4611	      return defaultView(role);
+  4612	    }
+  4613	  }
+  4614	
+  4615	  function persistSelectedAlert(alertId) {
+  4616	    if (!alertId) return;
+  4617	
+  4618	    [
+  4619	      "rxdr.buyer.alert",
+  4620	      "rxdr.selected.alert",
+  4621	      "rxdr.main.selectedAlert",
+  4622	      "rxdr.safe.main.alert",
+  4623	      "rxdr.final.selectedAlert",
+  4624	      "rxdr.f1a.reliable.selectedAlert",
+  4625	      "rxdr.ciso.selectedAlert"
+  4626	    ].forEach(function (k) {
+  4627	      try {
+  4628	        localStorage.setItem(k, alertId);
+  4629	      } catch (e) {}
+  4630	    });
+  4631	
+  4632	    try {
+  4633	      localStorage.setItem("rxdr.debug.fix16h.selectedAlert", alertId);
+  4634	    } catch (e) {}
+  4635	  }
+  4636	
+  4637	  function alertIdFromTarget(target) {
+  4638	    if (!target || !target.closest) return "";
+  4639	
+  4640	    var btn = target.closest("[data-buyer-select]");
+  4641	    if (btn) {
+  4642	      return btn.getAttribute("data-buyer-select") || btn.innerText || "";
+  4643	    }
+  4644	
+  4645	    var row = target.closest("[data-buyer-alert]");
+  4646	    if (row) {
+  4647	      return row.getAttribute("data-buyer-alert") || "";
+  4648	    }
+  4649	
+  4650	    return "";
+  4651	  }
+  4652	
+  4653	  function highlightSelected(alertId) {
+  4654	    if (!alertId) return;
+  4655	
+  4656	    var panel = document.getElementById("rxdr-buyer-soc-workbench");
+  4657	    if (!panel) return;
+  4658	
+  4659	    panel.querySelectorAll("tr[data-buyer-alert]").forEach(function (row) {
+  4660	      var id = row.getAttribute("data-buyer-alert") || "";
+  4661	      if (id === alertId) {
+  4662	        row.classList.add("selected");
+  4663	        row.setAttribute("data-rxdr-selected-alert", "1");
+  4664	      } else {
+  4665	        row.classList.remove("selected");
+  4666	        row.removeAttribute("data-rxdr-selected-alert");
+  4667	      }
+  4668	    });
+  4669	  }
+  4670	
+  4671	  function restoreCurrentFilter(alertId) {
+  4672	    var role = roleNow();
+  4673	    var view = viewNow(role);
+  4674	
+  4675	    try {
+  4676	      localStorage.setItem("rxdr.debug.fix16h.restoredView", view);
+  4677	    } catch (e) {}
+  4678	
+  4679	    var p = null;
+  4680	
+  4681	    if (window.rxdrFix16FApplySocFilter) {
+  4682	      try {
+  4683	        p = window.rxdrFix16FApplySocFilter(view);
+  4684	      } catch (e) {
+  4685	        p = null;
+  4686	      }
+  4687	    } else if (window.rxdrFix16EApplySocFilter) {
+  4688	      try {
+  4689	        p = window.rxdrFix16EApplySocFilter(view);
+  4690	      } catch (e) {
+  4691	        p = null;
+  4692	      }
+  4693	    }
+  4694	
+  4695	    if (p && typeof p.then === "function") {
+  4696	      p.then(function () {
+  4697	        highlightSelected(alertId);
+  4698	      }).catch(function () {
+  4699	        highlightSelected(alertId);
+  4700	      });
+  4701	    } else {
+  4702	      setTimeout(function () {
+  4703	        highlightSelected(alertId);
+  4704	      }, 250);
+  4705	    }
+  4706	
+  4707	    if (window.rxdrFix9RenderInvestigation) {
+  4708	      setTimeout(function () {
+  4709	        try {
+  4710	          window.rxdrFix9RenderInvestigation();
+  4711	        } catch (e) {}
+  4712	      }, 250);
+  4713	    }
+  4714	  }
+  4715	
+  4716	  function scheduleRestore(alertId) {
+  4717	    clearTimeout(restoreTimer);
+  4718	
+  4719	    restoreTimer = setTimeout(function () {
+  4720	      restoreCurrentFilter(alertId);
+  4721	    }, 700);
+  4722	  }
+  4723	
+  4724	  document.addEventListener("click", function (ev) {
+  4725	    var target = ev.target;
+  4726	
+  4727	    if (!target || !target.closest) return;
+  4728	
+  4729	    if (target.closest("[data-buyer-view]")) return;
+  4730	    if (target.closest("[data-buyer-role]")) return;
+  4731	    if (target.closest("[data-buyer-refresh]")) return;
+  4732	    if (target.closest("[data-buyer-action]")) return;
+  4733	    if (target.closest("textarea,input,select")) return;
+  4734	
+  4735	    var row = target.closest("#rxdr-buyer-soc-workbench [data-buyer-alert]");
+  4736	    if (!row) return;
+  4737	
+  4738	    var alertId = alertIdFromTarget(target);
+  4739	    if (!alertId) return;
+  4740	
+  4741	    persistSelectedAlert(alertId);
+  4742	
+  4743	    // Do not stop propagation. Native selected-alert panel must update first.
+  4744	    scheduleRestore(alertId);
+  4745	  }, false);
+  4746	
+  4747	  document.addEventListener("click", function (ev) {
+  4748	    var target = ev.target;
+  4749	
+  4750	    if (!target || !target.closest) return;
+  4751	
+  4752	    var viewBtn = target.closest("#rxdr-buyer-soc-workbench [data-buyer-view]");
+  4753	    if (!viewBtn) return;
+  4754	
+  4755	    var current = "";
+  4756	    try {
+  4757	      current = localStorage.getItem("rxdr.buyer.alert") || "";
+  4758	    } catch (e) {}
+  4759	
+  4760	    if (current) {
+  4761	      setTimeout(function () {
+  4762	        highlightSelected(current);
+  4763	      }, 850);
+  4764	    }
+  4765	  }, false);
+  4766	
+  4767	  window.rxdrFix16HRestoreCurrentFilter = function () {
+  4768	    var alertId = "";
+  4769	    try {
+  4770	      alertId = localStorage.getItem("rxdr.buyer.alert") || "";
+  4771	    } catch (e) {}
+  4772	    restoreCurrentFilter(alertId);
+  4773	  };
+  4774	})();
+  4775	</script>
+  4776	
+  4777	</body>
+  4778	</html>
+  4779	
+  4780	<!-- RXDR FIX 7 Workbench Row Snapshot -->
+  4781	
+  4782	
+  4783	
+  4784	<!-- RXDR FIX 11 Button Stability -->
+  4785	
+  4786	<!-- RXDR FIX 13E SOC Role Summary Filters -->
+  4787	
+  4788	<!-- RXDR FIX 14B Functional SOC Filters -->
+  4789	
+  4790	<!-- RXDR FIX 16D DOM API SOC Filters -->
+  4791	
+  4792	<!-- RXDR FIX 16E DOM API SOC Filters -->
+  4793	
+  4794	<!-- RXDR FIX 16F Native Table SOC Filters -->
+  4795	
+  4796	<!-- RXDR FIX 16G Selection Stability -->
+  4797	
+  4798	<!-- RXDR FIX 16H Preserve Filter After Selection -->

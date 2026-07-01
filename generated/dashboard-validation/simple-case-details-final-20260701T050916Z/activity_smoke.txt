@@ -1,0 +1,4 @@
+status= ready
+schema_version= raqeeb.case.activity.v2
+evidence_count= 1
+latest_evidence= {'type': 'evidence', 'table': 'case_evidence', 'title': 'fasle positive', 'description': 'the alert is not showing any valid proof', 'actor': 'l2-analyst-01', 'time': '2026-07-01T03:54:21.728451Z', 'raw': {'evidence_id': 'EVD-70108106a0792aba', 'case_id': 'CASE-5aa1f2f62d464015', 'evidence_type': 'dashboard_note', 'title': 'fasle positive', 'description': 'the alert is not showing any valid proof', 'source_uri': 'dashboard://case/CASE-5aa1f2f62d464015', 'sha256': '', 'actor': 'l2-analyst-01', 'time': '2026-07-01T03:54:21.728451Z'}}

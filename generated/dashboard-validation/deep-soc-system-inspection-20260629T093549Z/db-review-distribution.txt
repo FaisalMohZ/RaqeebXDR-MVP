@@ -1,0 +1,10 @@
+ review_status  |             decision              | rows 
+----------------+-----------------------------------+------
+ approved       | closure_approved                  |   15
+ approved       | false_positive_approved           |    3
+ pending_review | closure_requested                 |    1
+ rejected       | returned_to_investigation         |   17
+ reopened       | reopen_requested                  |    3
+ superseded     | superseded_by_later_lead_decision |   23
+(6 rows)
+

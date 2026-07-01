@@ -1,0 +1,35 @@
+3775:        decision="closure_approved",
+3854:        decision="false_positive_approved",
+5135:@app.get("/api/soc/role-workflow/queue")
+5164:            "lead_assign_l1",
+5165:            "lead_assign_l2",
+5167:            "lead_approve_closure",
+5168:            "lead_approve_false_positive",
+5169:            "lead_reject_return"
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+5268:    elif action == "lead_assign_l1" and role == "soc_lead":
+5271:    elif action == "lead_assign_l2" and role == "soc_lead":
+5277:    elif action == "lead_approve_closure" and role == "soc_lead":
+5287:            decision="closure_approved",
+5303:    elif action == "lead_approve_false_positive" and role == "soc_lead":
+5313:            decision="false_positive_approved",
+5336:    elif action == "lead_reject_return" and role == "soc_lead":
+5346:            decision="returned_to_investigation",
+5720:    if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+5727:        m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+5751:            elif action in ["lead_approve_closure", "lead_approve_false_positive"]:
+5752:                final_status = "closed_false_positive" if action == "lead_approve_false_positive" else "closed_approved"
+5761:            elif action == "lead_reject_return":
+5766:                    status="returned_to_investigation",
+5909:        "false_positive_approved": len(fp),
+6291:    if action in ["lead_approve_closure"]:
+6295:    if action in ["lead_approve_false_positive"]:
+6299:    if action in ["lead_reject_return", "lead_assign_l1"]:
+6300:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l1-analyst-01")
+6303:    if action == "lead_assign_l2":
+6304:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l2-analyst-01")
+6312:    if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+6328:            alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+7319:# Normalizes /api/soc/role-workflow/queue at the API response source.
+7491:    if request.method.upper() == "GET" and path == "/api/soc/role-workflow/queue":
+8036:        if request.url.path != "/api/soc/role-workflow/queue":

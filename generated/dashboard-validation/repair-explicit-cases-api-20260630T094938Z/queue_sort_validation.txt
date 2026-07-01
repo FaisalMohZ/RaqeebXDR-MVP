@@ -1,0 +1,3 @@
+soc_l1 {'queue_count': 62, 'pending_reviews': 0, 'sort_inversions': 0, 'global_sort_marker': {'status': 'applied', 'rule': 'latest_timestamp_desc'}}
+soc_l2 {'queue_count': 12, 'pending_reviews': 0, 'sort_inversions': 0, 'global_sort_marker': {'status': 'applied', 'rule': 'latest_timestamp_desc'}}
+soc_lead {'queue_count': 34, 'pending_reviews': 5, 'sort_inversions': 0, 'global_sort_marker': {'status': 'applied', 'rule': 'latest_timestamp_desc'}}

@@ -1,0 +1,25 @@
+609:                <select id="response-case"></select>
+1261:      state.selectedCaseId = caseId;
+1466:        return `<option value="${esc(id)}" ${id === state.selectedResponseCaseId ? "selected" : ""}>${esc(id + status + (title ? " - " + title : ""))}</option>`;
+1483:      const caseId = state.selectedResponseCaseId || "";
+1613:      const selectedCaseId = state.selectedResponseCaseId || "";
+1619:      const caseSelect = document.getElementById("response-case");
+1624:          state.selectedResponseCaseId = caseSelect.value || "";
+1627:          localStorage.setItem("rxdr.response.case", state.selectedResponseCaseId);
+1690:      const caseId = state.selectedResponseCaseId || "";
+1750:      state.selectedResponseCaseId =
+1751:        localStorage.getItem("rxdr.response.case") ||
+1752:        state.selectedResponseCaseId ||
+1755:      if (!state.selectedResponseCaseId && state.responseCases.length) {
+1756:        state.selectedResponseCaseId = state.responseCases[0].case_id || state.responseCases[0].id || "";
+1757:        if (state.selectedResponseCaseId) localStorage.setItem("rxdr.response.case", state.selectedResponseCaseId);
+2085:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2087:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+2093:          await selectCase(state.selectedCaseId);
+2100:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2102:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+2108:          await selectCase(state.selectedCaseId);
+2115:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2117:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+2121:            source_uri: `dashboard://case/${state.selectedCaseId}`,
+2126:          await selectCase(state.selectedCaseId);

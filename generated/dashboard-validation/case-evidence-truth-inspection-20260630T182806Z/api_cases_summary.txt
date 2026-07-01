@@ -1,0 +1,9 @@
+status= ready
+schema_version= raqeeb.case.list.explicit.v3.safe
+case_status_separate= True
+cases_count= 5
+{'case_id': 'CASE-af63d08ff99d85c1', 'source_alert_id': 'RXDR-ALERT-3FC662C4', 'title': 'SOC Alert Case', 'status': 'open', 'assigned_to': 'l1-analyst-01'}
+{'case_id': 'CASE-1ca901663c754e5c', 'source_alert_id': 'RXDR-ALERT-78562448', 'title': 'SOC Alert Case', 'status': 'closed', 'assigned_to': 'l2-analyst-01'}
+{'case_id': 'CASE-d4f6eb7db5038c0b', 'source_alert_id': 'RXDR-ALERT-3D985D69', 'title': 'SOC Alert Case', 'status': 'open', 'assigned_to': 'l1-analyst-01'}
+{'case_id': 'CASE-f1d78ceae7be3440', 'source_alert_id': 'RXDR-ALERT-78562448', 'title': 'SOC Alert Case', 'status': 'open', 'assigned_to': 'l1-analyst-01'}
+{'case_id': 'CASE-f14d0714f5832ec9', 'source_alert_id': 'RXDR-ALERT-2651F85B', 'title': 'SOC Alert Case', 'status': 'open', 'assigned_to': 'l1-analyst-01'}

@@ -1,0 +1,25 @@
+2639:    function workflowViewTabsHtml() {
+2645:            <button class="${view === "pending_review" ? "active" : ""}" data-buyer-view="pending_review">Pending Review</button>
+2646:            <button class="${view === "open_work" ? "active" : ""}" data-buyer-view="open_work">Open Analyst Work</button>
+2647:            <button class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed Archive</button>
+2648:            <button class="${view === "all" ? "active" : ""}" data-buyer-view="all">All SOC Alerts</button>
+2655:          <button class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+2656:          <button class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+2657:          <button class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+2658:          <button class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+2663:    window.rxdrBuyerSetWorkflowView = function (viewName) {
+2669:    function workflowTableHtml() {
+2849:        ${workflowViewTabsHtml()}
+2880:      // RXDR FIX 14B lead supervisory merged queue
+3140:    var viewBtn = ev.target.closest("[data-buyer-view]");
+3144:      rxdrRoleView = viewBtn.getAttribute("data-buyer-view") || (role === "soc_lead" ? "pending_review" : "active");
+3357:      table = workflowTableHtml();
+3802:/* RXDR FIX 12B Passive SOC Selection Bridge Only
+3960:/* RXDR FIX 14B Functional SOC filter bridge.
+3961:   Only handles [data-buyer-view] filter tabs.
+3967:      ? ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-view]")
+3975:    var view = btn.getAttribute("data-buyer-view") || "";
+3977:    if (window.rxdrBuyerSetWorkflowView) {
+3978:      window.rxdrBuyerSetWorkflowView(view);
+3998:<!-- RXDR FIX 13E SOC Role Summary Filters -->
+4000:<!-- RXDR FIX 14B Functional SOC Filters -->

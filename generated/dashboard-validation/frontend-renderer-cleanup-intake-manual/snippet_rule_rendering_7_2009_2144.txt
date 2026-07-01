@@ -1,0 +1,136 @@
+2009:         ["Index Count", indices.count ?? indices.indices?.length ?? 0],
+2010:         ["Total Docs", indices.total_docs ?? "not reported"],
+2011:         ["Total Store Bytes", indices.total_store_bytes ?? "not reported"]
+2012:       ]) + table((indices.indices || []).slice(0, 25), [
+2013:         { label: "Index", value: i => i.index },
+2014:         { label: "Health", value: i => i.health },
+2015:         { label: "Docs", value: i => i.docs_count },
+2016:         { label: "Bytes", value: i => i.store_bytes },
+2017:         { label: "Tier", value: i => i.tier || "hot" }
+2018:       ], "No index inventory returned."));
+2019:     }
+2020: 
+2021:     async function loadPlatform() {
+2022:       const [health, pipeline, catalog, connHealth, source, gitops, tuning, suppressions] = await Promise.all([
+2023:         safe("/api/health/services", {}),
+2024:         safe("/api/system/pipeline/status", {}),
+2025:         safe("/api/connectors/catalog", {}),
+2026:         safe("/api/connectors/health", {}),
+2027:         safe("/api/source-health/summary", {}),
+2028:         safe("/api/gitops/status", {}),
+2029:         safe("/api/tuning/recommendations", { recommendations: [] }),
+2030:         safe("/api/suppressions/rules", { rules: [] })
+2031:       ]);
+2032: 
+2033:       setHtml("health-box", jsonBlock(health));
+2034:       setHtml("pipeline-box", jsonBlock(pipeline));
+2035:       setHtml("source-health-box", jsonBlock(source));
+2036:       setHtml("gitops-box", jsonBlock(gitops));
+2037: 
+2038:       const catalogItems = catalog.connectors || catalog.catalog || catalog.items || [];
+2039:       setHtml("connector-catalog-box", table(catalogItems, [
+2040:         { label: "Connector", value: c => c.name || c.connector_id || c.id || "" },
+2041:         { label: "Mode", value: c => c.mode || c.type || "" },
+2042:         { label: "Status", value: c => c.status || c.health || "" }
+2043:       ], catalog._error ? `Connector catalog unavailable: ${catalog._error}` : "No connector catalog records returned."));
+2044: 
+2045:       const healthItems = connHealth.checks || connHealth.connectors || connHealth.items || [];
+2046:       setHtml("connector-health-box", table(healthItems, [
+2047:         { label: "Connector", value: c => c.name || c.connector_id || c.id || "" },
+2048:         { label: "Status", html: c => badge(c.status || c.health || "unknown", String(c.status || c.health).includes("healthy") ? "good" : "warn") },
+2049:         { label: "Detail", value: c => c.message || c.detail || c.mode || "" }
+2050:       ], connHealth._error ? `Connector health unavailable: ${connHealth._error}` : "No connector health records returned."));
+2051: 
+2052:       const recs = tuning.recommendations || tuning.items || [];
+2053:       setHtml("platform-tuning-box", table(recs, [
+2054:         { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+2055:         { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
+2056:         { label: "Status", value: r => r.status || r.state || "candidate" }
+2057:       ], "No tuning recommendations returned."));
+2058: 
+2059:       const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+2060:       setHtml("platform-suppressions-box", table(rules, [
+2061:         { label: "Suppression", value: r => r.suppression_id || r.id || "n/a" },
+2062:         { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+2063:         { label: "Active", value: r => r.active ?? r.status ?? "n/a" },
+2064:         { label: "Hits", value: r => r.hit_count ?? 0 }
+2065:       ], "No suppression rules returned."));
+2066:     }
+2067: 
+2068:     async function loadView(view) {
+2069:       if (view === "demo") return loadDemo();
+2070:       if (view === "executive") return loadExecutive();
+2071:       if (view === "soc") return loadSoc();
+2072:       if (view === "investigation") return loadInvestigation();
+2073:       if (view === "cases") return loadCases();
+2074:       if (view === "response") return loadResponse();
+2075:       if (view === "threat") return loadThreat();
+2076:       if (view === "compliance") return loadCompliance();
+2077:       if (view === "platform") return loadPlatform();
+2078:     }
+2079: 
+2080:     function wireEvents() {
+2081:       document.querySelectorAll(".nav button").forEach(btn => {
+2082:         btn.addEventListener("click", () => setView(btn.dataset.view));
+2083:       });
+2084: 
+2085:       document.getElementById("refresh-current").addEventListener("click", () => loadView(state.view));
+2086:       document.getElementById("data-scope").addEventListener("change", () => loadView(state.view));
+2087: 
+2088:       document.getElementById("demo-refresh").addEventListener("click", loadDemo);
+2089:       document.getElementById("demo-reset").addEventListener("click", () => {
+2090:         const rememberedRunId = state.lastDemoRunId || localStorage.getItem("rxdr.lastDemoRunId") || "";
+2091:         const demoRunId = prompt(
+2092:           "Enter demo_run_id to reset. This resets only that demo run, not all data.",
+2093:           rememberedRunId
+2094:         );
+2095: 
+2096:         if (!demoRunId || !demoRunId.trim()) {
+2097:           toast("Demo reset cancelled: demo_run_id is required", "bad");
+2098:           return;
+2099:         }
+2100: 
+2101:         const cleanRunId = demoRunId.trim();
+2102:         if (confirm(`Reset only demo_run_id ${cleanRunId}?`)) {
+2103:           runDemoAction("Reset demo data", "/api/demo/reset", { demo_run_id: cleanRunId });
+2104:         }
+2105:       });
+2106:       document.getElementById("demo-run-full").addEventListener("click", () => runDemoAction("Run full demo", "/api/demo/run-full", {}));
+2107:       document.getElementById("demo-bruteforce").addEventListener("click", () => runDemoAction("Run brute force scenario", "/api/demo/run-scenario", {
+2108:         scenario_id: "brute_force_success",
+2109:         scenario: "brute_force_success"
+2110:       }));
+2111:       document.getElementById("demo-staging").addEventListener("click", () => runDemoAction("Run data staging scenario", "/api/demo/run-scenario", {
+2112:         scenario_id: "data_staging",
+2113:         scenario: "data_staging"
+2114:       }));
+2115: 
+2116:       // RXDR FIX 8 safe selected-alert bridge
+2117:       // Row/card clicks can select alerts. Action buttons must not trigger selection.
+2118:       document.addEventListener("click", async (event) => {
+2119:         if (event.target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, textarea, input, select")) {
+2120:           return;
+2121:         }
+2122: 
+2123:         const source = event.target.closest("#rxdr-buyer-soc-workbench tr, #rxdr-buyer-soc-workbench article, #rxdr-buyer-soc-workbench div");
+2124:         if (!source) return;
+2125: 
+2126:         const text = source.innerText || source.textContent || "";
+2127:         const match = String(text).match(/RXDR-ALERT-[A-Z0-9]+/);
+2128:         if (!match) return;
+2129: 
+2130:         const alertId = match[0];
+2131:         state.selectedAlertId = alertId;
+2132: 
+2133:         try {
+2134:           localStorage.setItem("rxdr.selected.alert", alertId);
+2135:           localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2136:           localStorage.setItem("rxdr.buyer.alert", alertId);
+2137:         } catch (e) {}
+2138: 
+2139:         try {
+2140:           await selectAlert(alertId);
+2141:         } catch (error) {
+2142:           setHtml("investigation-context", errorBox("Select alert", error));
+2143:         }
+2144:       }, false);

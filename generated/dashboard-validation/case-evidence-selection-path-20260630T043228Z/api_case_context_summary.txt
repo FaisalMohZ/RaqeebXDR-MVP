@@ -1,0 +1,69 @@
+
+---- ROLE=soc_l1 ALERT=RXDR-ALERT-2C6F9E74 STATUS=resolved ASSIGNED=l1-analyst-01 QUEUE=soc_l1 ----
+-- /api/cases/by-alert/RXDR-ALERT-2C6F9E74
+status= ready
+case_exists= True
+case_id= CASE-8152bce13dd1d5da
+case_status= closed_approved
+case_assigned_to= l1-analyst-01
+workflow_status= resolved
+workflow_assigned_to= l1-analyst-01
+reviews_count= 7
+latest_review_requested_by= l1-analyst-01
+latest_return_to= l1-analyst-01
+-- /api/selected-alert/context?alert_id=RXDR-ALERT-2C6F9E74
+context_status= ready
+case_status= ready
+case_exists= True
+case_id= CASE-8152bce13dd1d5da
+case_assigned_to= l1-analyst-01
+workflow_status= resolved
+workflow_assigned_to= l1-analyst-01
+response_status= ready
+recommended_playbooks= 3
+
+---- ROLE=soc_l2 ALERT=RXDR-ALERT-739781E5 STATUS=closed ASSIGNED=l2-analyst-01 QUEUE=soc_l2 ----
+-- /api/cases/by-alert/RXDR-ALERT-739781E5
+status= ready
+case_exists= True
+case_id= CASE-4e8e5890ebd14adc
+case_status= closed
+case_assigned_to= l2-analyst-01
+workflow_status= pending_lead_review
+workflow_assigned_to= l2-analyst-01
+reviews_count= 3
+latest_review_requested_by= l2-analyst-01
+latest_return_to= None
+-- /api/selected-alert/context?alert_id=RXDR-ALERT-739781E5
+context_status= ready
+case_status= ready
+case_exists= True
+case_id= CASE-4e8e5890ebd14adc
+case_assigned_to= l2-analyst-01
+workflow_status= pending_lead_review
+workflow_assigned_to= l2-analyst-01
+response_status= ready
+recommended_playbooks= 3
+
+---- ROLE=soc_lead ALERT=RXDR-ALERT-3488BDF6 STATUS=pending_lead_review ASSIGNED=l1-analyst-01 QUEUE=soc_lead ----
+-- /api/cases/by-alert/RXDR-ALERT-3488BDF6
+status= ready
+case_exists= True
+case_id= CASE-9338369e21c8b49f
+case_status= pending_lead_review
+case_assigned_to= l1-analyst-01
+workflow_status= pending_lead_review
+workflow_assigned_to= l1-analyst-01
+reviews_count= 5
+latest_review_requested_by= l1-analyst-01
+latest_return_to= l1-analyst-01
+-- /api/selected-alert/context?alert_id=RXDR-ALERT-3488BDF6
+context_status= ready
+case_status= ready
+case_exists= True
+case_id= CASE-9338369e21c8b49f
+case_assigned_to= l1-analyst-01
+workflow_status= pending_lead_review
+workflow_assigned_to= l1-analyst-01
+response_status= ready
+recommended_playbooks= 3

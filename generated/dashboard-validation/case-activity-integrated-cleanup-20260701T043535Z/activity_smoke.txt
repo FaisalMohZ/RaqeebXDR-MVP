@@ -1,0 +1,4 @@
+status= ready
+schema_version= raqeeb.case.activity.v2
+note_count= 1
+evidence_count= 1

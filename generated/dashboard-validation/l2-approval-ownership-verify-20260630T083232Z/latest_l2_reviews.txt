@@ -1,0 +1,14 @@
+      review_id       |      alert_id       |        case_id        | requested_by  | reviewed_by | review_type |         decision          | review_status |          created_at           
+----------------------+---------------------+-----------------------+---------------+-------------+-------------+---------------------------+---------------+-------------------------------
+ REV-f429b8d6d09247a5 | RXDR-ALERT-DFFC7C47 | CASE-835d1556dcd74173 | l2-analyst-01 | soc-lead-01 | closure     | closure_approved          | approved      | 2026-06-30 08:30:20.919725+00
+ REV-214ee8ec0d964963 | RXDR-ALERT-4E290270 | CASE-71bcdca38d3241bf | l2-analyst-01 | soc-lead-01 | closure     | closure_approved          | approved      | 2026-06-30 07:48:05.411655+00
+ REV-beaffec5132c46db | RXDR-ALERT-1BE1948A | CASE-2763a82f1e8c4039 | l2-analyst-01 | soc-lead-01 | closure     | closure_approved          | approved      | 2026-06-30 07:45:22.475069+00
+ REV-b7898372d8cd4764 | RXDR-ALERT-EEA54797 | CASE-752f3f2660204ebf | l2-analyst-01 | soc-lead-01 | closure     | closure_approved          | approved      | 2026-06-30 07:42:43.597976+00
+ REV-9f86c0e87e774d71 | RXDR-ALERT-EEA54797 | CASE-752f3f2660204ebf | l2-analyst-01 | soc-lead-01 | closure     | returned_to_investigation | rejected      | 2026-06-30 07:42:22.986519+00
+ REV-8d59d0d9d63a4bb8 | RXDR-ALERT-C1881745 | CASE-b340ee05ba314e62 | l2-analyst-01 | soc-lead-01 | closure     | closure_approved          | approved      | 2026-06-30 07:39:50.865228+00
+ REV-8c0746fdc5734b61 | RXDR-ALERT-D7205A0F | CASE-bded2df93ac842e0 | l2-analyst-01 | soc-lead-01 | closure     | closure_approved          | approved      | 2026-06-30 07:38:50.120513+00
+ REV-0218162b33f04648 | RXDR-ALERT-78562448 | CASE-1ca901663c754e5c | l2-analyst-01 | soc-lead-01 | closure     | returned_to_investigation | rejected      | 2026-06-30 07:11:21.627584+00
+ REV-f4a7b776486c4c5e | RXDR-ALERT-33E91FE6 | CASE-ae8b6b1f254d4596 | l2-analyst-01 | soc-lead-01 | closure     | returned_to_investigation | rejected      | 2026-06-30 06:19:08.401427+00
+ REV-e1e8a72338f84f8b | RXDR-ALERT-739781E5 | CASE-4e8e5890ebd14adc | l2-analyst-01 | soc-lead-01 | closure     | returned_to_investigation | rejected      | 2026-06-29 18:18:47.567912+00
+(10 rows)
+

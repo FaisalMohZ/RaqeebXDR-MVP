@@ -1,0 +1,25 @@
+       table_name       
+------------------------
+ alert_assignments
+ alert_workflow_state
+ analysts
+ case_alerts
+ case_evidence
+ case_evidence_registry
+ case_workflow_state
+ compliance_evaluations
+ lifecycle_snapshots
+ ml_feedback
+ ml_feedback_queue
+ ml_training_runs
+ response_actions
+ response_approvals
+ response_governance
+ soc_lead_return_notes
+ soc_lead_reviews
+ suppression_candidates
+ suppression_rules
+ tuning_recommendations
+ workflow_notes
+(21 rows)
+

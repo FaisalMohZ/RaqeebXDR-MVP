@@ -1,0 +1,6 @@
+ui_lines=5681
+old_global_bridge_count=0
+dropdown_commit_bridge_count=1
+commit_function_count=1
+desired_status_refs=4
+status_reason_refs=1

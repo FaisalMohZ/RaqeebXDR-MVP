@@ -1,0 +1,62 @@
+{
+    "schema_version": "raqeeb.ml.model_card_response.v1",
+    "service": "layer3-ml",
+    "phase": "phase05",
+    "status": "available",
+    "source_path": "/work/generated/model-cards/raqeeb_iforest_v0_5.json",
+    "is_runtime_generated": true,
+    "model_loaded": true,
+    "model_name": "raqeeb_isolation_forest",
+    "model_version": "0.5.0-iforest",
+    "model_type": "IsolationForest",
+    "model_card": {
+        "artifact_path": "models/raqeeb_iforest_v0_5.joblib",
+        "evaluation_notes": "Phase 5 Block 1 trains a real scikit-learn IsolationForest on existing enriched events stored in sec-events. This is an unsupervised anomaly model and requires later analyst feedback and retraining governance in future phases.",
+        "false_positive_feedback_count": 0,
+        "feature_list": [
+            "asset_criticality_score",
+            "user_privilege_score",
+            "threat_intel_match_count",
+            "threat_intel_max_confidence",
+            "is_failed_login",
+            "is_login_success",
+            "hour_of_day",
+            "is_off_hours",
+            "failed_login_count_5m",
+            "success_after_failures_5m",
+            "distinct_hosts_for_user_10m",
+            "distinct_users_from_source_10m",
+            "data_transfer_volume",
+            "unique_destination_count",
+            "source_ip_reputation_score"
+        ],
+        "hyperparameters": {
+            "contamination": "auto",
+            "n_estimators": 100,
+            "random_state": 42
+        },
+        "known_limitations": [
+            "Isolation Forest identifies anomalous feature patterns; it does not independently prove malicious intent.",
+            "Small demo datasets may produce unstable thresholds until more representative telemetry is collected.",
+            "Analyst feedback, suppression governance, and retraining queues are intentionally deferred to later phases.",
+            "No SOAR, case workflow, approval workflow, NLP copilot, dashboard expansion, or feedback loop is implemented in Phase 5 Block 1."
+        ],
+        "model_name": "raqeeb_isolation_forest",
+        "model_type": "IsolationForest",
+        "model_version": "0.5.0-iforest",
+        "schema_version": "raqeeb.model_card.v1",
+        "score_summary": {
+            "decision_function_max": 0.12215893115770676,
+            "decision_function_median": 0.07458378929391268,
+            "decision_function_min": -0.0921029714725492,
+            "score_samples_max": -0.37784106884229324,
+            "score_samples_median": -0.4254162107060873,
+            "score_samples_min": -0.5921029714725492,
+            "training_predicted_anomaly_count": 1,
+            "training_predicted_normal_count": 3
+        },
+        "trained_at": "2026-06-20T11:47:48.621956+00:00",
+        "training_data_scope": "OpenSearch index sec-events-000001",
+        "training_event_count": 4
+    }
+}

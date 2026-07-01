@@ -1,0 +1,7 @@
+       table_name       | count 
+------------------------+-------
+ soc_lead_reviews       |     8
+ ml_feedback_queue      |     4
+ suppression_candidates |     2
+(3 rows)
+

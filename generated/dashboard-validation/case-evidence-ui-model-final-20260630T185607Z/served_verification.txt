@@ -1,0 +1,4 @@
+served_rxdrCaseIsOpen_function_count=1
+served_render_panel_count=3
+served_open_cases_label_count=1
+served_closed_cases_label_count=1

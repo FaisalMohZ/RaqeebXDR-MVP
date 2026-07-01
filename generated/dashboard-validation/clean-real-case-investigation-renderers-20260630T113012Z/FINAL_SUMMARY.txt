@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/clean-real-case-investigation-renderers-20260630T113012Z
+ui_checkpoint=generated/stable-checkpoints/index.REAL_RENDERERS_CLEAN_CASE_AND_INVESTIGATION.20260630T113012Z.html
+status=PASS

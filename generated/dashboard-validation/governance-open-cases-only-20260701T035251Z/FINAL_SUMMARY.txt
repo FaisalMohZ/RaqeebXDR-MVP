@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/governance-open-cases-only-20260701T035251Z
+checkpoint_ui=generated/stable-checkpoints/index.GOVERNANCE_OPEN_CASES_ONLY.20260701T035251Z.html
+status=PASS

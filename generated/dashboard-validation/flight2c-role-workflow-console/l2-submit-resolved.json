@@ -1,0 +1,38 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.action.v1",
+    "phase": "flight2c",
+    "status": "accepted",
+    "alert_id": "RXDR-ALERT-40713796",
+    "role": "soc_l2",
+    "action": "submit_resolved",
+    "created_at": "2026-06-25T18:28:40.449413Z",
+    "workflow": {
+        "alert_id": "RXDR-ALERT-40713796",
+        "status": "resolved",
+        "assigned_to": null,
+        "updated_at": "2026-06-25T18:28:40.449462Z"
+    },
+    "review": {
+        "schema_version": "raqeeb.governance.review.v1",
+        "review_id": "REV-ba460273e3594101",
+        "alert_id": "RXDR-ALERT-40713796",
+        "case_id": null,
+        "rule_id": "RXDR-RULE-0001",
+        "review_type": "closure",
+        "requested_by": "l2-analyst-01",
+        "reviewed_by": null,
+        "review_status": "pending_review",
+        "decision": "closure_requested",
+        "label": "true_positive_candidate",
+        "reason": "investigation_complete",
+        "comment": "L2 investigation completed. Submitting to SOC Lead for approval.",
+        "created_at": "2026-06-25T18:28:40.480910Z",
+        "updated_at": "2026-06-25T18:28:40.480910Z",
+        "opensearch": {
+            "indexed": true,
+            "status": 201
+        }
+    },
+    "ml_feedback": null,
+    "suppression_candidate": null
+}

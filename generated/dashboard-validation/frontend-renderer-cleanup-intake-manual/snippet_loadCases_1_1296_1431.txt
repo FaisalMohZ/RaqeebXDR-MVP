@@ -1,0 +1,136 @@
+1296: 
+1297:       const alertId = rxdrCasesReadSelectedAlertId();
+1298: 
+1299:       if (!alertId) {
+1300:         box.innerHTML = "No SOC alert selected. Select an alert in SOC Analyst Queue, then return here.";
+1301:         return null;
+1302:       }
+1303: 
+1304:       try {
+1305:         const ctx = await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(alertId)}`);
+1306:         const cc = ctx.case_context || {};
+1307:         const c = cc.case || {};
+1308:         const wf = cc.workflow || {};
+1309:         const reviews = cc.reviews || [];
+1310:         const latestReview = reviews[0] || {};
+1311:         const caseId = cc.case_id || c.case_id || wf.case_id || "";
+1312:         const evidence = cc.evidence || [];
+1313: 
+1314:         box.innerHTML = kv([
+1315:           ["Selected SOC Alert", alertId],
+1316:           ["Linked Case", caseId || "not created"],
+1317:           ["Case Status", c.status || cc.status || wf.status || "not created"],
+1318:           ["Workflow Status", wf.status || wf.workflow_status || ""],
+1319:           ["Assigned To", c.assigned_to || wf.assigned_to || wf.assigned || "unassigned"],
+1320:           ["Requested By", latestReview.requested_by || latestReview.submitted_by || ""],
+1321:           ["SOC Lead Review", latestReview.review_status || ""],
+1322:           ["Evidence Count", cc.evidence_count ?? evidence.length ?? 0]
+1323:         ]);
+1324: 
+1325:         return {
+1326:           alert_id: alertId,
+1327:           case_id: caseId,
+1328:           case_exists: Boolean(cc.case_exists || caseId)
+1329:         };
+1330:       } catch (error) {
+1331:         box.innerHTML = errorBox("Selected SOC alert case context", error);
+1332:         return {
+1333:           alert_id: alertId,
+1334:           case_id: "",
+1335:           case_exists: false,
+1336:           error: String(error)
+1337:         };
+1338:       }
+1339:     }
+1340: 
+1341:     async function loadCases() {
+1342:       try {
+1343:         await rxdrCasesRenderReadonlySelectedAlert();
+1344:         const data = await get("/api/cases?limit=25");
+1345:         state.cases = data.cases || [];
+1346:         setHtml("cases-table", table(state.cases, [
+1347:           { label: "Case", value: c => c.case_id },
+1348:           { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+1349:           { label: "Priority", value: c => c.priority || c.severity || "" },
+1350:           { label: "Title", value: c => c.title || "" },
+1351:           { label: "Alert", value: c => c.source_alert_id || "" },
+1352:           { label: "Evidence", value: c => c.evidence_count ?? 0 }
+1353:         ], "No cases returned."));
+1354: 
+1355:         document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+1356:           row.addEventListener("click", () => selectCase(row.dataset.rowId));
+1357:         });
+1358:       } catch (error) {
+1359:         setHtml("cases-table", errorBox("Cases", error));
+1360:       }
+1361:     }
+1362: 
+1363:     async function selectCase(caseId) {
+1364:       state.selectedCaseId = caseId;
+1365:       rxdrCasesSetSelectedCaseOnly(caseId);
+1366:       try {
+1367:         const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+1368:         setHtml("selected-case-box", kv([
+1369:           ["Case", caseId],
+1370:           ["Status", data.status || data.case?.status || ""],
+1371:           ["Assigned", data.assigned_to || data.case?.assigned_to || ""],
+1372:           ["Severity", data.severity || data.case?.severity || ""],
+1373:           ["Title", data.title || data.case?.title || ""]
+1374:         ]) + jsonBlock(data));
+1375:         toast(`Selected case ${caseId}`);
+1376:       } catch (error) {
+1377:         setHtml("selected-case-box", errorBox("Case detail", error));
+1378:       }
+1379:     }
+1380: 
+1381:     function rxdrResponseEnsureStyle() {
+1382:       if (document.getElementById("rxdr-native-response-style")) return;
+1383: 
+1384:       const style = document.createElement("style");
+1385:       style.id = "rxdr-native-response-style";
+1386:       style.textContent = `
+1387:         .rxdr-rg-native-board {
+1388:           padding: 12px;
+1389:           border: 1px solid var(--border, #26364d);
+1390:           border-radius: 14px;
+1391:           background: rgba(11, 25, 44, .72);
+1392:         }
+1393: 
+1394:         .rxdr-rg-native-cards {
+1395:           display: grid;
+1396:           grid-template-columns: repeat(5, minmax(120px, 1fr));
+1397:           gap: 8px;
+1398:           margin: 10px 0 12px 0;
+1399:         }
+1400: 
+1401:         .rxdr-rg-native-card {
+1402:           border: 1px solid var(--border, #26364d);
+1403:           border-radius: 12px;
+1404:           padding: 9px;
+1405:           background: rgba(15, 32, 55, .86);
+1406:         }
+1407: 
+1408:         .rxdr-rg-native-card span {
+1409:           display: block;
+1410:           font-size: 10px;
+1411:           text-transform: uppercase;
+1412:           opacity: .72;
+1413:         }
+1414: 
+1415:         .rxdr-rg-native-card b {
+1416:           display: block;
+1417:           margin-top: 4px;
+1418:           word-break: break-word;
+1419:         }
+1420: 
+1421:         .rxdr-rg-native-controls {
+1422:           display: grid;
+1423:           grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
+1424:           gap: 8px;
+1425:           align-items: end;
+1426:           margin: 10px 0 14px 0;
+1427:         }
+1428: 
+1429:         .rxdr-rg-native-controls label {
+1430:           display: block;
+1431:           font-size: 11px;

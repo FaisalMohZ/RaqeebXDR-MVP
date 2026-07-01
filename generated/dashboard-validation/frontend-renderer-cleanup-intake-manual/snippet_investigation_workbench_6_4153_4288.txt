@@ -1,0 +1,136 @@
+4153:       panel.innerHTML = `<h3>SOC Lead Resolved / Approved</h3><pre>${esc(String(e))}</pre>`;
+4154:     }
+4155:   }
+4156: 
+4157:   function tick() {
+4158:     renderSelectedContextPanel();
+4159:     renderLeadResolvedMiniPanel();
+4160:   }
+4161: 
+4162:   document.addEventListener("click", function () {
+4163:     setTimeout(tick, 600);
+4164:   }, true);
+4165: 
+4166:   if (document.readyState === "loading") {
+4167:     document.addEventListener("DOMContentLoaded", function () {
+4168:       setTimeout(tick, 800);
+4169:     });
+4170:   } else {
+4171:     setTimeout(tick, 800);
+4172:   }
+4173: 
+4174:   setInterval(tick, 5000);
+4175: })();
+4176: </script>
+4177: 
+4178: 
+4179: 
+4180: 
+4181: 
+4182: 
+4183: 
+4184: 
+4185: 
+4186: 
+4187: 
+4188: 
+4189: 
+4190: 
+4191: 
+4192: 
+4193: 
+4194: 
+4195: 
+4196: 
+4197: <script id="rxdr-fix9-reliable-investigation-workbench">
+4198: /* RXDR FIX 9 Reliable Investigation Workbench Loader */
+4199: (function () {
+4200:   let busy = false;
+4201:   let lastKey = "";
+4202: 
+4203:   function apiBase() {
+4204:     try {
+4205:       const q = new URLSearchParams(window.location.search);
+4206:       return (q.get("api") || "http://localhost:8080").replace(/\/$/, "");
+4207:     } catch (e) {
+4208:       return "http://localhost:8080";
+4209:     }
+4210:   }
+4211: 
+4212:   function esc(v) {
+4213:     return String(v === undefined || v === null ? "" : v)
+4214:       .replace(/&/g, "&amp;")
+4215:       .replace(/</g, "&lt;")
+4216:       .replace(/>/g, "&gt;")
+4217:       .replace(/"/g, "&quot;");
+4218:   }
+4219: 
+4220:   async function getJson(path) {
+4221:     const url = path.startsWith("http") ? path : apiBase() + path;
+4222:     const res = await fetch(url, { cache: "no-store" });
+4223:     const text = await res.text();
+4224:     let data = {};
+4225:     try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text }; }
+4226:     if (!res.ok) throw new Error(url + " HTTP " + res.status + ": " + text);
+4227:     return data;
+4228:   }
+4229: 
+4230:   function isInvestigationVisible() {
+4231:     const view = document.getElementById("view-investigation");
+4232:     if (!view) return false;
+4233:     const style = window.getComputedStyle(view);
+4234:     return style.display !== "none" && style.visibility !== "hidden";
+4235:   }
+4236: 
+4237:   function selectedAlertId() {
+4238:     return (
+4239:       localStorage.getItem("rxdr.buyer.alert") ||
+4240:       localStorage.getItem("rxdr.selected.alert") ||
+4241:       localStorage.getItem("rxdr.main.selectedAlert") ||
+4242:       localStorage.getItem("rxdr.safe.main.alert") ||
+4243:       localStorage.getItem("rxdr.final.selectedAlert") ||
+4244:       ""
+4245:     );
+4246:   }
+4247: 
+4248:   function selectedSnapshot(alertId) {
+4249:     try {
+4250:       const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4251:       const snap = raw ? JSON.parse(raw) : {};
+4252:       const sid =
+4253:         snap.__rxdr_selected_alert_id ||
+4254:         snap.alert_id ||
+4255:         snap.display_id ||
+4256:         snap._id ||
+4257:         snap.id ||
+4258:         "";
+4259: 
+4260:       if (sid && sid !== alertId) return {};
+4261:       return snap || {};
+4262:     } catch (e) {
+4263:       return {};
+4264:     }
+4265:   }
+4266: 
+4267:   function norm(v) {
+4268:     return String(v || "").trim().toLowerCase();
+4269:   }
+4270: 
+4271:   function first(values, fallback) {
+4272:     for (const v of values) {
+4273:       if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+4274:     }
+4275:     return fallback || "";
+4276:   }
+4277: 
+4278:   function kv(rows) {
+4279:     return `
+4280:       <table class="kv">
+4281:         <tbody>
+4282:           ${rows.map(([k, v]) => `
+4283:             <tr>
+4284:               <th>${esc(k)}</th>
+4285:               <td>${esc(v)}</td>
+4286:             </tr>
+4287:           `).join("")}
+4288:         </tbody>

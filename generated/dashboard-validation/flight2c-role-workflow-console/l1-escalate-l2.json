@@ -1,0 +1,18 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.action.v1",
+    "phase": "flight2c",
+    "status": "accepted",
+    "alert_id": "RXDR-ALERT-40713796",
+    "role": "soc_l1",
+    "action": "escalate_to_l2",
+    "created_at": "2026-06-25T18:28:40.147446Z",
+    "workflow": {
+        "alert_id": "RXDR-ALERT-40713796",
+        "status": "escalated",
+        "assigned_to": "l2-analyst-01",
+        "updated_at": "2026-06-25T18:28:40.147480Z"
+    },
+    "review": null,
+    "ml_feedback": null,
+    "suppression_candidate": null
+}

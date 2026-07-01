@@ -1,0 +1,30 @@
+{
+    "schema_version": "raqeeb.case.governance_context.v1",
+    "status": "ready",
+    "case_id": "CASE-4116adab30eacb18",
+    "source_alert_id": null,
+    "source_alert": {},
+    "workflow": [],
+    "soc_lead_reviews": [
+        {
+            "_error": "_rxdr_case_pg() missing 1 required positional argument: 'sql'"
+        }
+    ],
+    "evidence": [
+        {
+            "_error": "_rxdr_case_pg() missing 1 required positional argument: 'sql'"
+        }
+    ],
+    "response_actions": [
+        {
+            "_error": "_rxdr_case_pg() missing 1 required positional argument: 'sql'"
+        }
+    ],
+    "timeline": [],
+    "counts": {
+        "workflow": 0,
+        "reviews": 0,
+        "evidence": 0,
+        "response_actions": 0
+    }
+}

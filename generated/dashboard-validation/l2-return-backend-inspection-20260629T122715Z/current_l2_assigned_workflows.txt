@@ -1,0 +1,8 @@
+      alert_id       |        case_id        |          status           |  assigned_to  | severity | priority |          updated_at           |                               title                                
+---------------------+-----------------------+---------------------------+---------------+----------+----------+-------------------------------+--------------------------------------------------------------------
+ RXDR-ALERT-BDA5CBAD | CASE-4d0788b844a841d2 | returned_to_investigation | l2-analyst-01 | high     | P2       | 2026-06-29 07:29:03.242097+00 | Investigation for RXDR-ALERT-BDA5CBAD
+ RXDR-ALERT-BF7584F1 | CASE-06d28924c8604d81 | returned_to_investigation | l2-analyst-01 | high     | P2       | 2026-06-29 07:27:48.126923+00 | Investigation for RXDR-ALERT-BF7584F1
+ RXDR-ALERT-E9BCD8A7 | CASE-bbf115bd66a24150 | open                      | l2-analyst-01 | high     | P2       | 2026-06-27 17:00:23.549129+00 | Investigation for RXDR-ALERT-E9BCD8A7
+ RXDR-ALERT-3D59C194 | CASE-67f09f7b25d13efc | open                      | l2-analyst-01 | high     | high     | 2026-06-23 06:43:16.959708+00 | phase12-core-dashboard-validation-20260623T050538Z validation case
+(4 rows)
+

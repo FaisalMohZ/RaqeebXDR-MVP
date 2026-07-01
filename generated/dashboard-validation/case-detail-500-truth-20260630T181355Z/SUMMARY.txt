@@ -1,0 +1,2 @@
+output_dir=generated/dashboard-validation/case-detail-500-truth-20260630T181355Z
+status=READ_ONLY_COMPLETE

@@ -1,0 +1,19 @@
+998:    async function selectAlert(displayId) {
+1317:            localStorage.setItem("rxdr.main.selectedAlert", alertId);
+1318:            localStorage.setItem("rxdr.final.selectedAlert", alertId);
+1319:            localStorage.setItem("rxdr.case.selectedAlert", alertId);
+1324:            if (window.state) window.state.selectedAlertId = alertId;
+2413:        state.selectedAlertId = alertId;
+2417:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2418:          localStorage.setItem("rxdr.buyer.alert", alertId);
+2873:    selectedAlert = alertId;
+2878:    localStorage.setItem("rxdr.buyer.alert", alertId);
+2880:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2882:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+3772:  function selectAlert(alertId, reviewType) {
+3773:    selectedAlert = alertId || "";
+3776:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+4782:      localStorage.setItem("rxdr.buyer.alert", alertId);
+4784:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4786:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+5039:                localStorage.setItem("rxdr.case.selectedAlert", alertId);

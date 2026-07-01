@@ -1,0 +1,17 @@
+1050:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+2031:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2032:          localStorage.setItem("rxdr.buyer.alert", alertId);
+2497:  function syncOriginalSelection(alertId) {
+2505:    localStorage.setItem("rxdr.buyer.alert", alertId);
+2507:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+3121:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3399:  function selectAlert(alertId, reviewType) {
+3403:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3420:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3435:      var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3588:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3610:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+4086:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4351:      localStorage.setItem("rxdr.buyer.alert", alertId);
+4353:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4404:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));

@@ -1,0 +1,1 @@
+{"detail":"list_cases failed: only '%s', '%b', '%t' are allowed as placeholders, got '%''"}

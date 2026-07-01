@@ -1,0 +1,136 @@
+3477:             if (r.alert_id === selectedAlert) exists = true;
+3478:           });
+3479:         } else {
+3480:           (lastData.queue || []).forEach(function (a) {
+3481:             if (a.alert_id === selectedAlert) exists = true;
+3482:           });
+3483:         }
+3484: 
+3485:         if (!exists) {
+3486:           selectedAlert = "";
+3487:           selectedReviewType = "";
+3488:           localStorage.removeItem("rxdr.buyer.alert");
+3489:           localStorage.removeItem("rxdr.buyer.reviewType");
+3490:         }
+3491:       }
+3492: 
+3493:       render();
+3494:     } catch (e) {
+3495:       var panel = ensurePanel();
+3496:       if (panel) panel.innerHTML = `<b style="color:#fca5a5;">SOC Role Workflow failed to load</b><pre>${esc(String(e))}</pre>`;
+3497:     } finally {
+3498:       loading = false;
+3499:     }
+3500:   }
+3501: 
+3502:   function setRole(r) {
+3503:     role = r;
+3504:     rxdrRoleView = localStorage.getItem("rxdr.buyer.view." + role) || (role === "soc_lead" ? "pending_review" : "active");
+3505:     selectedAlert = "";
+3506:     selectedReviewType = "";
+3507:     localStorage.setItem("rxdr.buyer.role", role);
+3508:     localStorage.removeItem("rxdr.buyer.alert");
+3509:     localStorage.removeItem("rxdr.buyer.reviewType");
+3510:     loadRole();
+3511:   }
+3512: 
+3513:   function selectAlert(alertId, reviewType) {
+3514:     selectedAlert = alertId || "";
+3515:     selectedReviewType = reviewType || "";
+3516: 
+3517:     localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3518:     localStorage.setItem("rxdr.buyer.reviewType", selectedReviewType);
+3519: 
+3520:     // RXDR FIX 7:
+3521:     // Store the exact row selected from the SOC role workflow queue.
+3522:     // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+3523:     try {
+3524:       var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+3525:       var selectedRow = q.find(function (a) {
+3526:         var id = a.alert_id || a.display_id || a._id || a.id || "";
+3527:         return id === selectedAlert;
+3528:       }) || {};
+3529: 
+3530:       if (selectedAlert) {
+3531:         selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3532:         selectedRow.__rxdr_selected_role = role;
+3533:         selectedRow.__rxdr_selected_at = new Date().toISOString();
+3534:         localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3535:       }
+3536:     } catch (e) {}
+3537: 
+3538:     syncOriginalSelection(selectedAlert);
+3539:     render();
+3540:   }
+3541: 
+3542:   function rxdr22SelectedRowForAction() {
+3543:     try {
+3544:       var row = selectedAlertObject ? selectedAlertObject() : null;
+3545:       if (row && Object.keys(row).length) return row;
+3546:     } catch (e) {}
+3547: 
+3548:     try {
+3549:       var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3550:       if (raw) {
+3551:         var snap = JSON.parse(raw);
+3552:         if (snap && Object.keys(snap).length) return snap;
+3553:       }
+3554:     } catch (e) {}
+3555: 
+3556:     return {};
+3557:   }
+3558: 
+3559:   function rxdr22AssignedToForAction(action, fallbackActor) {
+3560:     var row = rxdr22SelectedRowForAction();
+3561:     var requestedBy = String(
+3562:       row.requested_by ||
+3563:       row.submitted_by ||
+3564:       row.analyst ||
+3565:       row.assigned_to ||
+3566:       row.assigned ||
+3567:       row.assignee ||
+3568:       ""
+3569:     ).toLowerCase();
+3570: 
+3571:     if (action === "lead_reject_return") {
+3572:       return requestedBy.indexOf("l2") >= 0 ? "l2-analyst-01" : "l1-analyst-01";
+3573:     }
+3574: 
+3575:     if (action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2") {
+3576:       return "l2-analyst-01";
+3577:     }
+3578: 
+3579:     if (action.indexOf("l1") >= 0 || action === "lead_assign_l1") {
+3580:       return "l1-analyst-01";
+3581:     }
+3582: 
+3583:     return fallbackActor;
+3584:   }
+3585: 
+3586:   function rxdr22ReturnToAnalystForLeadAction(fallback) {
+3587:     var row = rxdr22SelectedRowForAction() || {};
+3588: 
+3589:     var candidates = [
+3590:       row.requested_by,
+3591:       row.submitted_by,
+3592:       row.analyst,
+3593:       row.assigned_to,
+3594:       row.assigned,
+3595:       row.assignee
+3596:     ];
+3597: 
+3598:     for (var i = 0; i < candidates.length; i++) {
+3599:       var v = String(candidates[i] || "").trim().toLowerCase();
+3600:       if (v.indexOf("l2-") === 0) return "l2-analyst-01";
+3601:       if (v.indexOf("l1-") === 0) return "l1-analyst-01";
+3602:     }
+3603: 
+3604:     return fallback || "l1-analyst-01";
+3605:   }
+3606: 
+3607: 
+3608:   function rxdr22OriginalSubmitterForLeadAction(fallback) {
+3609:     var row = rxdr22SelectedRowForAction ? (rxdr22SelectedRowForAction() || {}) : {};
+3610: 
+3611:     var candidates = [
+3612:       row.requested_by,

@@ -1,0 +1,7 @@
+old_activity_panel_count=0
+old_inline_activity_count=0
+old_final_summary_count=0
+stable_details_panel_count=1
+severity_priority_context_count=1
+priority_source_count=1
+view_case_details_count=2

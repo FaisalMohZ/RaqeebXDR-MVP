@@ -1,0 +1,35 @@
+985:    async function selectAlert(displayId) {
+2003:        if (event.target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, textarea, input, select")) {
+2823:  function countsHtml(c) {
+2889:function workflowViewTabsHtml() {
+2931:  function workflowTableHtml() {
+2979:  function queueRows(q) {
+3012:  function reviewRows(rs) {
+3087:          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+3088:          <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+3089:          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+3090:          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+3098:          <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+3099:          <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+3100:          <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+3109:        ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+3110:        : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+3115:          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+3116:          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+3117:          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+3126:          <button class="warn" data-buyer-action="lead_reopen_investigation">Reopen Investigation</button>
+3135:          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+3136:          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+3175:function render() {
+3223:  async function loadRole() {
+3309:  function selectAlert(alertId, reviewType) {
+3338:  async function runAction(action) {
+3386:      assigned_to: action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2"
+3468:    var rxdrFix11ActionButton = ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action]");
+3475:      var rxdrFix11Action = rxdrFix11ActionButton.getAttribute("data-buyer-action");
+3481:    var actionBtn = ev.target.closest("[data-buyer-action]");
+3488:      var action = actionBtn.getAttribute("data-buyer-action");
+3533:    var actionBtn = ev.target.closest("[data-buyer-action]");
+3535:      runAction(actionBtn.getAttribute("data-buyer-action"));
+4128:    if (ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action], button, input, textarea, select")) {
+4256:    if (target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, input, textarea, select")) {

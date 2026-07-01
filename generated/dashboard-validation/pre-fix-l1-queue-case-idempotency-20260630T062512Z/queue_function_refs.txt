@@ -1,0 +1,7 @@
+7528:async def rxdr_fix5_authoritative_role_queue_middleware(request, call_next):
+8055:    counts["queue_total_after_archive_merge"] = len(merged)
+8062:        "queue_total_after_archive_merge": len(merged)
+9172:async def _rxdr20a3_canonicalize_role_queue_payload(data):
+9276:        data["counts"]["queue_total_after_archive_merge"] = len(data["queue"])
+9290:async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+9319:        data = await _rxdr20a3_canonicalize_role_queue_payload(data)

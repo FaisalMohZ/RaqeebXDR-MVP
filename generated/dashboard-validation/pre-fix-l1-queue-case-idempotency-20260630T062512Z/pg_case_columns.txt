@@ -1,0 +1,86 @@
+       table_name       |   column_name   |        data_type         
+------------------------+-----------------+--------------------------
+ alert_workflow_state   | alert_id        | text
+ alert_workflow_state   | status          | text
+ alert_workflow_state   | assigned_to     | text
+ alert_workflow_state   | updated_at      | timestamp with time zone
+ alert_workflow_state   | version         | integer
+ case_alerts            | case_id         | text
+ case_alerts            | alert_id        | text
+ case_alerts            | linked_at       | timestamp with time zone
+ case_evidence          | evidence_id     | text
+ case_evidence          | case_id         | text
+ case_evidence          | evidence_type   | text
+ case_evidence          | title           | text
+ case_evidence          | description     | text
+ case_evidence          | source_uri      | text
+ case_evidence          | sha256          | text
+ case_evidence          | collected_by    | text
+ case_evidence          | collected_at    | timestamp with time zone
+ case_evidence_registry | evidence_id     | text
+ case_evidence_registry | case_id         | text
+ case_evidence_registry | alert_id        | text
+ case_evidence_registry | evidence_type   | text
+ case_evidence_registry | title           | text
+ case_evidence_registry | description     | text
+ case_evidence_registry | created_by      | text
+ case_evidence_registry | created_at      | timestamp with time zone
+ case_workflow_state    | case_id         | text
+ case_workflow_state    | status          | text
+ case_workflow_state    | assigned_to     | text
+ case_workflow_state    | severity        | text
+ case_workflow_state    | created_at      | timestamp with time zone
+ case_workflow_state    | updated_at      | timestamp with time zone
+ case_workflow_state    | title           | text
+ case_workflow_state    | priority        | text
+ case_workflow_state    | source_alert_id | text
+ case_workflow_state    | version         | integer
+ response_actions       | action_id       | text
+ response_actions       | case_id         | text
+ response_actions       | playbook_id     | text
+ response_actions       | action_type     | text
+ response_actions       | title           | text
+ response_actions       | description     | text
+ response_actions       | status          | text
+ response_actions       | requested_by    | text
+ response_actions       | approved_by     | text
+ response_actions       | approval_status | text
+ response_actions       | created_at      | timestamp with time zone
+ response_actions       | updated_at      | timestamp with time zone
+ response_actions       | executed_at     | timestamp with time zone
+ response_approvals     | approval_id     | text
+ response_approvals     | action_id       | text
+ response_approvals     | case_id         | text
+ response_approvals     | decision        | text
+ response_approvals     | approver        | text
+ response_approvals     | reason          | text
+ response_approvals     | decided_at      | timestamp with time zone
+ response_governance    | governance_id   | text
+ response_governance    | action_id       | text
+ response_governance    | case_id         | text
+ response_governance    | control         | text
+ response_governance    | decision        | text
+ response_governance    | actor           | text
+ response_governance    | details         | text
+ response_governance    | created_at      | timestamp with time zone
+ soc_lead_reviews       | review_id       | text
+ soc_lead_reviews       | alert_id        | text
+ soc_lead_reviews       | case_id         | text
+ soc_lead_reviews       | rule_id         | text
+ soc_lead_reviews       | review_type     | text
+ soc_lead_reviews       | requested_by    | text
+ soc_lead_reviews       | reviewed_by     | text
+ soc_lead_reviews       | review_status   | text
+ soc_lead_reviews       | decision        | text
+ soc_lead_reviews       | label           | text
+ soc_lead_reviews       | reason          | text
+ soc_lead_reviews       | comment         | text
+ soc_lead_reviews       | created_at      | timestamp with time zone
+ soc_lead_reviews       | updated_at      | timestamp with time zone
+ workflow_notes         | note_id         | text
+ workflow_notes         | target_id       | text
+ workflow_notes         | author          | text
+ workflow_notes         | note            | text
+ workflow_notes         | created_at      | timestamp with time zone
+(82 rows)
+

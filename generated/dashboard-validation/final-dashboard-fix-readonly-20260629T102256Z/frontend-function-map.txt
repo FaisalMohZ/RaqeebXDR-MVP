@@ -1,0 +1,7 @@
+2628:  function rxdr19Status(a) {
+2751:  function rxdr19Bucket(a) {
+2762:  function rxdr19RowsForCurrentView(rows) {
+2786:  function rxdr19ActionState(a) {
+2931:  function workflowTableHtml() {
+3036:function buttonsHtml() {
+3338:  async function runAction(action) {

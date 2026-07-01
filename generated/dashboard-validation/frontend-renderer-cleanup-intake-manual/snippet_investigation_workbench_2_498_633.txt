@@ -1,0 +1,136 @@
+498:           <article class="card">
+499:             <h3>Top Active Alerts</h3>
+500:             <div id="executive-alerts"></div>
+501:           </article>
+502:         </div>
+503:       </section>
+504: 
+505:       <section class="view" id="view-soc">
+506:         <div class="hero">
+507:           <h2>SOC Analyst Queue</h2>
+508:           <p>Select, assign, investigate, and update alert workflow state.</p>
+509:         </div>
+510: 
+511:         <div class="split">
+512:           <article class="card">
+513:             <h3>Alert Queue</h3>
+514:             <div id="soc-table">Loading...</div>
+515:           </article>
+516: 
+517:           <article class="card">
+518:             <h3>Selected Alert Workflow</h3>
+519:             <div id="selected-alert-box" class="notice">No alert selected.</div>
+520:             <div class="form-row">
+521:               <button id="assign-alert">Assign to Current Analyst</button>
+522:               <button class="secondary" id="set-investigating">Set Investigating</button>
+523:             </div>
+524:             <div class="form-row">
+525:               <select id="alert-status">
+526:                 <option value="new">new</option>
+527:                 <option value="assigned">assigned</option>
+528:                 <option value="investigating">investigating</option>
+529:                 <option value="pending_review">pending_review</option>
+530:                 <option value="resolved">resolved</option>
+531:                 <option value="closed">closed</option>
+532:               </select>
+533:               <button id="set-alert-status">Set Status</button>
+534:             </div>
+535:             <textarea id="alert-note" placeholder="Add analyst note"></textarea>
+536:             <div class="actions"><button id="add-alert-note">Add Note</button></div>
+537:           </article>
+538:         </div>
+539:       </section>
+540: 
+541:       <section class="view" id="view-investigation">
+542:         <div class="hero">
+543:           <h2>Investigation Workbench</h2>
+544:           <p>Deep context for the selected alert. Lineage is shown honestly as unavailable until the endpoint exists.</p>
+545:         </div>
+546: 
+547:         <div class="grid two">
+548:           <article class="card">
+549:             <h3>Selected Alert Context</h3>
+550:             <div id="investigation-context">No alert selected.</div>
+551:           </article>
+552:           <article class="card">
+553:             <h3>Lineage Status</h3>
+554:             <div class="notice">Current route inventory does not expose <strong>GET /api/lineage/alert/{alert_id}</strong>. This panel will not fake lineage.</div>
+555:           </article>
+556:           <article class="card" style="grid-column:1/-1">
+557:             <h3>Raw Alert / Workflow Detail</h3>
+558:             <pre id="investigation-raw">No alert selected.</pre>
+559:           </article>
+560:         </div>
+561:       </section>
+562: 
+563:       <section class="view" id="view-cases">
+564:         <div class="hero">
+565:           <h2>Case & Evidence</h2>
+566:           <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+567:         </div>
+568: 
+569:         <div class="split">
+570:           <article class="card">
+571:             <h3>Cases</h3>
+572:             <div id="case-readonly-selected-alert" class="notice">No SOC alert selected.</div>
+573:             <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+574:             <div id="cases-table">Loading...</div>
+575:           </article>
+576: 
+577:           <article class="card">
+578:             <h3>Selected Case</h3>
+579:             <div id="selected-case-box" class="notice">No case selected.</div>
+580:             <div class="form-row">
+581:               <select id="case-status">
+582:                 <option value="open">open</option>
+583:                 <option value="investigating">investigating</option>
+584:                 <option value="pending_review">pending_review</option>
+585:                 <option value="closed">closed</option>
+586:               </select>
+587:               <button id="set-case-status">Set Case Status</button>
+588:             </div>
+589:             <textarea id="case-note" placeholder="Add case note"></textarea>
+590:             <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+591:             <input id="evidence-title" placeholder="Evidence title">
+592:             <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+593:             <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+594:           </article>
+595:         </div>
+596:       </section>
+597:       <section class="view" id="view-response">
+598:         <div class="hero">
+599:           <h2>Response Governance</h2>
+600:           <p>Case-scoped human-approved simulated response. Cases originate from Case & Evidence. No destructive containment is executed.</p>
+601:         </div>
+602: 
+603:         <div class="grid two">
+604:           <article class="card" style="grid-column:1/-1">
+605:             <h3>Response Action Request</h3>
+606:             <div class="muted small">Select a case, select a playbook, then request a governed response action.</div>
+607:             <div class="rxdr-rg-native-controls">
+608:               <div>
+609:                 <label>Case from Case & Evidence</label>
+610:                 <select id="response-case"></select>
+611:               </div>
+612:               <div>
+613:                 <label>Playbook Template</label>
+614:                 <select id="response-playbook"></select>
+615:               </div>
+616:               <div>
+617:                 <button id="create-response-action">Create / Select Active Action</button>
+618:               </div>
+619:             </div>
+620:             <div id="playbooks-box" class="muted small">Loading playbooks and cases...</div>
+621:           </article>
+622: 
+623:           <article class="card" style="grid-column:1/-1">
+624:             <h3>Active Response Queue</h3>
+625:             <div id="response-actions-table">Loading...</div>
+626:           </article>
+627: 
+628:           <article class="card" style="grid-column:1/-1">
+629:             <h3>Selected Response Action</h3>
+630:             <div id="selected-response-box" class="notice">No response action selected.</div>
+631:             <div class="actions">
+632:               <button id="approve-response" disabled>Approve</button>
+633:               <button class="danger" id="reject-response" disabled>Reject</button>

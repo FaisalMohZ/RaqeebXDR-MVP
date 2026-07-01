@@ -1,0 +1,149 @@
+74:@app.get("/health")
+84:@app.get("/api/health/services")
+109:@app.get("/api/ml/model-card")
+347:@app.get("/api/soc/workbench")
+385:@app.get("/api/workflow/alerts/{alert_id}")
+439:@app.post("/api/workflow/alerts/{alert_id}/assign")
+506:@app.post("/api/workflow/alerts/{alert_id}/status")
+558:@app.post("/api/workflow/alerts/{alert_id}/notes")
+821:@app.post("/api/cases/from-alert/{alert_id}")
+932:@app.get("/api/cases")
+987:@app.get("/api/cases/{case_id}")
+1069:@app.post("/api/cases/{case_id}/status")
+1155:@app.post("/api/cases/{case_id}/notes")
+1209:@app.post("/api/cases/{case_id}/evidence")
+1601:@app.get("/api/response/playbooks")
+1612:@app.post("/api/cases/{case_id}/response-actions")
+1728:@app.get("/api/response/actions")
+1771:@app.get("/api/response/actions/{action_id}")
+2008:@app.post("/api/response/actions/{action_id}/approve")
+2013:@app.post("/api/response/actions/{action_id}/reject")
+2018:@app.post("/api/response/actions/{action_id}/execute")
+2574:@app.get("/api/compliance/controls")
+2585:@app.post("/api/compliance/evaluate")
+2681:@app.get("/api/compliance/summary")
+2724:@app.get("/api/lifecycle/indices")
+2741:@app.post("/api/lifecycle/snapshot")
+2854:@app.get("/api/lifecycle/summary")
+3018:@app.get("/api/system/pipeline/status")
+3051:@app.get("/api/demo/status")
+3076:@app.post("/api/demo/reset")
+3097:@app.post("/api/demo/run-scenario")
+3131:@app.post("/api/demo/run-full")
+3364:@app.get("/api/connectors/catalog")
+3377:@app.get("/api/connectors/health")
+3397:@app.get("/api/source-health/summary")
+3416:@app.get("/api/tuning/recommendations")
+3433:@app.get("/api/suppressions/rules")
+3450:@app.get("/api/gitops/status")
+3742:@app.post("/api/governance/alerts/{alert_id}/submit-closure")
+3764:@app.post("/api/governance/alerts/{alert_id}/approve-closure")
+3797:@app.post("/api/governance/alerts/{alert_id}/reject-closure")
+3819:@app.post("/api/governance/alerts/{alert_id}/recommend-false-positive")
+3841:@app.post("/api/governance/alerts/{alert_id}/approve-false-positive")
+3884:@app.post("/api/governance/alerts/{alert_id}/reject-false-positive")
+3906:@app.get("/api/governance/lead-review/summary")
+3962:@app.get("/api/governance/ml-feedback")
+4132:@app.get("/api/pipeline/intelligence/summary")
+4183:@app.get("/api/noise-reduction/summary")
+4220:@app.get("/api/xai/summary")
+4238:@app.get("/api/storage/cost-optimization/summary")
+4302:@app.post("/api/ml/training/run")
+4365:@app.get("/api/ml/training/summary")
+4398:@app.get("/api/ciso/value-summary")
+4658:@app.get("/api/roles/catalog")
+4693:@app.get("/api/routing/auto-escalation/preview")
+4725:@app.get("/api/roles/view/{role_name}")
+4868:@app.get("/api/demo/core-functions/summary")
+5135:@app.get("/api/soc/role-workflow/queue")
+5164:            "lead_assign_l1",
+5165:            "lead_assign_l2",
+5167:            "lead_approve_closure",
+5168:            "lead_approve_false_positive",
+5169:            "lead_reject_return"
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+5268:    elif action == "lead_assign_l1" and role == "soc_lead":
+5271:    elif action == "lead_assign_l2" and role == "soc_lead":
+5277:    elif action == "lead_approve_closure" and role == "soc_lead":
+5303:    elif action == "lead_approve_false_positive" and role == "soc_lead":
+5336:    elif action == "lead_reject_return" and role == "soc_lead":
+5346:            decision="returned_to_investigation",
+5712:@app.middleware("http")
+5720:    if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+5727:        m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+5751:            elif action in ["lead_approve_closure", "lead_approve_false_positive"]:
+5752:                final_status = "closed_false_positive" if action == "lead_approve_false_positive" else "closed_approved"
+5761:            elif action == "lead_reject_return":
+5766:                    status="returned_to_investigation",
+5784:@app.get("/api/cases/by-alert/{alert_id}")
+5828:@app.get("/api/selected-alert/context")
+5840:@app.get("/api/response/recommendations/by-alert/{alert_id}")
+5883:@app.get("/api/soc/lead/resolved")
+6128:@app.post("/api/cases/evidence/backfill")
+6291:    if action in ["lead_approve_closure"]:
+6295:    if action in ["lead_approve_false_positive"]:
+6299:    if action in ["lead_reject_return", "lead_assign_l1"]:
+6300:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l1-analyst-01")
+6303:    if action == "lead_assign_l2":
+6304:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l2-analyst-01")
+6308:@app.middleware("http")
+6312:    if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+6328:            alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+6403:@app.get("/api/cases/{case_id}/governance-context")
+6516:@app.post("/api/cases/{case_id}/archive")
+6562:@app.get("/api/soc/completed-history")
+7319:# Normalizes /api/soc/role-workflow/queue at the API response source.
+7487:@app.middleware("http")
+7491:    if request.method.upper() == "GET" and path == "/api/soc/role-workflow/queue":
+7861:            wf.status IN ('closed_approved', 'closed_false_positive', 'resolved', 'false_positive')
+7957:    return st in ("resolved", "false_positive", "closed", "closed_approved", "closed_false_positive") or \
+7958:           raw in ("resolved", "false_positive", "closed_approved", "closed_false_positive")
+8028:@app.middleware("http")
+8036:        if request.url.path != "/api/soc/role-workflow/queue":
+8095:# - Closed archive should not be returned through lead_reject_return; use future reopen flow.
+8103:    "lead_approve_closure",
+8104:    "lead_approve_false_positive",
+8105:    "lead_reject_return",
+8106:    "lead_assign_l1",
+8107:    "lead_assign_l2",
+8108:    "lead_reopen_investigation",
+8315:    if action == "lead_approve_closure":
+8320:    elif action == "lead_approve_false_positive":
+8325:    elif action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+8327:        decision = "returned_to_investigation"
+8328:        label = target.get("label") or "returned_to_investigation"
+8330:    elif action == "lead_reopen_investigation":
+8600:            if action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+8602:                    "closed_approved",
+8603:                    "closed_false_positive",
+8620:                "lead_approve_closure",
+8621:                "lead_approve_false_positive",
+8622:                "lead_reject_return",
+8623:                "lead_assign_l1",
+8624:                "lead_assign_l2",
+8625:                "lead_reopen_investigation",
+8658:            if action == "lead_approve_closure":
+8663:                    status="closed_approved",
+8667:                    raw_status="closed_approved",
+8682:            elif action == "lead_approve_false_positive":
+8687:                    status="closed_false_positive",
+8691:                    raw_status="closed_false_positive",
+8712:            elif action == "lead_reject_return":
+8719:                    status="returned_to_investigation",
+8723:                    raw_status="returned_to_investigation",
+8728:            elif action == "lead_assign_l1":
+8734:                    status="returned_to_investigation",
+8738:                    raw_status="returned_to_investigation",
+8743:            elif action == "lead_assign_l2":
+8758:            elif action == "lead_reopen_investigation":
+8764:                    status="reopened_pending_assignment",
+8768:                    raw_status="reopened_pending_assignment",
+8794:@app.middleware("http")
+8804:        or "role-workflow" in path
+8917:        "closed_approved",
+8918:        "closed_false_positive",
+8940:    if status == "reopened_pending_assignment":
+8949:    if status == "closed_false_positive":
+8952:    if status == "closed_approved":
+9181:@app.middleware("http")
+9185:    if request.method.upper() != "GET" or path != "/api/soc/role-workflow/queue":

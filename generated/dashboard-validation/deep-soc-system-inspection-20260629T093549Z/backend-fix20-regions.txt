@@ -1,0 +1,4060 @@
+
+---- backend region around line 5169 ----
+  5089	    alerts = _rxdr_f2c_alerts()
+  5090	    pending_ids = {r.get("alert_id") for r in _rxdr_f2c_current_pending_reviews()}
+  5091	
+  5092	    for a in alerts:
+  5093	        a["submitted_to_lead"] = a.get("alert_id") in pending_ids
+  5094	
+  5095	    if role == "soc_l1":
+  5096	        queue = alerts
+  5097	
+  5098	    elif role == "soc_l2":
+  5099	        queue = [
+  5100	            a for a in alerts
+  5101	            if a.get("status") == "escalated"
+  5102	            or str(a.get("assigned_to") or "").startswith("l2")
+  5103	        ]
+  5104	
+  5105	    elif role == "soc_lead":
+  5106	        queue = [
+  5107	            a for a in alerts
+  5108	            if a.get("submitted_to_lead")
+  5109	            or a.get("status") == "escalated"
+  5110	            or str(a.get("assigned_to") or "").startswith("l2")
+  5111	        ]
+  5112	
+  5113	    else:
+  5114	        queue = []
+  5115	
+  5116	    return queue
+  5117	
+  5118	def _rxdr_f2c_counts():
+  5119	    alerts = _rxdr_f2c_alerts()
+  5120	    pending = _rxdr_f2c_current_pending_reviews()
+  5121	    l2 = [
+  5122	        a for a in alerts
+  5123	        if a.get("status") == "escalated"
+  5124	        or str(a.get("assigned_to") or "").startswith("l2")
+  5125	    ]
+  5126	
+  5127	    return {
+  5128	        "total_alerts": len(alerts),
+  5129	        "l1_visible": len(alerts),
+  5130	        "l2_visible": len(l2),
+  5131	        "pending_lead_reviews": len(pending),
+  5132	        "pending_response_actions": len(_rxdr_f2c_pending_actions()),
+  5133	    }
+  5134	
+  5135	@app.get("/api/soc/role-workflow/queue")
+  5136	async def rxdr_f2c_role_workflow_queue(role: str = "soc_l1"):
+  5137	    role = role.strip().lower()
+  5138	
+  5139	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5140	        return {
+  5141	            "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5142	            "phase": "flight2c",
+  5143	            "status": "error",
+  5144	            "error": "invalid_role",
+  5145	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5146	        }
+  5147	
+  5148	    payload = {
+  5149	        "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5150	        "phase": "flight2c",
+  5151	        "status": "ready",
+  5152	        "generated_at": _rxdr_f2c_now(),
+  5153	        "role": role,
+  5154	        "counts": _rxdr_f2c_counts(),
+  5155	        "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"],
+  5156	        "allowed_statuses": ["new", "investigating", "resolved"],
+  5157	    }
+  5158	
+  5159	    if role == "soc_lead":
+  5160	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5161	        payload["pending_reviews"] = _rxdr_f2c_current_pending_reviews()
+  5162	        payload["pending_response_actions"] = _rxdr_f2c_pending_actions()
+  5163	        payload["actions"] = [
+  5164	            "lead_assign_l1",
+  5165	            "lead_assign_l2",
+  5166	            "lead_set_investigating",
+  5167	            "lead_approve_closure",
+  5168	            "lead_approve_false_positive",
+  5169	            "lead_reject_return"
+  5170	        ]
+  5171	    else:
+  5172	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5173	        payload["pending_reviews"] = []
+  5174	        payload["pending_response_actions"] = []
+  5175	        payload["actions"] = [
+  5176	            "set_investigating",
+  5177	            "submit_resolved",
+  5178	            "submit_false_positive"
+  5179	        ]
+  5180	        if role == "soc_l1":
+  5181	            payload["actions"].append("escalate_to_l2")
+  5182	
+  5183	    return payload
+  5184	
+  5185	@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+  5186	async def rxdr_f2c_role_workflow_action(alert_id: str, request: _rxdr_f2c_Request):
+  5187	    try:
+  5188	        payload = await request.json()
+  5189	    except Exception:
+  5190	        payload = {}
+  5191	
+  5192	    role = str(payload.get("role", "")).strip().lower()
+  5193	    action = str(payload.get("action", "")).strip().lower()
+  5194	    note = payload.get("note") or ""
+  5195	    reason = payload.get("reason") or "analyst_decision"
+  5196	    requested_by = payload.get("requested_by") or ("soc-lead-01" if role == "soc_lead" else "l1-analyst-01")
+  5197	    reviewed_by = payload.get("reviewed_by") or "soc-lead-01"
+  5198	    assignee = payload.get("assigned_to")
+  5199	
+  5200	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5201	        return {
+  5202	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5203	            "status": "error",
+  5204	            "error": "invalid_role",
+  5205	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5206	        }
+  5207	
+  5208	    if role in ["soc_l1", "soc_l2"] and _rxdr_f2c_has_pending(alert_id):
+  5209	        return {
+  5210	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5211	            "status": "blocked",
+  5212	            "alert_id": alert_id,
+  5213	            "reason": "submitted_to_soc_lead"
+  5214	        }
+  5215	
+  5216	    result = {
+  5217	        "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5218	        "phase": "flight2c",
+  5219	        "status": "accepted",
+  5220	        "alert_id": alert_id,
+  5221	        "role": role,
+  5222	        "action": action,
+  5223	        "created_at": _rxdr_f2c_now(),
+  5224	        "workflow": None,
+  5225	        "review": None,
+  5226	        "ml_feedback": None,
+  5227	        "suppression_candidate": None
+  5228	    }
+  5229	
+  5230	    if action == "set_investigating" and role in ["soc_l1", "soc_l2"]:
+  5231	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", None)
+  5232	
+  5233	    elif action == "escalate_to_l2" and role in ["soc_l1", "soc_lead"]:
+  5234	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5235	
+  5236	    elif action == "submit_resolved" and role in ["soc_l1", "soc_l2"]:
+  5237	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5238	        result["review"] = _rxdr_f1b_insert_review(
+  5239	            alert_id=alert_id,
+  5240	            case_id=payload.get("case_id"),
+  5241	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5242	            review_type="closure",
+  5243	            requested_by=requested_by,
+  5244	            reviewed_by=None,
+  5245	            review_status="pending_review",
+  5246	            decision="closure_requested",
+  5247	            label="true_positive_candidate",
+  5248	            reason=reason,
+  5249	            comment=note or "Submitted for SOC Lead closure review."
+  5250	        )
+  5251	
+  5252	    elif action == "submit_false_positive" and role in ["soc_l1", "soc_l2"]:
+  5253	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5254	        result["review"] = _rxdr_f1b_insert_review(
+  5255	            alert_id=alert_id,
+  5256	            case_id=payload.get("case_id"),
+  5257	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5258	            review_type="false_positive",
+  5259	            requested_by=requested_by,
+  5260	            reviewed_by=None,
+  5261	            review_status="pending_review",
+  5262	            decision="false_positive_recommended",
+  5263	            label="false_positive_candidate",
+  5264	            reason=reason,
+  5265	            comment=note or "Submitted as false positive candidate."
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,
+  5316	            comment=note or "SOC Lead approved false positive."
+  5317	        )
+  5318	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5319	            alert_id=alert_id,
+  5320	            analyst_label="false_positive",
+  5321	            source_review_id=result["review"]["review_id"],
+  5322	            approved_by=reviewed_by,
+  5323	            reason=reason,
+  5324	            comment=note or "False positive approved.",
+  5325	            case_id=payload.get("case_id"),
+  5326	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5327	        )
+  5328	        result["suppression_candidate"] = _rxdr_f1b_insert_suppression_candidate(
+  5329	            alert_id=alert_id,
+
+---- backend region around line 5336 ----
+  5256	            case_id=payload.get("case_id"),
+  5257	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5258	            review_type="false_positive",
+  5259	            requested_by=requested_by,
+  5260	            reviewed_by=None,
+  5261	            review_status="pending_review",
+  5262	            decision="false_positive_recommended",
+  5263	            label="false_positive_candidate",
+  5264	            reason=reason,
+  5265	            comment=note or "Submitted as false positive candidate."
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,
+  5316	            comment=note or "SOC Lead approved false positive."
+  5317	        )
+  5318	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5319	            alert_id=alert_id,
+  5320	            analyst_label="false_positive",
+  5321	            source_review_id=result["review"]["review_id"],
+  5322	            approved_by=reviewed_by,
+  5323	            reason=reason,
+  5324	            comment=note or "False positive approved.",
+  5325	            case_id=payload.get("case_id"),
+  5326	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5327	        )
+  5328	        result["suppression_candidate"] = _rxdr_f1b_insert_suppression_candidate(
+  5329	            alert_id=alert_id,
+  5330	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5331	            reason=reason,
+  5332	            proposed_by=payload.get("requested_by") or "analyst",
+  5333	            approved_by=reviewed_by
+  5334	        )
+  5335	
+  5336	    elif action == "lead_reject_return" and role == "soc_lead":
+  5337	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee or "l1-analyst-01")
+  5338	        result["review"] = _rxdr_f1b_insert_review(
+  5339	            alert_id=alert_id,
+  5340	            case_id=payload.get("case_id"),
+  5341	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5342	            review_type=payload.get("review_type") or "closure",
+  5343	            requested_by=payload.get("requested_by") or "analyst",
+  5344	            reviewed_by=reviewed_by,
+  5345	            review_status="rejected",
+  5346	            decision="returned_to_investigation",
+  5347	            label="needs_more_investigation",
+  5348	            reason=reason,
+  5349	            comment=note or "Returned to analyst for more investigation."
+  5350	        )
+  5351	
+  5352	    else:
+  5353	        return {
+  5354	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5355	            "phase": "flight2c",
+  5356	            "status": "error",
+  5357	            "alert_id": alert_id,
+  5358	            "role": role,
+  5359	            "action": action,
+  5360	            "error": "action_not_allowed"
+  5361	        }
+  5362	
+  5363	    try:
+  5364	        _rxdr_f2a_index("sec-governance-000001", _rxdr_f2c_id("ROLEACT"), result)
+  5365	    except Exception:
+  5366	        pass
+  5367	
+  5368	    return result
+  5369	
+  5370	# ---------------------------------------------------------------------------
+  5371	# End RXDR Flight 2C Clean Role Workflow Pack
+  5372	# ---------------------------------------------------------------------------
+  5373	
+  5374	
+  5375	# ---------------------------------------------------------------------------
+  5376	# RXDR Case Governance Final Pack
+  5377	# Auto-case on SOC Lead submission, baseline evidence, resolved view,
+  5378	# selected-alert context, soft response-governance gating.
+  5379	# ---------------------------------------------------------------------------
+  5380	
+  5381	import re as _rxdr_case_re
+  5382	import uuid as _rxdr_case_uuid
+  5383	import json as _rxdr_case_json
+  5384	from datetime import datetime as _rxdr_case_datetime, timezone as _rxdr_case_timezone
+  5385	
+  5386	def _rxdr_case_now():
+  5387	    return _rxdr_case_datetime.now(_rxdr_case_timezone.utc).isoformat().replace("+00:00", "Z")
+  5388	
+  5389	def _rxdr_case_id(prefix):
+  5390	    return f"{prefix}-{_rxdr_case_uuid.uuid4().hex[:16]}"
+  5391	
+  5392	def _rxdr_case_pg(sql, params=None, fetch=False):
+  5393	    try:
+  5394	        return _rxdr_f1b_pg_exec(sql, params=params or [], fetch=fetch)
+  5395	    except Exception:
+  5396	        return [] if fetch else []
+  5397	
+  5398	def _rxdr_case_cols(table):
+  5399	    rows = _rxdr_case_pg(
+  5400	        """
+  5401	        SELECT column_name
+  5402	        FROM information_schema.columns
+  5403	        WHERE table_schema='public' AND table_name=%s
+  5404	        """,
+  5405	        [table],
+  5406	        fetch=True
+  5407	    )
+  5408	    return {r["column_name"] for r in rows or []}
+  5409	
+  5410	def _rxdr_case_insert_dynamic(table, values):
+  5411	    cols = _rxdr_case_cols(table)
+  5412	    usable = {k: v for k, v in values.items() if k in cols}
+  5413	    if not usable:
+  5414	        return False
+  5415	
+  5416	    names = list(usable.keys())
+  5417	    placeholders = ",".join(["%s"] * len(names))
+  5418	    sql = f"INSERT INTO {table} ({','.join(names)}) VALUES ({placeholders})"
+  5419	    _rxdr_case_pg(sql, [usable[n] for n in names], fetch=False)
+  5420	    return True
+  5421	
+  5422	def _rxdr_case_update_dynamic(table, key_col, key_val, values):
+  5423	    cols = _rxdr_case_cols(table)
+  5424	    usable = {k: v for k, v in values.items() if k in cols}
+  5425	    if not usable or key_col not in cols:
+  5426	        return False
+  5427	
+  5428	    assigns = ",".join([f"{k}=%s" for k in usable])
+  5429	    sql = f"UPDATE {table} SET {assigns} WHERE {key_col}=%s"
+  5430	    _rxdr_case_pg(sql, list(usable.values()) + [key_val], fetch=False)
+  5431	    return True
+  5432	
+  5433	def _rxdr_case_bootstrap():
+  5434	    try:
+  5435	        _rxdr_f1b_bootstrap_tables()
+  5436	    except Exception:
+  5437	        pass
+  5438	
+  5439	    _rxdr_case_pg("""
+  5440	    CREATE TABLE IF NOT EXISTS soc_lead_return_notes (
+  5441	        note_id TEXT PRIMARY KEY,
+  5442	        alert_id TEXT NOT NULL,
+  5443	        case_id TEXT,
+  5444	        returned_to TEXT NOT NULL,
+  5445	        returned_by TEXT NOT NULL,
+  5446	        reason TEXT,
+  5447	        comment TEXT,
+  5448	        created_at TIMESTAMPTZ NOT NULL
+  5449	    );
+  5450	    """)
+  5451	    _rxdr_case_pg("CREATE INDEX IF NOT EXISTS idx_soc_lead_return_notes_alert ON soc_lead_return_notes(alert_id);")
+  5452	
+  5453	def _rxdr_case_find_case(alert_id):
+  5454	    _rxdr_case_bootstrap()
+  5455	
+  5456	    rows = _rxdr_case_pg(
+  5457	        """
+  5458	        SELECT case_id
+  5459	        FROM case_alerts
+  5460	        WHERE alert_id=%s
+  5461	        ORDER BY created_at DESC NULLS LAST
+  5462	        LIMIT 1
+  5463	        """,
+  5464	        [alert_id],
+  5465	        fetch=True
+  5466	    )
+  5467	    if rows:
+  5468	        return rows[0]["case_id"]
+  5469	
+  5470	    rows = _rxdr_case_pg(
+  5471	        """
+  5472	        SELECT case_id
+  5473	        FROM case_workflow_state
+  5474	        WHERE source_alert_id=%s
+  5475	        ORDER BY created_at DESC NULLS LAST
+  5476	        LIMIT 1
+  5477	        """,
+  5478	        [alert_id],
+  5479	        fetch=True
+  5480	    )
+  5481	    if rows:
+  5482	        return rows[0]["case_id"]
+  5483	
+  5484	    return None
+  5485	
+  5486	def _rxdr_case_evidence_count(case_id):
+  5487	    rows = _rxdr_case_pg(
+  5488	        "SELECT COUNT(*)::int AS count FROM case_evidence WHERE case_id=%s",
+  5489	        [case_id],
+  5490	        fetch=True
+  5491	    )
+  5492	    return int(rows[0]["count"]) if rows else 0
+  5493	
+  5494	def _rxdr_case_latest_return_note(alert_id):
+  5495	    rows = _rxdr_case_pg(
+  5496	        """
+
+---- backend region around line 5761 ----
+  5681	        """,
+  5682	        [note_id, alert_id, case_id, returned_to, returned_by, reason, comment, now],
+  5683	        fetch=False
+  5684	    )
+  5685	
+  5686	    _rxdr_case_insert_dynamic(
+  5687	        "case_evidence",
+  5688	        {
+  5689	            "evidence_id": _rxdr_case_id("EVD"),
+  5690	            "case_id": case_id,
+  5691	            "alert_id": alert_id,
+  5692	            "evidence_type": "soc_lead_return_note",
+  5693	            "title": "SOC Lead return note",
+  5694	            "description": comment,
+  5695	            "content": comment,
+  5696	            "created_by": returned_by,
+  5697	            "created_at": now,
+  5698	        }
+  5699	    )
+  5700	
+  5701	    return {
+  5702	        "note_id": note_id,
+  5703	        "alert_id": alert_id,
+  5704	        "case_id": case_id,
+  5705	        "returned_to": returned_to,
+  5706	        "returned_by": returned_by,
+  5707	        "reason": reason,
+  5708	        "comment": comment,
+  5709	        "created_at": now,
+  5710	    }
+  5711	
+  5712	@app.middleware("http")
+  5713	async def rxdr_case_governance_middleware(request, call_next):
+  5714	    path = str(request.url.path)
+  5715	    method = str(request.method).upper()
+  5716	
+  5717	    body_payload = {}
+  5718	    alert_id = None
+  5719	
+  5720	    if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+  5721	        try:
+  5722	            raw = await request.body()
+  5723	            body_payload = _rxdr_case_json.loads(raw.decode("utf-8")) if raw else {}
+  5724	        except Exception:
+  5725	            body_payload = {}
+  5726	
+  5727	        m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+  5728	        if m:
+  5729	            alert_id = m.group(1)
+  5730	
+  5731	    response = await call_next(request)
+  5732	
+  5733	    try:
+  5734	        if alert_id and response.status_code < 400:
+  5735	            action = str(body_payload.get("action", "")).strip().lower()
+  5736	            role = str(body_payload.get("role", "")).strip().lower()
+  5737	            note = body_payload.get("note") or ""
+  5738	            reason = body_payload.get("reason") or "workflow_action"
+  5739	            requested_by = body_payload.get("requested_by") or ("l2-analyst-01" if role == "soc_l2" else "l1-analyst-01")
+  5740	            reviewed_by = body_payload.get("reviewed_by") or "soc-lead-01"
+  5741	
+  5742	            if action in ["submit_resolved", "submit_false_positive"]:
+  5743	                _rxdr_case_ensure_case(
+  5744	                    alert_id=alert_id,
+  5745	                    requested_by=requested_by,
+  5746	                    status="pending_lead_review",
+  5747	                    reason=reason,
+  5748	                    comment=note or f"{action} submitted to SOC Lead."
+  5749	                )
+  5750	
+  5751	            elif action in ["lead_approve_closure", "lead_approve_false_positive"]:
+  5752	                final_status = "closed_false_positive" if action == "lead_approve_false_positive" else "closed_approved"
+  5753	                _rxdr_case_ensure_case(
+  5754	                    alert_id=alert_id,
+  5755	                    requested_by=reviewed_by,
+  5756	                    status=final_status,
+  5757	                    reason=reason,
+  5758	                    comment=note or f"{action} approved by SOC Lead."
+  5759	                )
+  5760	
+  5761	            elif action == "lead_reject_return":
+  5762	                assigned_to = body_payload.get("assigned_to") or "l1-analyst-01"
+  5763	                case_info = _rxdr_case_ensure_case(
+  5764	                    alert_id=alert_id,
+  5765	                    requested_by=reviewed_by,
+  5766	                    status="returned_to_investigation",
+  5767	                    reason=reason,
+  5768	                    comment=note or "Returned by SOC Lead for more investigation."
+  5769	                )
+  5770	                _rxdr_case_record_return(
+  5771	                    alert_id=alert_id,
+  5772	                    case_id=case_info["case_id"],
+  5773	                    returned_to=assigned_to,
+  5774	                    returned_by=reviewed_by,
+  5775	                    reason=reason,
+  5776	                    comment=note or "Returned by SOC Lead for more investigation."
+  5777	                )
+  5778	    except Exception as exc:
+  5779	        # Middleware must not break the main SOC workflow.
+  5780	        print("RXDR case governance middleware warning:", str(exc))
+  5781	
+  5782	    return response
+  5783	
+  5784	@app.get("/api/cases/by-alert/{alert_id}")
+  5785	async def rxdr_case_by_alert(alert_id: str):
+  5786	    _rxdr_case_bootstrap()
+  5787	    case_id = _rxdr_case_find_case(alert_id)
+  5788	    workflow = _rxdr_case_get_workflow(alert_id)
+  5789	    reviews = _rxdr_case_get_reviews(alert_id)
+  5790	    return_note = _rxdr_case_latest_return_note(alert_id)
+  5791	
+  5792	    if not case_id:
+  5793	        return {
+  5794	            "schema_version": "raqeeb.case.by_alert.v1",
+  5795	            "status": "no_case",
+  5796	            "alert_id": alert_id,
+  5797	            "case_exists": False,
+  5798	            "message": "No linked case exists yet. Create or link a case before requesting a response action.",
+  5799	            "workflow": workflow,
+  5800	            "reviews": reviews,
+  5801	            "latest_return_note": return_note,
+  5802	            "evidence": [],
+  5803	            "evidence_count": 0,
+  5804	        }
+  5805	
+  5806	    evidence = _rxdr_case_get_evidence(case_id)
+  5807	
+  5808	    rows = _rxdr_case_pg(
+  5809	        "SELECT * FROM case_workflow_state WHERE case_id=%s LIMIT 1",
+  5810	        [case_id],
+  5811	        fetch=True
+  5812	    )
+  5813	
+  5814	    return {
+  5815	        "schema_version": "raqeeb.case.by_alert.v1",
+  5816	        "status": "ready",
+  5817	        "alert_id": alert_id,
+  5818	        "case_exists": True,
+  5819	        "case_id": case_id,
+  5820	        "case": rows[0] if rows else {"case_id": case_id},
+  5821	        "workflow": workflow,
+  5822	        "reviews": reviews,
+  5823	        "latest_return_note": return_note,
+  5824	        "evidence": evidence,
+  5825	        "evidence_count": len(evidence),
+  5826	    }
+  5827	
+  5828	@app.get("/api/selected-alert/context")
+  5829	async def rxdr_selected_alert_context(alert_id: str):
+  5830	    case_ctx = await rxdr_case_by_alert(alert_id)
+  5831	    return {
+  5832	        "schema_version": "raqeeb.selected_alert.context.v1",
+  5833	        "status": "ready",
+  5834	        "alert_id": alert_id,
+  5835	        "generated_at": _rxdr_case_now(),
+  5836	        "case_context": case_ctx,
+  5837	        "response_governance": await rxdr_response_recommendations_by_alert(alert_id),
+  5838	    }
+  5839	
+  5840	@app.get("/api/response/recommendations/by-alert/{alert_id}")
+  5841	async def rxdr_response_recommendations_by_alert(alert_id: str):
+  5842	    case_id = _rxdr_case_find_case(alert_id)
+  5843	
+  5844	    if not case_id:
+  5845	        return {
+  5846	            "schema_version": "raqeeb.response.recommendations.by_alert.v1",
+  5847	            "status": "case_required",
+  5848	            "alert_id": alert_id,
+  5849	            "case_exists": False,
+  5850	            "message": "Create or link a case to request a response action.",
+  5851	            "recommended_playbooks": [],
+  5852	        }
+  5853	
+  5854	    return {
+  5855	        "schema_version": "raqeeb.response.recommendations.by_alert.v1",
+  5856	        "status": "ready",
+  5857	        "alert_id": alert_id,
+  5858	        "case_exists": True,
+  5859	        "case_id": case_id,
+  5860	        "message": "Case linked. Response actions can be requested with SOC Lead approval.",
+  5861	        "recommended_playbooks": [
+  5862	            {
+  5863	                "playbook_id": "PBK-disable-user-session",
+  5864	                "title": "Disable suspicious user session",
+  5865	                "risk": "medium",
+  5866	                "approval_required": True
+  5867	            },
+  5868	            {
+  5869	                "playbook_id": "PBK-block-source-ip",
+  5870	                "title": "Block source IP at firewall",
+  5871	                "risk": "medium",
+  5872	                "approval_required": True
+  5873	            },
+  5874	            {
+  5875	                "playbook_id": "PBK-isolate-host",
+  5876	                "title": "Isolate affected endpoint",
+  5877	                "risk": "high",
+  5878	                "approval_required": True
+  5879	            }
+  5880	        ],
+  5881	    }
+  5882	
+  5883	@app.get("/api/soc/lead/resolved")
+  5884	async def rxdr_soc_lead_resolved():
+  5885	    _rxdr_case_bootstrap()
+  5886	
+  5887	    rows = _rxdr_case_pg(
+  5888	        """
+  5889	        SELECT r.review_id, r.alert_id, r.case_id, r.rule_id, r.review_type,
+  5890	               r.review_status, r.decision, r.label, r.requested_by, r.reviewed_by,
+  5891	               r.reason, r.comment, r.created_at, r.updated_at
+  5892	        FROM soc_lead_reviews r
+  5893	        WHERE r.review_status='approved'
+  5894	        ORDER BY r.created_at DESC
+  5895	        LIMIT 100
+  5896	        """,
+  5897	        fetch=True
+  5898	    ) or []
+  5899	
+  5900	    tp = [r for r in rows if r.get("label") == "true_positive"]
+  5901	    fp = [r for r in rows if r.get("label") == "false_positive"]
+  5902	
+  5903	    return {
+  5904	        "schema_version": "raqeeb.soc.lead.resolved.v1",
+  5905	        "status": "ready",
+  5906	        "generated_at": _rxdr_case_now(),
+  5907	        "total_resolved": len(rows),
+  5908	        "true_positive_approved": len(tp),
+  5909	        "false_positive_approved": len(fp),
+  5910	        "resolved": rows,
+  5911	    }
+  5912	
+  5913	# ---------------------------------------------------------------------------
+  5914	# End RXDR Case Governance Final Pack
+  5915	# ---------------------------------------------------------------------------
+  5916	
+  5917	
+  5918	# ---------------------------------------------------------------------------
+  5919	# RXDR Case Evidence Registry Fix
+  5920	# Durable baseline evidence registry for auto-created/linked cases.
+  5921	# ---------------------------------------------------------------------------
+
+---- backend region around line 6299 ----
+  6219	            case_id TEXT NOT NULL,
+  6220	            archived_by TEXT,
+  6221	            reason TEXT,
+  6222	            archived_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  6223	        );
+  6224	        """)
+  6225	
+  6226	        cur.execute("""
+  6227	        UPDATE case_workflow_state
+  6228	        SET assigned_to = 'l1-analyst-01',
+  6229	            updated_at = NOW()
+  6230	        WHERE assigned_to IS NULL OR assigned_to = '' OR assigned_to = 'unassigned';
+  6231	        """)
+  6232	
+  6233	        conn.commit()
+  6234	        cur.close()
+  6235	        conn.close()
+  6236	    except Exception as e:
+  6237	        print("RXDR workflow polish bootstrap warning:", e)
+  6238	
+  6239	
+  6240	try:
+  6241	    _rxdr_polish_bootstrap()
+  6242	except Exception as e:
+  6243	    print("RXDR workflow polish bootstrap startup warning:", e)
+  6244	
+  6245	
+  6246	def _rxdr_polish_upsert_workflow(alert_id, status, assigned_to):
+  6247	    try:
+  6248	        conn = _rxdr_polish_pg()
+  6249	        cur = conn.cursor()
+  6250	
+  6251	        cur.execute("""
+  6252	        INSERT INTO case_workflow_state(alert_id, status, assigned_to, updated_at, version)
+  6253	        VALUES (%s, %s, %s, NOW(), 1)
+  6254	        ON CONFLICT (alert_id)
+  6255	        DO UPDATE SET
+  6256	            status = EXCLUDED.status,
+  6257	            assigned_to = EXCLUDED.assigned_to,
+  6258	            updated_at = NOW(),
+  6259	            version = COALESCE(case_workflow_state.version, 0) + 1;
+  6260	        """, (alert_id, status, assigned_to))
+  6261	
+  6262	        conn.commit()
+  6263	        cur.close()
+  6264	        conn.close()
+  6265	    except Exception as e:
+  6266	        print("RXDR workflow upsert warning:", alert_id, status, assigned_to, e)
+  6267	
+  6268	
+  6269	def _rxdr_polish_apply_role_action(alert_id, payload):
+  6270	    action = str(payload.get("action") or "").strip()
+  6271	    role = str(payload.get("role") or "").strip().lower()
+  6272	
+  6273	    if not alert_id or not action:
+  6274	        return
+  6275	
+  6276	    if action in ["set_investigating", "lead_set_investigating"]:
+  6277	        assignee = "l2-analyst-01" if role == "soc_l2" else "l1-analyst-01"
+  6278	        _rxdr_polish_upsert_workflow(alert_id, "investigating", assignee)
+  6279	        return
+  6280	
+  6281	    if action == "escalate_to_l2":
+  6282	        _rxdr_polish_upsert_workflow(alert_id, "escalated_to_l2", "l2-analyst-01")
+  6283	        return
+  6284	
+  6285	    if action in ["submit_resolved", "submit_false_positive"]:
+  6286	        # Analyst submission is not final resolution.
+  6287	        # It is a recommendation waiting for SOC Lead decision.
+  6288	        _rxdr_polish_upsert_workflow(alert_id, "pending_lead_review", "soc-lead-01")
+  6289	        return
+  6290	
+  6291	    if action in ["lead_approve_closure"]:
+  6292	        _rxdr_polish_upsert_workflow(alert_id, "resolved", "soc-lead-01")
+  6293	        return
+  6294	
+  6295	    if action in ["lead_approve_false_positive"]:
+  6296	        _rxdr_polish_upsert_workflow(alert_id, "false_positive", "soc-lead-01")
+  6297	        return
+  6298	
+  6299	    if action in ["lead_reject_return", "lead_assign_l1"]:
+  6300	        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l1-analyst-01")
+  6301	        return
+  6302	
+  6303	    if action == "lead_assign_l2":
+  6304	        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l2-analyst-01")
+  6305	        return
+  6306	
+  6307	
+  6308	@app.middleware("http")
+  6309	async def rxdr_workflow_polish_middleware(request, call_next):
+  6310	    path = str(request.url.path)
+  6311	
+  6312	    if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+  6313	        body = await request.body()
+  6314	
+  6315	        try:
+  6316	            payload = _rxdr_polish_json.loads(body.decode("utf-8") or "{}")
+  6317	        except Exception:
+  6318	            payload = {}
+  6319	
+  6320	        async def receive():
+  6321	            return {"type": "http.request", "body": body, "more_body": False}
+  6322	
+  6323	        request._receive = receive
+  6324	
+  6325	        response = await call_next(request)
+  6326	
+  6327	        try:
+  6328	            alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+  6329	            if response.status_code < 400:
+  6330	                _rxdr_polish_apply_role_action(alert_id, payload)
+  6331	        except Exception as e:
+  6332	            print("RXDR workflow polish middleware warning:", e)
+  6333	
+  6334	        return response
+  6335	
+  6336	    return await call_next(request)
+  6337	
+  6338	
+  6339	def _rxdr_polish_fetch_alert(alert_id):
+  6340	    if not alert_id or not _rxdr_polish_requests:
+  6341	        return {}
+  6342	
+  6343	    bodies = [
+  6344	        {
+  6345	            "query": {
+  6346	                "bool": {
+  6347	                    "should": [
+  6348	                        {"term": {"display_id.keyword": alert_id}},
+  6349	                        {"term": {"alert_id.keyword": alert_id}},
+  6350	                        {"term": {"_id": alert_id}}
+  6351	                    ],
+  6352	                    "minimum_should_match": 1
+  6353	                }
+  6354	            },
+  6355	            "size": 1
+  6356	        },
+  6357	        {"query": {"match": {"display_id": alert_id}}, "size": 1}
+  6358	    ]
+  6359	
+  6360	    for base in ["http://opensearch:9200", "http://localhost:9200"]:
+  6361	        for body in bodies:
+  6362	            try:
+  6363	                r = _rxdr_polish_requests.post(f"{base}/sec-alerts-000001/_search", json=body, timeout=2)
+  6364	                if r.ok:
+  6365	                    hits = r.json().get("hits", {}).get("hits", [])
+  6366	                    if hits:
+  6367	                        doc = hits[0].get("_source", {})
+  6368	                        doc["_id"] = hits[0].get("_id")
+  6369	                        return doc
+  6370	            except Exception:
+  6371	                pass
+  6372	
+  6373	    return {}
+  6374	
+  6375	
+  6376	def _rxdr_polish_case_alert_id(case_id):
+  6377	    try:
+  6378	        conn = _rxdr_polish_pg()
+  6379	        cur = conn.cursor()
+  6380	        cur.execute("SELECT alert_id FROM case_alerts WHERE case_id=%s LIMIT 1;", (case_id,))
+  6381	        row = cur.fetchone()
+  6382	        cur.close()
+  6383	        conn.close()
+  6384	        return row[0] if row else None
+  6385	    except Exception:
+  6386	        return None
+  6387	
+  6388	
+  6389	def _rxdr_polish_rows(query, params=()):
+  6390	    try:
+  6391	        conn = _rxdr_polish_pg()
+  6392	        cur = conn.cursor()
+  6393	        cur.execute(query, params)
+  6394	        cols = [d[0] for d in cur.description]
+  6395	        rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+  6396	        cur.close()
+  6397	        conn.close()
+  6398	        return rows
+  6399	    except Exception as e:
+  6400	        return [{"_error": str(e)}]
+  6401	
+  6402	
+  6403	@app.get("/api/cases/{case_id}/governance-context")
+  6404	def rxdr_case_governance_context(case_id: str):
+  6405	    alert_id = _rxdr_polish_case_alert_id(case_id)
+  6406	
+  6407	    workflow = []
+  6408	    reviews = []
+  6409	    evidence = []
+  6410	    response_actions = []
+  6411	
+  6412	    if alert_id:
+  6413	        workflow = _rxdr_polish_rows("""
+  6414	            SELECT alert_id, status, assigned_to, updated_at, version
+  6415	            FROM case_workflow_state
+  6416	            WHERE alert_id=%s;
+  6417	        """, (alert_id,))
+  6418	
+  6419	        reviews = _rxdr_polish_rows("""
+  6420	            SELECT review_id, alert_id, case_id, review_type, review_status, decision,
+  6421	                   label, requested_by, reviewed_by, reason, comment, created_at, updated_at
+  6422	            FROM soc_lead_reviews
+  6423	            WHERE alert_id=%s OR case_id=%s
+  6424	            ORDER BY created_at DESC
+  6425	            LIMIT 25;
+  6426	        """, (alert_id, case_id))
+  6427	    else:
+  6428	        reviews = _rxdr_polish_rows("""
+  6429	            SELECT review_id, alert_id, case_id, review_type, review_status, decision,
+  6430	                   label, requested_by, reviewed_by, reason, comment, created_at, updated_at
+  6431	            FROM soc_lead_reviews
+  6432	            WHERE case_id=%s
+  6433	            ORDER BY created_at DESC
+  6434	            LIMIT 25;
+  6435	        """, (case_id,))
+  6436	
+  6437	    evidence = _rxdr_polish_rows("""
+  6438	        SELECT evidence_id, case_id, alert_id, evidence_type, title, description, created_by, created_at
+  6439	        FROM case_evidence_registry
+  6440	        WHERE case_id=%s
+  6441	        ORDER BY created_at DESC
+  6442	        LIMIT 50;
+  6443	    """, (case_id,))
+  6444	
+  6445	    response_actions = _rxdr_polish_rows("""
+  6446	        SELECT action_id, case_id, playbook_id, action_type, title, status, approval_status,
+  6447	               requested_by, approved_by, rejected_by, executed_by, created_at, updated_at, executed_at
+  6448	        FROM response_actions
+  6449	        WHERE case_id=%s
+  6450	        ORDER BY created_at DESC
+  6451	        LIMIT 50;
+  6452	    """, (case_id,))
+  6453	
+  6454	    alert_doc = _rxdr_polish_fetch_alert(alert_id) if alert_id else {}
+  6455	
+  6456	    timeline = []
+  6457	
+  6458	    for w in workflow:
+  6459	        if "_error" not in w:
+
+---- backend region around line 8090 ----
+  8010	    counts = data.get("counts")
+  8011	    if not isinstance(counts, dict):
+  8012	        counts = {}
+  8013	
+  8014	    counts["closed_archive"] = len(archive_rows)
+  8015	    counts["queue_total_after_archive_merge"] = len(merged)
+  8016	    data["counts"] = counts
+  8017	
+  8018	    data["archive_source"] = {
+  8019	        "schema_version": "raqeeb.soc.role_workflow.archive.fix15",
+  8020	        "role": role,
+  8021	        "closed_archive_count": len(archive_rows),
+  8022	        "queue_total_after_archive_merge": len(merged)
+  8023	    }
+  8024	
+  8025	    return data
+  8026	
+  8027	
+  8028	@app.middleware("http")
+  8029	async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+  8030	    response = await call_next(request)
+  8031	
+  8032	    try:
+  8033	        if request.method.upper() != "GET":
+  8034	            return response
+  8035	
+  8036	        if request.url.path != "/api/soc/role-workflow/queue":
+  8037	            return response
+  8038	
+  8039	        role = request.query_params.get("role") or "soc_l1"
+  8040	        if role not in ("soc_l1", "soc_l2", "soc_lead"):
+  8041	            return response
+  8042	
+  8043	        body = b""
+  8044	        async for chunk in response.body_iterator:
+  8045	            body += chunk
+  8046	
+  8047	        try:
+  8048	            data = _rxdr_fix15_json.loads(body.decode("utf-8"))
+  8049	        except Exception:
+  8050	            headers = dict(response.headers)
+  8051	            headers.pop("content-length", None)
+  8052	            return _rxdr_fix15_Response(
+  8053	                content=body,
+  8054	                status_code=response.status_code,
+  8055	                headers=headers,
+  8056	                media_type=getattr(response, "media_type", None)
+  8057	            )
+  8058	
+  8059	        data = _rxdr_fix15_patch_queue_response(data, role)
+  8060	
+  8061	        return _rxdr_fix15_JSONResponse(
+  8062	            data,
+  8063	            status_code=response.status_code,
+  8064	            headers={
+  8065	                "Cache-Control": "no-store",
+  8066	                "Access-Control-Allow-Origin": "*",
+  8067	                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  8068	                "Access-Control-Allow-Headers": "*"
+  8069	            }
+  8070	        )
+  8071	
+  8072	    except Exception as e:
+  8073	        return _rxdr_fix15_JSONResponse(
+  8074	            {
+  8075	                "schema_version": "raqeeb.soc.role_workflow.archive.fix15_error",
+  8076	                "status": "error",
+  8077	                "error": str(e)
+  8078	            },
+  8079	            status_code=500,
+  8080	            headers={
+  8081	                "Access-Control-Allow-Origin": "*",
+  8082	                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  8083	                "Access-Control-Allow-Headers": "*"
+  8084	            }
+  8085	        )
+  8086	
+  8087	
+  8088	# RXDR FIX 15 Role Queue Closed Archive Source
+  8089	
+  8090	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS START
+  8091	# Backend-first SOC Lead workflow correction:
+  8092	# - Approve Closure / False Positive closes the review and clears stale pending reviews.
+  8093	# - Return to Analyst returns to the requesting analyst, not SOC Lead.
+  8094	# - Assign L1/L2 explicitly reassigns ownership.
+  8095	# - Closed archive should not be returned through lead_reject_return; use future reopen flow.
+  8096	import os as _rxdr20_os
+  8097	import re as _rxdr20_re
+  8098	import json as _rxdr20_json
+  8099	import uuid as _rxdr20_uuid
+  8100	from fastapi.responses import JSONResponse as _RXDR20JSONResponse
+  8101	
+  8102	_RXDR20_ACTIONS = {
+  8103	    "lead_approve_closure",
+  8104	    "lead_approve_false_positive",
+  8105	    "lead_reject_return",
+  8106	    "lead_assign_l1",
+  8107	    "lead_assign_l2",
+  8108	    "lead_reopen_investigation",
+  8109	}
+  8110	
+  8111	_RXDR20_COL_CACHE = {}
+  8112	
+  8113	
+  8114	def _rxdr20_dsn():
+  8115	    dsn = (
+  8116	        _rxdr20_os.getenv("DATABASE_URL")
+  8117	        or _rxdr20_os.getenv("POSTGRES_DSN")
+  8118	        or _rxdr20_os.getenv("RXDR_DATABASE_URL")
+  8119	    )
+  8120	
+  8121	    if dsn:
+  8122	        dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+  8123	        dsn = dsn.replace("postgres+asyncpg://", "postgresql://")
+  8124	        return dsn
+  8125	
+  8126	    user = _rxdr20_os.getenv("POSTGRES_USER", "raqeeb")
+  8127	    password = _rxdr20_os.getenv("POSTGRES_PASSWORD", "raqeeb")
+  8128	    host = _rxdr20_os.getenv("POSTGRES_HOST", "postgres")
+  8129	    port = _rxdr20_os.getenv("POSTGRES_PORT", "5432")
+  8130	    db = _rxdr20_os.getenv("POSTGRES_DB", "raqeebxdr")
+  8131	
+  8132	    return f"postgresql://{user}:{password}@{host}:{port}/{db}"
+  8133	
+  8134	
+  8135	
+  8136	def _rxdr20_json_safe(value):
+  8137	    import datetime as _dt
+  8138	    import decimal as _decimal
+  8139	    import uuid as _uuid
+  8140	
+  8141	    if value is None:
+  8142	        return None
+  8143	
+  8144	    if isinstance(value, (_dt.datetime, _dt.date, _dt.time)):
+  8145	        return value.isoformat()
+  8146	
+  8147	    if isinstance(value, _decimal.Decimal):
+  8148	        return float(value)
+  8149	
+  8150	    if isinstance(value, _uuid.UUID):
+  8151	        return str(value)
+  8152	
+  8153	    if isinstance(value, dict):
+  8154	        return {str(k): _rxdr20_json_safe(v) for k, v in value.items()}
+  8155	
+  8156	    if isinstance(value, (list, tuple, set)):
+  8157	        return [_rxdr20_json_safe(v) for v in value]
+  8158	
+  8159	    return value
+  8160	
+  8161	
+  8162	async def _rxdr20_connect():
+  8163	    import asyncpg
+  8164	    return await asyncpg.connect(_rxdr20_dsn())
+  8165	
+  8166	
+  8167	async def _rxdr20_columns(conn, table_name):
+  8168	    if table_name in _RXDR20_COL_CACHE:
+  8169	        return _RXDR20_COL_CACHE[table_name]
+  8170	
+  8171	    rows = await conn.fetch(
+  8172	        """
+  8173	        SELECT column_name
+  8174	        FROM information_schema.columns
+  8175	        WHERE table_schema = 'public'
+  8176	          AND table_name = $1
+  8177	        """,
+  8178	        table_name,
+  8179	    )
+  8180	
+  8181	    cols = {r["column_name"] for r in rows}
+  8182	    _RXDR20_COL_CACHE[table_name] = cols
+  8183	    return cols
+  8184	
+  8185	
+  8186	def _rxdr20_action_from_request(path, payload):
+  8187	    for key in ("action", "workflow_action", "data_buyer_action", "soc_action"):
+  8188	        value = payload.get(key)
+  8189	        if isinstance(value, str) and value in _RXDR20_ACTIONS:
+  8190	            return value
+  8191	
+  8192	    for action in _RXDR20_ACTIONS:
+  8193	        if action in path:
+  8194	            return action
+  8195	
+  8196	    return None
+  8197	
+  8198	
+  8199	def _rxdr20_alert_from_request(path, payload):
+  8200	    for key in ("alert_id", "display_id", "selected_alert", "alertId", "id"):
+  8201	        value = payload.get(key)
+  8202	        if isinstance(value, str) and value.startswith("RXDR-ALERT-"):
+  8203	            return value
+  8204	
+  8205	    m = _rxdr20_re.search(r"RXDR-ALERT-[A-Z0-9]+", path)
+  8206	    if m:
+  8207	        return m.group(0)
+  8208	
+  8209	    return None
+  8210	
+  8211	
+  8212	def _rxdr20_queue_for_assignee(assignee):
+  8213	    assignee = str(assignee or "")
+  8214	
+  8215	    if assignee.startswith("l2-"):
+  8216	        return "soc_l2"
+  8217	
+  8218	    if assignee.startswith("l1-"):
+  8219	        return "soc_l1"
+  8220	
+  8221	    if assignee == "soc-lead-01":
+  8222	        return "soc_lead"
+  8223	
+  8224	    return "soc_l1"
+  8225	
+  8226	
+  8227	async def _rxdr20_latest_workflow(conn, alert_id):
+  8228	    rows = await conn.fetch(
+  8229	        """
+  8230	        SELECT *
+  8231	        FROM case_workflow_state
+  8232	        WHERE source_alert_id = $1
+  8233	        ORDER BY updated_at DESC NULLS LAST, version DESC NULLS LAST, case_id DESC NULLS LAST
+  8234	        LIMIT 1
+  8235	        """,
+  8236	        alert_id,
+  8237	    )
+  8238	    return dict(rows[0]) if rows else None
+  8239	
+  8240	
+  8241	async def _rxdr20_latest_review(conn, alert_id, pending_only=False):
+  8242	    where = "WHERE alert_id = $1"
+  8243	    if pending_only:
+  8244	        where += " AND review_status = 'pending_review'"
+  8245	
+  8246	    rows = await conn.fetch(
+  8247	        f"""
+  8248	        SELECT *
+  8249	        FROM soc_lead_reviews
+  8250	        {where}
+
+---- backend region around line 8095 ----
+  8015	    counts["queue_total_after_archive_merge"] = len(merged)
+  8016	    data["counts"] = counts
+  8017	
+  8018	    data["archive_source"] = {
+  8019	        "schema_version": "raqeeb.soc.role_workflow.archive.fix15",
+  8020	        "role": role,
+  8021	        "closed_archive_count": len(archive_rows),
+  8022	        "queue_total_after_archive_merge": len(merged)
+  8023	    }
+  8024	
+  8025	    return data
+  8026	
+  8027	
+  8028	@app.middleware("http")
+  8029	async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+  8030	    response = await call_next(request)
+  8031	
+  8032	    try:
+  8033	        if request.method.upper() != "GET":
+  8034	            return response
+  8035	
+  8036	        if request.url.path != "/api/soc/role-workflow/queue":
+  8037	            return response
+  8038	
+  8039	        role = request.query_params.get("role") or "soc_l1"
+  8040	        if role not in ("soc_l1", "soc_l2", "soc_lead"):
+  8041	            return response
+  8042	
+  8043	        body = b""
+  8044	        async for chunk in response.body_iterator:
+  8045	            body += chunk
+  8046	
+  8047	        try:
+  8048	            data = _rxdr_fix15_json.loads(body.decode("utf-8"))
+  8049	        except Exception:
+  8050	            headers = dict(response.headers)
+  8051	            headers.pop("content-length", None)
+  8052	            return _rxdr_fix15_Response(
+  8053	                content=body,
+  8054	                status_code=response.status_code,
+  8055	                headers=headers,
+  8056	                media_type=getattr(response, "media_type", None)
+  8057	            )
+  8058	
+  8059	        data = _rxdr_fix15_patch_queue_response(data, role)
+  8060	
+  8061	        return _rxdr_fix15_JSONResponse(
+  8062	            data,
+  8063	            status_code=response.status_code,
+  8064	            headers={
+  8065	                "Cache-Control": "no-store",
+  8066	                "Access-Control-Allow-Origin": "*",
+  8067	                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  8068	                "Access-Control-Allow-Headers": "*"
+  8069	            }
+  8070	        )
+  8071	
+  8072	    except Exception as e:
+  8073	        return _rxdr_fix15_JSONResponse(
+  8074	            {
+  8075	                "schema_version": "raqeeb.soc.role_workflow.archive.fix15_error",
+  8076	                "status": "error",
+  8077	                "error": str(e)
+  8078	            },
+  8079	            status_code=500,
+  8080	            headers={
+  8081	                "Access-Control-Allow-Origin": "*",
+  8082	                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  8083	                "Access-Control-Allow-Headers": "*"
+  8084	            }
+  8085	        )
+  8086	
+  8087	
+  8088	# RXDR FIX 15 Role Queue Closed Archive Source
+  8089	
+  8090	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS START
+  8091	# Backend-first SOC Lead workflow correction:
+  8092	# - Approve Closure / False Positive closes the review and clears stale pending reviews.
+  8093	# - Return to Analyst returns to the requesting analyst, not SOC Lead.
+  8094	# - Assign L1/L2 explicitly reassigns ownership.
+  8095	# - Closed archive should not be returned through lead_reject_return; use future reopen flow.
+  8096	import os as _rxdr20_os
+  8097	import re as _rxdr20_re
+  8098	import json as _rxdr20_json
+  8099	import uuid as _rxdr20_uuid
+  8100	from fastapi.responses import JSONResponse as _RXDR20JSONResponse
+  8101	
+  8102	_RXDR20_ACTIONS = {
+  8103	    "lead_approve_closure",
+  8104	    "lead_approve_false_positive",
+  8105	    "lead_reject_return",
+  8106	    "lead_assign_l1",
+  8107	    "lead_assign_l2",
+  8108	    "lead_reopen_investigation",
+  8109	}
+  8110	
+  8111	_RXDR20_COL_CACHE = {}
+  8112	
+  8113	
+  8114	def _rxdr20_dsn():
+  8115	    dsn = (
+  8116	        _rxdr20_os.getenv("DATABASE_URL")
+  8117	        or _rxdr20_os.getenv("POSTGRES_DSN")
+  8118	        or _rxdr20_os.getenv("RXDR_DATABASE_URL")
+  8119	    )
+  8120	
+  8121	    if dsn:
+  8122	        dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+  8123	        dsn = dsn.replace("postgres+asyncpg://", "postgresql://")
+  8124	        return dsn
+  8125	
+  8126	    user = _rxdr20_os.getenv("POSTGRES_USER", "raqeeb")
+  8127	    password = _rxdr20_os.getenv("POSTGRES_PASSWORD", "raqeeb")
+  8128	    host = _rxdr20_os.getenv("POSTGRES_HOST", "postgres")
+  8129	    port = _rxdr20_os.getenv("POSTGRES_PORT", "5432")
+  8130	    db = _rxdr20_os.getenv("POSTGRES_DB", "raqeebxdr")
+  8131	
+  8132	    return f"postgresql://{user}:{password}@{host}:{port}/{db}"
+  8133	
+  8134	
+  8135	
+  8136	def _rxdr20_json_safe(value):
+  8137	    import datetime as _dt
+  8138	    import decimal as _decimal
+  8139	    import uuid as _uuid
+  8140	
+  8141	    if value is None:
+  8142	        return None
+  8143	
+  8144	    if isinstance(value, (_dt.datetime, _dt.date, _dt.time)):
+  8145	        return value.isoformat()
+  8146	
+  8147	    if isinstance(value, _decimal.Decimal):
+  8148	        return float(value)
+  8149	
+  8150	    if isinstance(value, _uuid.UUID):
+  8151	        return str(value)
+  8152	
+  8153	    if isinstance(value, dict):
+  8154	        return {str(k): _rxdr20_json_safe(v) for k, v in value.items()}
+  8155	
+  8156	    if isinstance(value, (list, tuple, set)):
+  8157	        return [_rxdr20_json_safe(v) for v in value]
+  8158	
+  8159	    return value
+  8160	
+  8161	
+  8162	async def _rxdr20_connect():
+  8163	    import asyncpg
+  8164	    return await asyncpg.connect(_rxdr20_dsn())
+  8165	
+  8166	
+  8167	async def _rxdr20_columns(conn, table_name):
+  8168	    if table_name in _RXDR20_COL_CACHE:
+  8169	        return _RXDR20_COL_CACHE[table_name]
+  8170	
+  8171	    rows = await conn.fetch(
+  8172	        """
+  8173	        SELECT column_name
+  8174	        FROM information_schema.columns
+  8175	        WHERE table_schema = 'public'
+  8176	          AND table_name = $1
+  8177	        """,
+  8178	        table_name,
+  8179	    )
+  8180	
+  8181	    cols = {r["column_name"] for r in rows}
+  8182	    _RXDR20_COL_CACHE[table_name] = cols
+  8183	    return cols
+  8184	
+  8185	
+  8186	def _rxdr20_action_from_request(path, payload):
+  8187	    for key in ("action", "workflow_action", "data_buyer_action", "soc_action"):
+  8188	        value = payload.get(key)
+  8189	        if isinstance(value, str) and value in _RXDR20_ACTIONS:
+  8190	            return value
+  8191	
+  8192	    for action in _RXDR20_ACTIONS:
+  8193	        if action in path:
+  8194	            return action
+  8195	
+  8196	    return None
+  8197	
+  8198	
+  8199	def _rxdr20_alert_from_request(path, payload):
+  8200	    for key in ("alert_id", "display_id", "selected_alert", "alertId", "id"):
+  8201	        value = payload.get(key)
+  8202	        if isinstance(value, str) and value.startswith("RXDR-ALERT-"):
+  8203	            return value
+  8204	
+  8205	    m = _rxdr20_re.search(r"RXDR-ALERT-[A-Z0-9]+", path)
+  8206	    if m:
+  8207	        return m.group(0)
+  8208	
+  8209	    return None
+  8210	
+  8211	
+  8212	def _rxdr20_queue_for_assignee(assignee):
+  8213	    assignee = str(assignee or "")
+  8214	
+  8215	    if assignee.startswith("l2-"):
+  8216	        return "soc_l2"
+  8217	
+  8218	    if assignee.startswith("l1-"):
+  8219	        return "soc_l1"
+  8220	
+  8221	    if assignee == "soc-lead-01":
+  8222	        return "soc_lead"
+  8223	
+  8224	    return "soc_l1"
+  8225	
+  8226	
+  8227	async def _rxdr20_latest_workflow(conn, alert_id):
+  8228	    rows = await conn.fetch(
+  8229	        """
+  8230	        SELECT *
+  8231	        FROM case_workflow_state
+  8232	        WHERE source_alert_id = $1
+  8233	        ORDER BY updated_at DESC NULLS LAST, version DESC NULLS LAST, case_id DESC NULLS LAST
+  8234	        LIMIT 1
+  8235	        """,
+  8236	        alert_id,
+  8237	    )
+  8238	    return dict(rows[0]) if rows else None
+  8239	
+  8240	
+  8241	async def _rxdr20_latest_review(conn, alert_id, pending_only=False):
+  8242	    where = "WHERE alert_id = $1"
+  8243	    if pending_only:
+  8244	        where += " AND review_status = 'pending_review'"
+  8245	
+  8246	    rows = await conn.fetch(
+  8247	        f"""
+  8248	        SELECT *
+  8249	        FROM soc_lead_reviews
+  8250	        {where}
+  8251	        ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST, review_id DESC NULLS LAST
+  8252	        LIMIT 1
+  8253	        """,
+  8254	        alert_id,
+  8255	    )
+
+---- backend region around line 8105 ----
+  8025	    return data
+  8026	
+  8027	
+  8028	@app.middleware("http")
+  8029	async def _rxdr_fix15_role_queue_closed_archive_middleware(request, call_next):
+  8030	    response = await call_next(request)
+  8031	
+  8032	    try:
+  8033	        if request.method.upper() != "GET":
+  8034	            return response
+  8035	
+  8036	        if request.url.path != "/api/soc/role-workflow/queue":
+  8037	            return response
+  8038	
+  8039	        role = request.query_params.get("role") or "soc_l1"
+  8040	        if role not in ("soc_l1", "soc_l2", "soc_lead"):
+  8041	            return response
+  8042	
+  8043	        body = b""
+  8044	        async for chunk in response.body_iterator:
+  8045	            body += chunk
+  8046	
+  8047	        try:
+  8048	            data = _rxdr_fix15_json.loads(body.decode("utf-8"))
+  8049	        except Exception:
+  8050	            headers = dict(response.headers)
+  8051	            headers.pop("content-length", None)
+  8052	            return _rxdr_fix15_Response(
+  8053	                content=body,
+  8054	                status_code=response.status_code,
+  8055	                headers=headers,
+  8056	                media_type=getattr(response, "media_type", None)
+  8057	            )
+  8058	
+  8059	        data = _rxdr_fix15_patch_queue_response(data, role)
+  8060	
+  8061	        return _rxdr_fix15_JSONResponse(
+  8062	            data,
+  8063	            status_code=response.status_code,
+  8064	            headers={
+  8065	                "Cache-Control": "no-store",
+  8066	                "Access-Control-Allow-Origin": "*",
+  8067	                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  8068	                "Access-Control-Allow-Headers": "*"
+  8069	            }
+  8070	        )
+  8071	
+  8072	    except Exception as e:
+  8073	        return _rxdr_fix15_JSONResponse(
+  8074	            {
+  8075	                "schema_version": "raqeeb.soc.role_workflow.archive.fix15_error",
+  8076	                "status": "error",
+  8077	                "error": str(e)
+  8078	            },
+  8079	            status_code=500,
+  8080	            headers={
+  8081	                "Access-Control-Allow-Origin": "*",
+  8082	                "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  8083	                "Access-Control-Allow-Headers": "*"
+  8084	            }
+  8085	        )
+  8086	
+  8087	
+  8088	# RXDR FIX 15 Role Queue Closed Archive Source
+  8089	
+  8090	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS START
+  8091	# Backend-first SOC Lead workflow correction:
+  8092	# - Approve Closure / False Positive closes the review and clears stale pending reviews.
+  8093	# - Return to Analyst returns to the requesting analyst, not SOC Lead.
+  8094	# - Assign L1/L2 explicitly reassigns ownership.
+  8095	# - Closed archive should not be returned through lead_reject_return; use future reopen flow.
+  8096	import os as _rxdr20_os
+  8097	import re as _rxdr20_re
+  8098	import json as _rxdr20_json
+  8099	import uuid as _rxdr20_uuid
+  8100	from fastapi.responses import JSONResponse as _RXDR20JSONResponse
+  8101	
+  8102	_RXDR20_ACTIONS = {
+  8103	    "lead_approve_closure",
+  8104	    "lead_approve_false_positive",
+  8105	    "lead_reject_return",
+  8106	    "lead_assign_l1",
+  8107	    "lead_assign_l2",
+  8108	    "lead_reopen_investigation",
+  8109	}
+  8110	
+  8111	_RXDR20_COL_CACHE = {}
+  8112	
+  8113	
+  8114	def _rxdr20_dsn():
+  8115	    dsn = (
+  8116	        _rxdr20_os.getenv("DATABASE_URL")
+  8117	        or _rxdr20_os.getenv("POSTGRES_DSN")
+  8118	        or _rxdr20_os.getenv("RXDR_DATABASE_URL")
+  8119	    )
+  8120	
+  8121	    if dsn:
+  8122	        dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+  8123	        dsn = dsn.replace("postgres+asyncpg://", "postgresql://")
+  8124	        return dsn
+  8125	
+  8126	    user = _rxdr20_os.getenv("POSTGRES_USER", "raqeeb")
+  8127	    password = _rxdr20_os.getenv("POSTGRES_PASSWORD", "raqeeb")
+  8128	    host = _rxdr20_os.getenv("POSTGRES_HOST", "postgres")
+  8129	    port = _rxdr20_os.getenv("POSTGRES_PORT", "5432")
+  8130	    db = _rxdr20_os.getenv("POSTGRES_DB", "raqeebxdr")
+  8131	
+  8132	    return f"postgresql://{user}:{password}@{host}:{port}/{db}"
+  8133	
+  8134	
+  8135	
+  8136	def _rxdr20_json_safe(value):
+  8137	    import datetime as _dt
+  8138	    import decimal as _decimal
+  8139	    import uuid as _uuid
+  8140	
+  8141	    if value is None:
+  8142	        return None
+  8143	
+  8144	    if isinstance(value, (_dt.datetime, _dt.date, _dt.time)):
+  8145	        return value.isoformat()
+  8146	
+  8147	    if isinstance(value, _decimal.Decimal):
+  8148	        return float(value)
+  8149	
+  8150	    if isinstance(value, _uuid.UUID):
+  8151	        return str(value)
+  8152	
+  8153	    if isinstance(value, dict):
+  8154	        return {str(k): _rxdr20_json_safe(v) for k, v in value.items()}
+  8155	
+  8156	    if isinstance(value, (list, tuple, set)):
+  8157	        return [_rxdr20_json_safe(v) for v in value]
+  8158	
+  8159	    return value
+  8160	
+  8161	
+  8162	async def _rxdr20_connect():
+  8163	    import asyncpg
+  8164	    return await asyncpg.connect(_rxdr20_dsn())
+  8165	
+  8166	
+  8167	async def _rxdr20_columns(conn, table_name):
+  8168	    if table_name in _RXDR20_COL_CACHE:
+  8169	        return _RXDR20_COL_CACHE[table_name]
+  8170	
+  8171	    rows = await conn.fetch(
+  8172	        """
+  8173	        SELECT column_name
+  8174	        FROM information_schema.columns
+  8175	        WHERE table_schema = 'public'
+  8176	          AND table_name = $1
+  8177	        """,
+  8178	        table_name,
+  8179	    )
+  8180	
+  8181	    cols = {r["column_name"] for r in rows}
+  8182	    _RXDR20_COL_CACHE[table_name] = cols
+  8183	    return cols
+  8184	
+  8185	
+  8186	def _rxdr20_action_from_request(path, payload):
+  8187	    for key in ("action", "workflow_action", "data_buyer_action", "soc_action"):
+  8188	        value = payload.get(key)
+  8189	        if isinstance(value, str) and value in _RXDR20_ACTIONS:
+  8190	            return value
+  8191	
+  8192	    for action in _RXDR20_ACTIONS:
+  8193	        if action in path:
+  8194	            return action
+  8195	
+  8196	    return None
+  8197	
+  8198	
+  8199	def _rxdr20_alert_from_request(path, payload):
+  8200	    for key in ("alert_id", "display_id", "selected_alert", "alertId", "id"):
+  8201	        value = payload.get(key)
+  8202	        if isinstance(value, str) and value.startswith("RXDR-ALERT-"):
+  8203	            return value
+  8204	
+  8205	    m = _rxdr20_re.search(r"RXDR-ALERT-[A-Z0-9]+", path)
+  8206	    if m:
+  8207	        return m.group(0)
+  8208	
+  8209	    return None
+  8210	
+  8211	
+  8212	def _rxdr20_queue_for_assignee(assignee):
+  8213	    assignee = str(assignee or "")
+  8214	
+  8215	    if assignee.startswith("l2-"):
+  8216	        return "soc_l2"
+  8217	
+  8218	    if assignee.startswith("l1-"):
+  8219	        return "soc_l1"
+  8220	
+  8221	    if assignee == "soc-lead-01":
+  8222	        return "soc_lead"
+  8223	
+  8224	    return "soc_l1"
+  8225	
+  8226	
+  8227	async def _rxdr20_latest_workflow(conn, alert_id):
+  8228	    rows = await conn.fetch(
+  8229	        """
+  8230	        SELECT *
+  8231	        FROM case_workflow_state
+  8232	        WHERE source_alert_id = $1
+  8233	        ORDER BY updated_at DESC NULLS LAST, version DESC NULLS LAST, case_id DESC NULLS LAST
+  8234	        LIMIT 1
+  8235	        """,
+  8236	        alert_id,
+  8237	    )
+  8238	    return dict(rows[0]) if rows else None
+  8239	
+  8240	
+  8241	async def _rxdr20_latest_review(conn, alert_id, pending_only=False):
+  8242	    where = "WHERE alert_id = $1"
+  8243	    if pending_only:
+  8244	        where += " AND review_status = 'pending_review'"
+  8245	
+  8246	    rows = await conn.fetch(
+  8247	        f"""
+  8248	        SELECT *
+  8249	        FROM soc_lead_reviews
+  8250	        {where}
+  8251	        ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST, review_id DESC NULLS LAST
+  8252	        LIMIT 1
+  8253	        """,
+  8254	        alert_id,
+  8255	    )
+  8256	    return dict(rows[0]) if rows else None
+  8257	
+  8258	
+  8259	async def _rxdr20_clear_stale_pending_reviews(conn, alert_id, keep_review_id=None):
+  8260	    if keep_review_id:
+  8261	        await conn.execute(
+  8262	            """
+  8263	            UPDATE soc_lead_reviews
+  8264	            SET review_status = 'superseded',
+  8265	                decision = 'superseded_by_later_lead_decision',
+
+---- backend region around line 8325 ----
+  8245	
+  8246	    rows = await conn.fetch(
+  8247	        f"""
+  8248	        SELECT *
+  8249	        FROM soc_lead_reviews
+  8250	        {where}
+  8251	        ORDER BY updated_at DESC NULLS LAST, created_at DESC NULLS LAST, review_id DESC NULLS LAST
+  8252	        LIMIT 1
+  8253	        """,
+  8254	        alert_id,
+  8255	    )
+  8256	    return dict(rows[0]) if rows else None
+  8257	
+  8258	
+  8259	async def _rxdr20_clear_stale_pending_reviews(conn, alert_id, keep_review_id=None):
+  8260	    if keep_review_id:
+  8261	        await conn.execute(
+  8262	            """
+  8263	            UPDATE soc_lead_reviews
+  8264	            SET review_status = 'superseded',
+  8265	                decision = 'superseded_by_later_lead_decision',
+  8266	                reviewed_by = COALESCE(reviewed_by, 'soc-lead-01'),
+  8267	                comment = CASE
+  8268	                    WHEN COALESCE(comment, '') = '' THEN 'Superseded by later SOC Lead decision.'
+  8269	                    ELSE comment
+  8270	                END,
+  8271	                updated_at = NOW()
+  8272	            WHERE alert_id = $1
+  8273	              AND review_status = 'pending_review'
+  8274	              AND review_id <> $2
+  8275	            """,
+  8276	            alert_id,
+  8277	            keep_review_id,
+  8278	        )
+  8279	    else:
+  8280	        await conn.execute(
+  8281	            """
+  8282	            UPDATE soc_lead_reviews
+  8283	            SET review_status = 'superseded',
+  8284	                decision = 'superseded_by_later_lead_decision',
+  8285	                reviewed_by = COALESCE(reviewed_by, 'soc-lead-01'),
+  8286	                comment = CASE
+  8287	                    WHEN COALESCE(comment, '') = '' THEN 'Superseded by later SOC Lead decision.'
+  8288	                    ELSE comment
+  8289	                END,
+  8290	                updated_at = NOW()
+  8291	            WHERE alert_id = $1
+  8292	              AND review_status = 'pending_review'
+  8293	            """,
+  8294	            alert_id,
+  8295	        )
+  8296	
+  8297	
+  8298	async def _rxdr20_set_review_decision(
+  8299	    conn,
+  8300	    alert_id,
+  8301	    action,
+  8302	    reviewed_by,
+  8303	    reason,
+  8304	    comment,
+  8305	):
+  8306	    latest_pending = await _rxdr20_latest_review(conn, alert_id, pending_only=True)
+  8307	    latest_any = await _rxdr20_latest_review(conn, alert_id, pending_only=False)
+  8308	    target = latest_pending or latest_any
+  8309	
+  8310	    if not target:
+  8311	        return None
+  8312	
+  8313	    review_id = target.get("review_id")
+  8314	
+  8315	    if action == "lead_approve_closure":
+  8316	        review_status = "approved"
+  8317	        decision = "closure_approved"
+  8318	        label = "true_positive"
+  8319	        review_type = "closure"
+  8320	    elif action == "lead_approve_false_positive":
+  8321	        review_status = "approved"
+  8322	        decision = "false_positive_approved"
+  8323	        label = "false_positive"
+  8324	        review_type = "false_positive"
+  8325	    elif action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+  8326	        review_status = "rejected"
+  8327	        decision = "returned_to_investigation"
+  8328	        label = target.get("label") or "returned_to_investigation"
+  8329	        review_type = target.get("review_type") or "closure"
+  8330	    elif action == "lead_reopen_investigation":
+  8331	        review_status = "reopened"
+  8332	        decision = "reopen_requested"
+  8333	        label = "reopened_investigation"
+  8334	        review_type = target.get("review_type") or "reopen"
+  8335	    else:
+  8336	        return target
+  8337	
+  8338	    await _rxdr20_clear_stale_pending_reviews(conn, alert_id, keep_review_id=review_id)
+  8339	
+  8340	    await conn.execute(
+  8341	        """
+  8342	        UPDATE soc_lead_reviews
+  8343	        SET review_status = $2,
+  8344	            decision = $3,
+  8345	            label = $4,
+  8346	            review_type = $5,
+  8347	            reviewed_by = $6,
+  8348	            reason = COALESCE(NULLIF($7, ''), reason),
+  8349	            comment = COALESCE(NULLIF($8, ''), comment),
+  8350	            updated_at = NOW()
+  8351	        WHERE review_id = $1
+  8352	        """,
+  8353	        review_id,
+  8354	        review_status,
+  8355	        decision,
+  8356	        label,
+  8357	        review_type,
+  8358	        reviewed_by,
+  8359	        reason,
+  8360	        comment,
+  8361	    )
+  8362	
+  8363	    updated = await conn.fetchrow(
+  8364	        """
+  8365	        SELECT *
+  8366	        FROM soc_lead_reviews
+  8367	        WHERE review_id = $1
+  8368	        """,
+  8369	        review_id,
+  8370	    )
+  8371	
+  8372	    return dict(updated) if updated else target
+  8373	
+  8374	
+  8375	async def _rxdr20_update_workflow(
+  8376	    conn,
+  8377	    alert_id,
+  8378	    status,
+  8379	    assigned_to,
+  8380	    queue,
+  8381	    lock_text,
+  8382	    raw_status=None,
+  8383	    closure_disposition=None,
+  8384	    case_id=None,
+  8385	):
+  8386	    cols = await _rxdr20_columns(conn, "case_workflow_state")
+  8387	
+  8388	    set_exprs = []
+  8389	    args = [alert_id]
+  8390	    i = 2
+  8391	
+  8392	    def add(col, val):
+  8393	        nonlocal i
+  8394	        if col in cols:
+  8395	            set_exprs.append(f"{col} = ${i}")
+  8396	            args.append(val)
+  8397	            i += 1
+  8398	
+  8399	    add("status", status)
+  8400	    add("assigned_to", assigned_to)
+  8401	    add("queue", queue)
+  8402	    add("lock", lock_text)
+  8403	    add("raw_status", raw_status or status)
+  8404	    add("closure_disposition", closure_disposition)
+  8405	
+  8406	    if "updated_at" in cols:
+  8407	        set_exprs.append("updated_at = NOW()")
+  8408	
+  8409	    if "version" in cols:
+  8410	        set_exprs.append("version = COALESCE(version, 0) + 1")
+  8411	
+  8412	    if not set_exprs:
+  8413	        return {"updated": 0, "inserted": 0}
+  8414	
+  8415	    sql = f"""
+  8416	        UPDATE case_workflow_state
+  8417	        SET {", ".join(set_exprs)}
+  8418	        WHERE source_alert_id = $1
+  8419	    """
+  8420	
+  8421	    result = await conn.execute(sql, *args)
+  8422	    updated = int(result.split()[-1]) if result.startswith("UPDATE ") else 0
+  8423	
+  8424	    if updated > 0:
+  8425	        return {"updated": updated, "inserted": 0}
+  8426	
+  8427	    insert_cols = []
+  8428	    insert_vals = []
+  8429	    insert_args = []
+  8430	
+  8431	    def insert(col, val):
+  8432	        if col in cols:
+  8433	            insert_cols.append(col)
+  8434	            insert_args.append(val)
+  8435	            insert_vals.append(f"${len(insert_args)}")
+  8436	
+  8437	    insert("source_alert_id", alert_id)
+  8438	    insert("case_id", case_id or f"CASE-{_rxdr20_uuid.uuid4().hex[:16]}")
+  8439	    insert("status", status)
+  8440	    insert("assigned_to", assigned_to)
+  8441	    insert("queue", queue)
+  8442	    insert("lock", lock_text)
+  8443	    insert("raw_status", raw_status or status)
+  8444	    insert("closure_disposition", closure_disposition)
+  8445	    insert("version", 1)
+  8446	
+  8447	    if "created_at" in cols:
+  8448	        insert_cols.append("created_at")
+  8449	        insert_vals.append("NOW()")
+  8450	
+  8451	    if "updated_at" in cols:
+  8452	        insert_cols.append("updated_at")
+  8453	        insert_vals.append("NOW()")
+  8454	
+  8455	    if insert_cols:
+  8456	        await conn.execute(
+  8457	            f"""
+  8458	            INSERT INTO case_workflow_state ({", ".join(insert_cols)})
+  8459	            VALUES ({", ".join(insert_vals)})
+  8460	            """,
+  8461	            *insert_args,
+  8462	        )
+  8463	        return {"updated": 0, "inserted": 1}
+  8464	
+  8465	    return {"updated": 0, "inserted": 0}
+  8466	
+  8467	
+  8468	async def _rxdr20_insert_ml_feedback(conn, review, label, approved_by, reason, comment):
+  8469	    cols = await _rxdr20_columns(conn, "ml_feedback_queue")
+  8470	    if not cols:
+  8471	        return None
+  8472	
+  8473	    values = {
+  8474	        "feedback_id": "MLFB-" + _rxdr20_uuid.uuid4().hex[:16],
+  8475	        "alert_id": review.get("alert_id"),
+  8476	        "case_id": review.get("case_id"),
+  8477	        "rule_id": review.get("rule_id") or "RXDR-RULE-0001",
+  8478	        "source_review_id": review.get("review_id"),
+  8479	        "analyst_label": label,
+  8480	        "approved_by": approved_by,
+  8481	        "reason": reason,
+  8482	        "comment": comment,
+  8483	        "status": "approved",
+  8484	        "training_use": "eligible_for_retraining_queue",
+  8485	    }
+
+---- backend region around line 8600 ----
+  8520	    values = {
+  8521	        "candidate_id": "SUPC-" + _rxdr20_uuid.uuid4().hex[:16],
+  8522	        "alert_id": review.get("alert_id"),
+  8523	        "rule_id": review.get("rule_id") or "RXDR-RULE-0001",
+  8524	        "reason": reason,
+  8525	        "proposed_by": review.get("requested_by") or "unknown",
+  8526	        "approved_by": approved_by,
+  8527	        "status": "approved_candidate",
+  8528	    }
+  8529	
+  8530	    insert_cols = []
+  8531	    insert_vals = []
+  8532	    args = []
+  8533	
+  8534	    for col, val in values.items():
+  8535	        if col in cols:
+  8536	            insert_cols.append(col)
+  8537	            args.append(val)
+  8538	            insert_vals.append(f"${len(args)}")
+  8539	
+  8540	    if "created_at" in cols:
+  8541	        insert_cols.append("created_at")
+  8542	        insert_vals.append("NOW()")
+  8543	
+  8544	    if not insert_cols:
+  8545	        return None
+  8546	
+  8547	    await conn.execute(
+  8548	        f"""
+  8549	        INSERT INTO suppression_candidates ({", ".join(insert_cols)})
+  8550	        VALUES ({", ".join(insert_vals)})
+  8551	        """,
+  8552	        *args,
+  8553	    )
+  8554	
+  8555	    return values
+  8556	
+  8557	
+  8558	
+  8559	def _rxdr20_cors_headers():
+  8560	    return {
+  8561	        "Access-Control-Allow-Origin": "*",
+  8562	        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+  8563	        "Access-Control-Allow-Headers": "*",
+  8564	        "Access-Control-Max-Age": "86400",
+  8565	    }
+  8566	
+  8567	
+  8568	async def _rxdr20_apply_lead_action(payload, path):
+  8569	    action = _rxdr20_action_from_request(path, payload)
+  8570	    alert_id = _rxdr20_alert_from_request(path, payload)
+  8571	
+  8572	    if action not in _RXDR20_ACTIONS:
+  8573	        return None
+  8574	
+  8575	    if not alert_id:
+  8576	        return {
+  8577	            "status_code": 400,
+  8578	            "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8579	            "status": "error",
+  8580	            "error": "missing_alert_id",
+  8581	            "action": action,
+  8582	        }
+  8583	
+  8584	    reviewed_by = payload.get("reviewed_by") or payload.get("lead") or "soc-lead-01"
+  8585	    reason = payload.get("reason") or "soc_lead_decision"
+  8586	    comment = payload.get("comment") or ""
+  8587	
+  8588	    conn = await _rxdr20_connect()
+  8589	
+  8590	    try:
+  8591	        async with conn.transaction():
+  8592	            latest_workflow = await _rxdr20_latest_workflow(conn, alert_id)
+  8593	            latest_pending = await _rxdr20_latest_review(conn, alert_id, pending_only=True)
+  8594	            latest_review = await _rxdr20_latest_review(conn, alert_id, pending_only=False)
+  8595	
+  8596	            current_status = str((latest_workflow or {}).get("status") or "").lower()
+  8597	
+  8598	            # Closed Archive is read-only for normal return/assign.
+  8599	            # Reopening will be a separate explicit lifecycle event.
+  8600	            if action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+  8601	                if current_status in {
+  8602	                    "closed_approved",
+  8603	                    "closed_false_positive",
+  8604	                    "resolved",
+  8605	                    "false_positive",
+  8606	                } and not latest_pending:
+  8607	                    return {
+  8608	                        "status_code": 409,
+  8609	                        "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8610	                        "status": "blocked",
+  8611	                        "error": "closed_archive_requires_reopen",
+  8612	                        "message": "Closed alerts cannot be returned directly. Use Reopen Investigation first.",
+  8613	                        "action": action,
+  8614	                        "alert_id": alert_id,
+  8615	                    }
+  8616	
+  8617	            review = None
+  8618	
+  8619	            if action in {
+  8620	                "lead_approve_closure",
+  8621	                "lead_approve_false_positive",
+  8622	                "lead_reject_return",
+  8623	                "lead_assign_l1",
+  8624	                "lead_assign_l2",
+  8625	                "lead_reopen_investigation",
+  8626	            }:
+  8627	                review = await _rxdr20_set_review_decision(
+  8628	                    conn,
+  8629	                    alert_id,
+  8630	                    action,
+  8631	                    reviewed_by,
+  8632	                    reason,
+  8633	                    comment,
+  8634	                )
+  8635	
+  8636	            requested_by = (
+  8637	                payload.get("requested_by")
+  8638	                or (review or {}).get("requested_by")
+  8639	                or (latest_pending or {}).get("requested_by")
+  8640	                or (latest_review or {}).get("requested_by")
+  8641	                or (latest_workflow or {}).get("assigned_to")
+  8642	                or "l1-analyst-01"
+  8643	            )
+  8644	
+  8645	            if requested_by == "soc-lead-01":
+  8646	                requested_by = "l1-analyst-01"
+  8647	
+  8648	            case_id = (
+  8649	                payload.get("case_id")
+  8650	                or (review or {}).get("case_id")
+  8651	                or (latest_pending or {}).get("case_id")
+  8652	                or (latest_workflow or {}).get("case_id")
+  8653	            )
+  8654	
+  8655	            ml_feedback = None
+  8656	            suppression_candidate = None
+  8657	
+  8658	            if action == "lead_approve_closure":
+  8659	                assigned_to = requested_by
+  8660	                workflow = await _rxdr20_update_workflow(
+  8661	                    conn,
+  8662	                    alert_id,
+  8663	                    status="closed_approved",
+  8664	                    assigned_to=assigned_to,
+  8665	                    queue="closed",
+  8666	                    lock_text="closed archive",
+  8667	                    raw_status="closed_approved",
+  8668	                    closure_disposition="true_positive_resolved",
+  8669	                    case_id=case_id,
+  8670	                )
+  8671	
+  8672	                if review:
+  8673	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8674	                        conn,
+  8675	                        review,
+  8676	                        "true_positive",
+  8677	                        reviewed_by,
+  8678	                        reason,
+  8679	                        comment or "SOC Lead approved closure as true positive.",
+  8680	                    )
+  8681	
+  8682	            elif action == "lead_approve_false_positive":
+  8683	                assigned_to = requested_by
+  8684	                workflow = await _rxdr20_update_workflow(
+  8685	                    conn,
+  8686	                    alert_id,
+  8687	                    status="closed_false_positive",
+  8688	                    assigned_to=assigned_to,
+  8689	                    queue="closed",
+  8690	                    lock_text="closed archive",
+  8691	                    raw_status="closed_false_positive",
+  8692	                    closure_disposition="false_positive",
+  8693	                    case_id=case_id,
+  8694	                )
+  8695	
+  8696	                if review:
+  8697	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8698	                        conn,
+  8699	                        review,
+  8700	                        "false_positive",
+  8701	                        reviewed_by,
+  8702	                        reason,
+  8703	                        comment or "SOC Lead approved false positive.",
+  8704	                    )
+  8705	                    suppression_candidate = await _rxdr20_insert_suppression_candidate(
+  8706	                        conn,
+  8707	                        review,
+  8708	                        reviewed_by,
+  8709	                        reason,
+  8710	                    )
+  8711	
+  8712	            elif action == "lead_reject_return":
+  8713	                assigned_to = requested_by
+  8714	                queue = _rxdr20_queue_for_assignee(assigned_to)
+  8715	
+  8716	                workflow = await _rxdr20_update_workflow(
+  8717	                    conn,
+  8718	                    alert_id,
+  8719	                    status="returned_to_investigation",
+  8720	                    assigned_to=assigned_to,
+  8721	                    queue=queue,
+  8722	                    lock_text="",
+  8723	                    raw_status="returned_to_investigation",
+  8724	                    closure_disposition=None,
+  8725	                    case_id=case_id,
+  8726	                )
+  8727	
+  8728	            elif action == "lead_assign_l1":
+  8729	                assigned_to = "l1-analyst-01"
+  8730	
+  8731	                workflow = await _rxdr20_update_workflow(
+  8732	                    conn,
+  8733	                    alert_id,
+  8734	                    status="returned_to_investigation",
+  8735	                    assigned_to=assigned_to,
+  8736	                    queue="soc_l1",
+  8737	                    lock_text="",
+  8738	                    raw_status="returned_to_investigation",
+  8739	                    closure_disposition=None,
+  8740	                    case_id=case_id,
+  8741	                )
+  8742	
+  8743	            elif action == "lead_assign_l2":
+  8744	                assigned_to = "l2-analyst-01"
+  8745	
+  8746	                workflow = await _rxdr20_update_workflow(
+  8747	                    conn,
+  8748	                    alert_id,
+  8749	                    status="escalated",
+  8750	                    assigned_to=assigned_to,
+  8751	                    queue="soc_l2",
+  8752	                    lock_text="",
+  8753	                    raw_status="escalated",
+  8754	                    closure_disposition=None,
+  8755	                    case_id=case_id,
+  8756	                )
+  8757	
+  8758	            elif action == "lead_reopen_investigation":
+  8759	                assigned_to = "soc-lead-01"
+  8760	
+
+---- backend region around line 8622 ----
+  8542	        insert_vals.append("NOW()")
+  8543	
+  8544	    if not insert_cols:
+  8545	        return None
+  8546	
+  8547	    await conn.execute(
+  8548	        f"""
+  8549	        INSERT INTO suppression_candidates ({", ".join(insert_cols)})
+  8550	        VALUES ({", ".join(insert_vals)})
+  8551	        """,
+  8552	        *args,
+  8553	    )
+  8554	
+  8555	    return values
+  8556	
+  8557	
+  8558	
+  8559	def _rxdr20_cors_headers():
+  8560	    return {
+  8561	        "Access-Control-Allow-Origin": "*",
+  8562	        "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+  8563	        "Access-Control-Allow-Headers": "*",
+  8564	        "Access-Control-Max-Age": "86400",
+  8565	    }
+  8566	
+  8567	
+  8568	async def _rxdr20_apply_lead_action(payload, path):
+  8569	    action = _rxdr20_action_from_request(path, payload)
+  8570	    alert_id = _rxdr20_alert_from_request(path, payload)
+  8571	
+  8572	    if action not in _RXDR20_ACTIONS:
+  8573	        return None
+  8574	
+  8575	    if not alert_id:
+  8576	        return {
+  8577	            "status_code": 400,
+  8578	            "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8579	            "status": "error",
+  8580	            "error": "missing_alert_id",
+  8581	            "action": action,
+  8582	        }
+  8583	
+  8584	    reviewed_by = payload.get("reviewed_by") or payload.get("lead") or "soc-lead-01"
+  8585	    reason = payload.get("reason") or "soc_lead_decision"
+  8586	    comment = payload.get("comment") or ""
+  8587	
+  8588	    conn = await _rxdr20_connect()
+  8589	
+  8590	    try:
+  8591	        async with conn.transaction():
+  8592	            latest_workflow = await _rxdr20_latest_workflow(conn, alert_id)
+  8593	            latest_pending = await _rxdr20_latest_review(conn, alert_id, pending_only=True)
+  8594	            latest_review = await _rxdr20_latest_review(conn, alert_id, pending_only=False)
+  8595	
+  8596	            current_status = str((latest_workflow or {}).get("status") or "").lower()
+  8597	
+  8598	            # Closed Archive is read-only for normal return/assign.
+  8599	            # Reopening will be a separate explicit lifecycle event.
+  8600	            if action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+  8601	                if current_status in {
+  8602	                    "closed_approved",
+  8603	                    "closed_false_positive",
+  8604	                    "resolved",
+  8605	                    "false_positive",
+  8606	                } and not latest_pending:
+  8607	                    return {
+  8608	                        "status_code": 409,
+  8609	                        "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8610	                        "status": "blocked",
+  8611	                        "error": "closed_archive_requires_reopen",
+  8612	                        "message": "Closed alerts cannot be returned directly. Use Reopen Investigation first.",
+  8613	                        "action": action,
+  8614	                        "alert_id": alert_id,
+  8615	                    }
+  8616	
+  8617	            review = None
+  8618	
+  8619	            if action in {
+  8620	                "lead_approve_closure",
+  8621	                "lead_approve_false_positive",
+  8622	                "lead_reject_return",
+  8623	                "lead_assign_l1",
+  8624	                "lead_assign_l2",
+  8625	                "lead_reopen_investigation",
+  8626	            }:
+  8627	                review = await _rxdr20_set_review_decision(
+  8628	                    conn,
+  8629	                    alert_id,
+  8630	                    action,
+  8631	                    reviewed_by,
+  8632	                    reason,
+  8633	                    comment,
+  8634	                )
+  8635	
+  8636	            requested_by = (
+  8637	                payload.get("requested_by")
+  8638	                or (review or {}).get("requested_by")
+  8639	                or (latest_pending or {}).get("requested_by")
+  8640	                or (latest_review or {}).get("requested_by")
+  8641	                or (latest_workflow or {}).get("assigned_to")
+  8642	                or "l1-analyst-01"
+  8643	            )
+  8644	
+  8645	            if requested_by == "soc-lead-01":
+  8646	                requested_by = "l1-analyst-01"
+  8647	
+  8648	            case_id = (
+  8649	                payload.get("case_id")
+  8650	                or (review or {}).get("case_id")
+  8651	                or (latest_pending or {}).get("case_id")
+  8652	                or (latest_workflow or {}).get("case_id")
+  8653	            )
+  8654	
+  8655	            ml_feedback = None
+  8656	            suppression_candidate = None
+  8657	
+  8658	            if action == "lead_approve_closure":
+  8659	                assigned_to = requested_by
+  8660	                workflow = await _rxdr20_update_workflow(
+  8661	                    conn,
+  8662	                    alert_id,
+  8663	                    status="closed_approved",
+  8664	                    assigned_to=assigned_to,
+  8665	                    queue="closed",
+  8666	                    lock_text="closed archive",
+  8667	                    raw_status="closed_approved",
+  8668	                    closure_disposition="true_positive_resolved",
+  8669	                    case_id=case_id,
+  8670	                )
+  8671	
+  8672	                if review:
+  8673	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8674	                        conn,
+  8675	                        review,
+  8676	                        "true_positive",
+  8677	                        reviewed_by,
+  8678	                        reason,
+  8679	                        comment or "SOC Lead approved closure as true positive.",
+  8680	                    )
+  8681	
+  8682	            elif action == "lead_approve_false_positive":
+  8683	                assigned_to = requested_by
+  8684	                workflow = await _rxdr20_update_workflow(
+  8685	                    conn,
+  8686	                    alert_id,
+  8687	                    status="closed_false_positive",
+  8688	                    assigned_to=assigned_to,
+  8689	                    queue="closed",
+  8690	                    lock_text="closed archive",
+  8691	                    raw_status="closed_false_positive",
+  8692	                    closure_disposition="false_positive",
+  8693	                    case_id=case_id,
+  8694	                )
+  8695	
+  8696	                if review:
+  8697	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8698	                        conn,
+  8699	                        review,
+  8700	                        "false_positive",
+  8701	                        reviewed_by,
+  8702	                        reason,
+  8703	                        comment or "SOC Lead approved false positive.",
+  8704	                    )
+  8705	                    suppression_candidate = await _rxdr20_insert_suppression_candidate(
+  8706	                        conn,
+  8707	                        review,
+  8708	                        reviewed_by,
+  8709	                        reason,
+  8710	                    )
+  8711	
+  8712	            elif action == "lead_reject_return":
+  8713	                assigned_to = requested_by
+  8714	                queue = _rxdr20_queue_for_assignee(assigned_to)
+  8715	
+  8716	                workflow = await _rxdr20_update_workflow(
+  8717	                    conn,
+  8718	                    alert_id,
+  8719	                    status="returned_to_investigation",
+  8720	                    assigned_to=assigned_to,
+  8721	                    queue=queue,
+  8722	                    lock_text="",
+  8723	                    raw_status="returned_to_investigation",
+  8724	                    closure_disposition=None,
+  8725	                    case_id=case_id,
+  8726	                )
+  8727	
+  8728	            elif action == "lead_assign_l1":
+  8729	                assigned_to = "l1-analyst-01"
+  8730	
+  8731	                workflow = await _rxdr20_update_workflow(
+  8732	                    conn,
+  8733	                    alert_id,
+  8734	                    status="returned_to_investigation",
+  8735	                    assigned_to=assigned_to,
+  8736	                    queue="soc_l1",
+  8737	                    lock_text="",
+  8738	                    raw_status="returned_to_investigation",
+  8739	                    closure_disposition=None,
+  8740	                    case_id=case_id,
+  8741	                )
+  8742	
+  8743	            elif action == "lead_assign_l2":
+  8744	                assigned_to = "l2-analyst-01"
+  8745	
+  8746	                workflow = await _rxdr20_update_workflow(
+  8747	                    conn,
+  8748	                    alert_id,
+  8749	                    status="escalated",
+  8750	                    assigned_to=assigned_to,
+  8751	                    queue="soc_l2",
+  8752	                    lock_text="",
+  8753	                    raw_status="escalated",
+  8754	                    closure_disposition=None,
+  8755	                    case_id=case_id,
+  8756	                )
+  8757	
+  8758	            elif action == "lead_reopen_investigation":
+  8759	                assigned_to = "soc-lead-01"
+  8760	
+  8761	                workflow = await _rxdr20_update_workflow(
+  8762	                    conn,
+  8763	                    alert_id,
+  8764	                    status="reopened_pending_assignment",
+  8765	                    assigned_to=assigned_to,
+  8766	                    queue="soc_lead",
+  8767	                    lock_text="pending assignment",
+  8768	                    raw_status="reopened_pending_assignment",
+  8769	                    closure_disposition="reopened",
+  8770	                    case_id=case_id,
+  8771	                )
+  8772	
+  8773	            else:
+  8774	                workflow = {}
+  8775	
+  8776	            return {
+  8777	                "status_code": 200,
+  8778	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8779	                "status": "ok",
+  8780	                "action": action,
+  8781	                "alert_id": alert_id,
+  8782	                "assigned_to": assigned_to,
+
+---- backend region around line 8712 ----
+  8632	                    reason,
+  8633	                    comment,
+  8634	                )
+  8635	
+  8636	            requested_by = (
+  8637	                payload.get("requested_by")
+  8638	                or (review or {}).get("requested_by")
+  8639	                or (latest_pending or {}).get("requested_by")
+  8640	                or (latest_review or {}).get("requested_by")
+  8641	                or (latest_workflow or {}).get("assigned_to")
+  8642	                or "l1-analyst-01"
+  8643	            )
+  8644	
+  8645	            if requested_by == "soc-lead-01":
+  8646	                requested_by = "l1-analyst-01"
+  8647	
+  8648	            case_id = (
+  8649	                payload.get("case_id")
+  8650	                or (review or {}).get("case_id")
+  8651	                or (latest_pending or {}).get("case_id")
+  8652	                or (latest_workflow or {}).get("case_id")
+  8653	            )
+  8654	
+  8655	            ml_feedback = None
+  8656	            suppression_candidate = None
+  8657	
+  8658	            if action == "lead_approve_closure":
+  8659	                assigned_to = requested_by
+  8660	                workflow = await _rxdr20_update_workflow(
+  8661	                    conn,
+  8662	                    alert_id,
+  8663	                    status="closed_approved",
+  8664	                    assigned_to=assigned_to,
+  8665	                    queue="closed",
+  8666	                    lock_text="closed archive",
+  8667	                    raw_status="closed_approved",
+  8668	                    closure_disposition="true_positive_resolved",
+  8669	                    case_id=case_id,
+  8670	                )
+  8671	
+  8672	                if review:
+  8673	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8674	                        conn,
+  8675	                        review,
+  8676	                        "true_positive",
+  8677	                        reviewed_by,
+  8678	                        reason,
+  8679	                        comment or "SOC Lead approved closure as true positive.",
+  8680	                    )
+  8681	
+  8682	            elif action == "lead_approve_false_positive":
+  8683	                assigned_to = requested_by
+  8684	                workflow = await _rxdr20_update_workflow(
+  8685	                    conn,
+  8686	                    alert_id,
+  8687	                    status="closed_false_positive",
+  8688	                    assigned_to=assigned_to,
+  8689	                    queue="closed",
+  8690	                    lock_text="closed archive",
+  8691	                    raw_status="closed_false_positive",
+  8692	                    closure_disposition="false_positive",
+  8693	                    case_id=case_id,
+  8694	                )
+  8695	
+  8696	                if review:
+  8697	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8698	                        conn,
+  8699	                        review,
+  8700	                        "false_positive",
+  8701	                        reviewed_by,
+  8702	                        reason,
+  8703	                        comment or "SOC Lead approved false positive.",
+  8704	                    )
+  8705	                    suppression_candidate = await _rxdr20_insert_suppression_candidate(
+  8706	                        conn,
+  8707	                        review,
+  8708	                        reviewed_by,
+  8709	                        reason,
+  8710	                    )
+  8711	
+  8712	            elif action == "lead_reject_return":
+  8713	                assigned_to = requested_by
+  8714	                queue = _rxdr20_queue_for_assignee(assigned_to)
+  8715	
+  8716	                workflow = await _rxdr20_update_workflow(
+  8717	                    conn,
+  8718	                    alert_id,
+  8719	                    status="returned_to_investigation",
+  8720	                    assigned_to=assigned_to,
+  8721	                    queue=queue,
+  8722	                    lock_text="",
+  8723	                    raw_status="returned_to_investigation",
+  8724	                    closure_disposition=None,
+  8725	                    case_id=case_id,
+  8726	                )
+  8727	
+  8728	            elif action == "lead_assign_l1":
+  8729	                assigned_to = "l1-analyst-01"
+  8730	
+  8731	                workflow = await _rxdr20_update_workflow(
+  8732	                    conn,
+  8733	                    alert_id,
+  8734	                    status="returned_to_investigation",
+  8735	                    assigned_to=assigned_to,
+  8736	                    queue="soc_l1",
+  8737	                    lock_text="",
+  8738	                    raw_status="returned_to_investigation",
+  8739	                    closure_disposition=None,
+  8740	                    case_id=case_id,
+  8741	                )
+  8742	
+  8743	            elif action == "lead_assign_l2":
+  8744	                assigned_to = "l2-analyst-01"
+  8745	
+  8746	                workflow = await _rxdr20_update_workflow(
+  8747	                    conn,
+  8748	                    alert_id,
+  8749	                    status="escalated",
+  8750	                    assigned_to=assigned_to,
+  8751	                    queue="soc_l2",
+  8752	                    lock_text="",
+  8753	                    raw_status="escalated",
+  8754	                    closure_disposition=None,
+  8755	                    case_id=case_id,
+  8756	                )
+  8757	
+  8758	            elif action == "lead_reopen_investigation":
+  8759	                assigned_to = "soc-lead-01"
+  8760	
+  8761	                workflow = await _rxdr20_update_workflow(
+  8762	                    conn,
+  8763	                    alert_id,
+  8764	                    status="reopened_pending_assignment",
+  8765	                    assigned_to=assigned_to,
+  8766	                    queue="soc_lead",
+  8767	                    lock_text="pending assignment",
+  8768	                    raw_status="reopened_pending_assignment",
+  8769	                    closure_disposition="reopened",
+  8770	                    case_id=case_id,
+  8771	                )
+  8772	
+  8773	            else:
+  8774	                workflow = {}
+  8775	
+  8776	            return {
+  8777	                "status_code": 200,
+  8778	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8779	                "status": "ok",
+  8780	                "action": action,
+  8781	                "alert_id": alert_id,
+  8782	                "assigned_to": assigned_to,
+  8783	                "queue": _rxdr20_queue_for_assignee(assigned_to) if assigned_to != "soc-lead-01" else "soc_lead",
+  8784	                "review": review,
+  8785	                "workflow": workflow,
+  8786	                "ml_feedback": ml_feedback,
+  8787	                "suppression_candidate": suppression_candidate,
+  8788	            }
+  8789	
+  8790	    finally:
+  8791	        await conn.close()
+  8792	
+  8793	
+  8794	@app.middleware("http")
+  8795	async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+  8796	    path = request.url.path
+  8797	
+  8798	    if request.method.upper() != "POST":
+  8799	        return await call_next(request)
+  8800	
+  8801	    if not (
+  8802	        path.startswith("/api/soc/")
+  8803	        or path.startswith("/api/governance/")
+  8804	        or "role-workflow" in path
+  8805	    ):
+  8806	        return await call_next(request)
+  8807	
+  8808	    try:
+  8809	        raw = await request.body()
+  8810	        payload = _rxdr20_json.loads(raw.decode("utf-8") or "{}") if raw else {}
+  8811	        if not isinstance(payload, dict):
+  8812	            payload = {}
+  8813	    except Exception:
+  8814	        payload = {}
+  8815	
+  8816	    action = _rxdr20_action_from_request(path, payload)
+  8817	
+  8818	    if action not in _RXDR20_ACTIONS:
+  8819	        return await call_next(request)
+  8820	
+  8821	    try:
+  8822	        result = await _rxdr20_apply_lead_action(payload, path)
+  8823	
+  8824	        if result is None:
+  8825	            return await call_next(request)
+  8826	
+  8827	        status_code = int(result.pop("status_code", 200))
+  8828	        return _RXDR20JSONResponse(
+  8829	            _rxdr20_json_safe(result),
+  8830	            status_code=status_code,
+  8831	            headers=_rxdr20_cors_headers(),
+  8832	        )
+  8833	
+  8834	    except Exception as exc:
+  8835	        return _RXDR20JSONResponse(
+  8836	            _rxdr20_json_safe({
+  8837	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8838	                "status": "error",
+  8839	                "error": "fix20a_lead_action_failed",
+  8840	                "detail": str(exc),
+  8841	                "action": action,
+  8842	            }),
+  8843	            status_code=500,
+  8844	            headers=_rxdr20_cors_headers(),
+  8845	        )
+  8846	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS END
+  8847	
+  8848	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS START
+  8849	# Corrects role queue API rows so authoritative_workflow.status comes from
+  8850	# latest case_workflow_state, not stale review/alert fields.
+  8851	from fastapi.responses import JSONResponse as _RXDR20A3JSONResponse
+  8852	from starlette.responses import Response as _RXDR20A3Response
+  8853	import json as _rxdr20a3_json
+  8854	import os as _rxdr20a3_os
+  8855	import datetime as _rxdr20a3_datetime
+  8856	import decimal as _rxdr20a3_decimal
+  8857	import uuid as _rxdr20a3_uuid
+  8858	
+  8859	
+  8860	def _rxdr20a3_safe(value):
+  8861	    if value is None:
+  8862	        return None
+  8863	
+  8864	    if isinstance(value, (_rxdr20a3_datetime.datetime, _rxdr20a3_datetime.date, _rxdr20a3_datetime.time)):
+  8865	        return value.isoformat()
+  8866	
+  8867	    if isinstance(value, _rxdr20a3_decimal.Decimal):
+  8868	        return float(value)
+  8869	
+  8870	    if isinstance(value, _rxdr20a3_uuid.UUID):
+  8871	        return str(value)
+  8872	
+
+---- backend region around line 8764 ----
+  8684	                workflow = await _rxdr20_update_workflow(
+  8685	                    conn,
+  8686	                    alert_id,
+  8687	                    status="closed_false_positive",
+  8688	                    assigned_to=assigned_to,
+  8689	                    queue="closed",
+  8690	                    lock_text="closed archive",
+  8691	                    raw_status="closed_false_positive",
+  8692	                    closure_disposition="false_positive",
+  8693	                    case_id=case_id,
+  8694	                )
+  8695	
+  8696	                if review:
+  8697	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8698	                        conn,
+  8699	                        review,
+  8700	                        "false_positive",
+  8701	                        reviewed_by,
+  8702	                        reason,
+  8703	                        comment or "SOC Lead approved false positive.",
+  8704	                    )
+  8705	                    suppression_candidate = await _rxdr20_insert_suppression_candidate(
+  8706	                        conn,
+  8707	                        review,
+  8708	                        reviewed_by,
+  8709	                        reason,
+  8710	                    )
+  8711	
+  8712	            elif action == "lead_reject_return":
+  8713	                assigned_to = requested_by
+  8714	                queue = _rxdr20_queue_for_assignee(assigned_to)
+  8715	
+  8716	                workflow = await _rxdr20_update_workflow(
+  8717	                    conn,
+  8718	                    alert_id,
+  8719	                    status="returned_to_investigation",
+  8720	                    assigned_to=assigned_to,
+  8721	                    queue=queue,
+  8722	                    lock_text="",
+  8723	                    raw_status="returned_to_investigation",
+  8724	                    closure_disposition=None,
+  8725	                    case_id=case_id,
+  8726	                )
+  8727	
+  8728	            elif action == "lead_assign_l1":
+  8729	                assigned_to = "l1-analyst-01"
+  8730	
+  8731	                workflow = await _rxdr20_update_workflow(
+  8732	                    conn,
+  8733	                    alert_id,
+  8734	                    status="returned_to_investigation",
+  8735	                    assigned_to=assigned_to,
+  8736	                    queue="soc_l1",
+  8737	                    lock_text="",
+  8738	                    raw_status="returned_to_investigation",
+  8739	                    closure_disposition=None,
+  8740	                    case_id=case_id,
+  8741	                )
+  8742	
+  8743	            elif action == "lead_assign_l2":
+  8744	                assigned_to = "l2-analyst-01"
+  8745	
+  8746	                workflow = await _rxdr20_update_workflow(
+  8747	                    conn,
+  8748	                    alert_id,
+  8749	                    status="escalated",
+  8750	                    assigned_to=assigned_to,
+  8751	                    queue="soc_l2",
+  8752	                    lock_text="",
+  8753	                    raw_status="escalated",
+  8754	                    closure_disposition=None,
+  8755	                    case_id=case_id,
+  8756	                )
+  8757	
+  8758	            elif action == "lead_reopen_investigation":
+  8759	                assigned_to = "soc-lead-01"
+  8760	
+  8761	                workflow = await _rxdr20_update_workflow(
+  8762	                    conn,
+  8763	                    alert_id,
+  8764	                    status="reopened_pending_assignment",
+  8765	                    assigned_to=assigned_to,
+  8766	                    queue="soc_lead",
+  8767	                    lock_text="pending assignment",
+  8768	                    raw_status="reopened_pending_assignment",
+  8769	                    closure_disposition="reopened",
+  8770	                    case_id=case_id,
+  8771	                )
+  8772	
+  8773	            else:
+  8774	                workflow = {}
+  8775	
+  8776	            return {
+  8777	                "status_code": 200,
+  8778	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8779	                "status": "ok",
+  8780	                "action": action,
+  8781	                "alert_id": alert_id,
+  8782	                "assigned_to": assigned_to,
+  8783	                "queue": _rxdr20_queue_for_assignee(assigned_to) if assigned_to != "soc-lead-01" else "soc_lead",
+  8784	                "review": review,
+  8785	                "workflow": workflow,
+  8786	                "ml_feedback": ml_feedback,
+  8787	                "suppression_candidate": suppression_candidate,
+  8788	            }
+  8789	
+  8790	    finally:
+  8791	        await conn.close()
+  8792	
+  8793	
+  8794	@app.middleware("http")
+  8795	async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+  8796	    path = request.url.path
+  8797	
+  8798	    if request.method.upper() != "POST":
+  8799	        return await call_next(request)
+  8800	
+  8801	    if not (
+  8802	        path.startswith("/api/soc/")
+  8803	        or path.startswith("/api/governance/")
+  8804	        or "role-workflow" in path
+  8805	    ):
+  8806	        return await call_next(request)
+  8807	
+  8808	    try:
+  8809	        raw = await request.body()
+  8810	        payload = _rxdr20_json.loads(raw.decode("utf-8") or "{}") if raw else {}
+  8811	        if not isinstance(payload, dict):
+  8812	            payload = {}
+  8813	    except Exception:
+  8814	        payload = {}
+  8815	
+  8816	    action = _rxdr20_action_from_request(path, payload)
+  8817	
+  8818	    if action not in _RXDR20_ACTIONS:
+  8819	        return await call_next(request)
+  8820	
+  8821	    try:
+  8822	        result = await _rxdr20_apply_lead_action(payload, path)
+  8823	
+  8824	        if result is None:
+  8825	            return await call_next(request)
+  8826	
+  8827	        status_code = int(result.pop("status_code", 200))
+  8828	        return _RXDR20JSONResponse(
+  8829	            _rxdr20_json_safe(result),
+  8830	            status_code=status_code,
+  8831	            headers=_rxdr20_cors_headers(),
+  8832	        )
+  8833	
+  8834	    except Exception as exc:
+  8835	        return _RXDR20JSONResponse(
+  8836	            _rxdr20_json_safe({
+  8837	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8838	                "status": "error",
+  8839	                "error": "fix20a_lead_action_failed",
+  8840	                "detail": str(exc),
+  8841	                "action": action,
+  8842	            }),
+  8843	            status_code=500,
+  8844	            headers=_rxdr20_cors_headers(),
+  8845	        )
+  8846	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS END
+  8847	
+  8848	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS START
+  8849	# Corrects role queue API rows so authoritative_workflow.status comes from
+  8850	# latest case_workflow_state, not stale review/alert fields.
+  8851	from fastapi.responses import JSONResponse as _RXDR20A3JSONResponse
+  8852	from starlette.responses import Response as _RXDR20A3Response
+  8853	import json as _rxdr20a3_json
+  8854	import os as _rxdr20a3_os
+  8855	import datetime as _rxdr20a3_datetime
+  8856	import decimal as _rxdr20a3_decimal
+  8857	import uuid as _rxdr20a3_uuid
+  8858	
+  8859	
+  8860	def _rxdr20a3_safe(value):
+  8861	    if value is None:
+  8862	        return None
+  8863	
+  8864	    if isinstance(value, (_rxdr20a3_datetime.datetime, _rxdr20a3_datetime.date, _rxdr20a3_datetime.time)):
+  8865	        return value.isoformat()
+  8866	
+  8867	    if isinstance(value, _rxdr20a3_decimal.Decimal):
+  8868	        return float(value)
+  8869	
+  8870	    if isinstance(value, _rxdr20a3_uuid.UUID):
+  8871	        return str(value)
+  8872	
+  8873	    if isinstance(value, dict):
+  8874	        return {str(k): _rxdr20a3_safe(v) for k, v in value.items()}
+  8875	
+  8876	    if isinstance(value, (list, tuple, set)):
+  8877	        return [_rxdr20a3_safe(v) for v in value]
+  8878	
+  8879	    return value
+  8880	
+  8881	
+  8882	def _rxdr20a3_alert_id(row):
+  8883	    if not isinstance(row, dict):
+  8884	        return ""
+  8885	
+  8886	    value = (
+  8887	        row.get("alert_id")
+  8888	        or row.get("display_id")
+  8889	        or row.get("_id")
+  8890	        or row.get("id")
+  8891	        or ""
+  8892	    )
+  8893	
+  8894	    return str(value).strip()
+  8895	
+  8896	
+  8897	def _rxdr20a3_queue_for_assignee(assignee):
+  8898	    assignee = str(assignee or "")
+  8899	
+  8900	    if assignee.startswith("l2-"):
+  8901	        return "soc_l2"
+  8902	
+  8903	    if assignee.startswith("l1-"):
+  8904	        return "soc_l1"
+  8905	
+  8906	    if assignee == "soc-lead-01":
+  8907	        return "soc_lead"
+  8908	
+  8909	    return "soc_l1"
+  8910	
+  8911	
+  8912	def _rxdr20a3_is_closed_status(status):
+  8913	    status = str(status or "").lower()
+  8914	
+  8915	    return status in {
+  8916	        "closed",
+  8917	        "closed_approved",
+  8918	        "closed_false_positive",
+  8919	        "resolved",
+  8920	        "false_positive",
+  8921	    }
+  8922	
+  8923	
+  8924	def _rxdr20a3_lock_for_status(status):
+
+---- backend region around line 8768 ----
+  8688	                    assigned_to=assigned_to,
+  8689	                    queue="closed",
+  8690	                    lock_text="closed archive",
+  8691	                    raw_status="closed_false_positive",
+  8692	                    closure_disposition="false_positive",
+  8693	                    case_id=case_id,
+  8694	                )
+  8695	
+  8696	                if review:
+  8697	                    ml_feedback = await _rxdr20_insert_ml_feedback(
+  8698	                        conn,
+  8699	                        review,
+  8700	                        "false_positive",
+  8701	                        reviewed_by,
+  8702	                        reason,
+  8703	                        comment or "SOC Lead approved false positive.",
+  8704	                    )
+  8705	                    suppression_candidate = await _rxdr20_insert_suppression_candidate(
+  8706	                        conn,
+  8707	                        review,
+  8708	                        reviewed_by,
+  8709	                        reason,
+  8710	                    )
+  8711	
+  8712	            elif action == "lead_reject_return":
+  8713	                assigned_to = requested_by
+  8714	                queue = _rxdr20_queue_for_assignee(assigned_to)
+  8715	
+  8716	                workflow = await _rxdr20_update_workflow(
+  8717	                    conn,
+  8718	                    alert_id,
+  8719	                    status="returned_to_investigation",
+  8720	                    assigned_to=assigned_to,
+  8721	                    queue=queue,
+  8722	                    lock_text="",
+  8723	                    raw_status="returned_to_investigation",
+  8724	                    closure_disposition=None,
+  8725	                    case_id=case_id,
+  8726	                )
+  8727	
+  8728	            elif action == "lead_assign_l1":
+  8729	                assigned_to = "l1-analyst-01"
+  8730	
+  8731	                workflow = await _rxdr20_update_workflow(
+  8732	                    conn,
+  8733	                    alert_id,
+  8734	                    status="returned_to_investigation",
+  8735	                    assigned_to=assigned_to,
+  8736	                    queue="soc_l1",
+  8737	                    lock_text="",
+  8738	                    raw_status="returned_to_investigation",
+  8739	                    closure_disposition=None,
+  8740	                    case_id=case_id,
+  8741	                )
+  8742	
+  8743	            elif action == "lead_assign_l2":
+  8744	                assigned_to = "l2-analyst-01"
+  8745	
+  8746	                workflow = await _rxdr20_update_workflow(
+  8747	                    conn,
+  8748	                    alert_id,
+  8749	                    status="escalated",
+  8750	                    assigned_to=assigned_to,
+  8751	                    queue="soc_l2",
+  8752	                    lock_text="",
+  8753	                    raw_status="escalated",
+  8754	                    closure_disposition=None,
+  8755	                    case_id=case_id,
+  8756	                )
+  8757	
+  8758	            elif action == "lead_reopen_investigation":
+  8759	                assigned_to = "soc-lead-01"
+  8760	
+  8761	                workflow = await _rxdr20_update_workflow(
+  8762	                    conn,
+  8763	                    alert_id,
+  8764	                    status="reopened_pending_assignment",
+  8765	                    assigned_to=assigned_to,
+  8766	                    queue="soc_lead",
+  8767	                    lock_text="pending assignment",
+  8768	                    raw_status="reopened_pending_assignment",
+  8769	                    closure_disposition="reopened",
+  8770	                    case_id=case_id,
+  8771	                )
+  8772	
+  8773	            else:
+  8774	                workflow = {}
+  8775	
+  8776	            return {
+  8777	                "status_code": 200,
+  8778	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8779	                "status": "ok",
+  8780	                "action": action,
+  8781	                "alert_id": alert_id,
+  8782	                "assigned_to": assigned_to,
+  8783	                "queue": _rxdr20_queue_for_assignee(assigned_to) if assigned_to != "soc-lead-01" else "soc_lead",
+  8784	                "review": review,
+  8785	                "workflow": workflow,
+  8786	                "ml_feedback": ml_feedback,
+  8787	                "suppression_candidate": suppression_candidate,
+  8788	            }
+  8789	
+  8790	    finally:
+  8791	        await conn.close()
+  8792	
+  8793	
+  8794	@app.middleware("http")
+  8795	async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+  8796	    path = request.url.path
+  8797	
+  8798	    if request.method.upper() != "POST":
+  8799	        return await call_next(request)
+  8800	
+  8801	    if not (
+  8802	        path.startswith("/api/soc/")
+  8803	        or path.startswith("/api/governance/")
+  8804	        or "role-workflow" in path
+  8805	    ):
+  8806	        return await call_next(request)
+  8807	
+  8808	    try:
+  8809	        raw = await request.body()
+  8810	        payload = _rxdr20_json.loads(raw.decode("utf-8") or "{}") if raw else {}
+  8811	        if not isinstance(payload, dict):
+  8812	            payload = {}
+  8813	    except Exception:
+  8814	        payload = {}
+  8815	
+  8816	    action = _rxdr20_action_from_request(path, payload)
+  8817	
+  8818	    if action not in _RXDR20_ACTIONS:
+  8819	        return await call_next(request)
+  8820	
+  8821	    try:
+  8822	        result = await _rxdr20_apply_lead_action(payload, path)
+  8823	
+  8824	        if result is None:
+  8825	            return await call_next(request)
+  8826	
+  8827	        status_code = int(result.pop("status_code", 200))
+  8828	        return _RXDR20JSONResponse(
+  8829	            _rxdr20_json_safe(result),
+  8830	            status_code=status_code,
+  8831	            headers=_rxdr20_cors_headers(),
+  8832	        )
+  8833	
+  8834	    except Exception as exc:
+  8835	        return _RXDR20JSONResponse(
+  8836	            _rxdr20_json_safe({
+  8837	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8838	                "status": "error",
+  8839	                "error": "fix20a_lead_action_failed",
+  8840	                "detail": str(exc),
+  8841	                "action": action,
+  8842	            }),
+  8843	            status_code=500,
+  8844	            headers=_rxdr20_cors_headers(),
+  8845	        )
+  8846	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS END
+  8847	
+  8848	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS START
+  8849	# Corrects role queue API rows so authoritative_workflow.status comes from
+  8850	# latest case_workflow_state, not stale review/alert fields.
+  8851	from fastapi.responses import JSONResponse as _RXDR20A3JSONResponse
+  8852	from starlette.responses import Response as _RXDR20A3Response
+  8853	import json as _rxdr20a3_json
+  8854	import os as _rxdr20a3_os
+  8855	import datetime as _rxdr20a3_datetime
+  8856	import decimal as _rxdr20a3_decimal
+  8857	import uuid as _rxdr20a3_uuid
+  8858	
+  8859	
+  8860	def _rxdr20a3_safe(value):
+  8861	    if value is None:
+  8862	        return None
+  8863	
+  8864	    if isinstance(value, (_rxdr20a3_datetime.datetime, _rxdr20a3_datetime.date, _rxdr20a3_datetime.time)):
+  8865	        return value.isoformat()
+  8866	
+  8867	    if isinstance(value, _rxdr20a3_decimal.Decimal):
+  8868	        return float(value)
+  8869	
+  8870	    if isinstance(value, _rxdr20a3_uuid.UUID):
+  8871	        return str(value)
+  8872	
+  8873	    if isinstance(value, dict):
+  8874	        return {str(k): _rxdr20a3_safe(v) for k, v in value.items()}
+  8875	
+  8876	    if isinstance(value, (list, tuple, set)):
+  8877	        return [_rxdr20a3_safe(v) for v in value]
+  8878	
+  8879	    return value
+  8880	
+  8881	
+  8882	def _rxdr20a3_alert_id(row):
+  8883	    if not isinstance(row, dict):
+  8884	        return ""
+  8885	
+  8886	    value = (
+  8887	        row.get("alert_id")
+  8888	        or row.get("display_id")
+  8889	        or row.get("_id")
+  8890	        or row.get("id")
+  8891	        or ""
+  8892	    )
+  8893	
+  8894	    return str(value).strip()
+  8895	
+  8896	
+  8897	def _rxdr20a3_queue_for_assignee(assignee):
+  8898	    assignee = str(assignee or "")
+  8899	
+  8900	    if assignee.startswith("l2-"):
+  8901	        return "soc_l2"
+  8902	
+  8903	    if assignee.startswith("l1-"):
+  8904	        return "soc_l1"
+  8905	
+  8906	    if assignee == "soc-lead-01":
+  8907	        return "soc_lead"
+  8908	
+  8909	    return "soc_l1"
+  8910	
+  8911	
+  8912	def _rxdr20a3_is_closed_status(status):
+  8913	    status = str(status or "").lower()
+  8914	
+  8915	    return status in {
+  8916	        "closed",
+  8917	        "closed_approved",
+  8918	        "closed_false_positive",
+  8919	        "resolved",
+  8920	        "false_positive",
+  8921	    }
+  8922	
+  8923	
+  8924	def _rxdr20a3_lock_for_status(status):
+  8925	    status = str(status or "").lower()
+  8926	
+  8927	    if status in {
+  8928	        "pending_lead_review",
+
+---- backend region around line 8846 ----
+  8766	                    queue="soc_lead",
+  8767	                    lock_text="pending assignment",
+  8768	                    raw_status="reopened_pending_assignment",
+  8769	                    closure_disposition="reopened",
+  8770	                    case_id=case_id,
+  8771	                )
+  8772	
+  8773	            else:
+  8774	                workflow = {}
+  8775	
+  8776	            return {
+  8777	                "status_code": 200,
+  8778	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8779	                "status": "ok",
+  8780	                "action": action,
+  8781	                "alert_id": alert_id,
+  8782	                "assigned_to": assigned_to,
+  8783	                "queue": _rxdr20_queue_for_assignee(assigned_to) if assigned_to != "soc-lead-01" else "soc_lead",
+  8784	                "review": review,
+  8785	                "workflow": workflow,
+  8786	                "ml_feedback": ml_feedback,
+  8787	                "suppression_candidate": suppression_candidate,
+  8788	            }
+  8789	
+  8790	    finally:
+  8791	        await conn.close()
+  8792	
+  8793	
+  8794	@app.middleware("http")
+  8795	async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+  8796	    path = request.url.path
+  8797	
+  8798	    if request.method.upper() != "POST":
+  8799	        return await call_next(request)
+  8800	
+  8801	    if not (
+  8802	        path.startswith("/api/soc/")
+  8803	        or path.startswith("/api/governance/")
+  8804	        or "role-workflow" in path
+  8805	    ):
+  8806	        return await call_next(request)
+  8807	
+  8808	    try:
+  8809	        raw = await request.body()
+  8810	        payload = _rxdr20_json.loads(raw.decode("utf-8") or "{}") if raw else {}
+  8811	        if not isinstance(payload, dict):
+  8812	            payload = {}
+  8813	    except Exception:
+  8814	        payload = {}
+  8815	
+  8816	    action = _rxdr20_action_from_request(path, payload)
+  8817	
+  8818	    if action not in _RXDR20_ACTIONS:
+  8819	        return await call_next(request)
+  8820	
+  8821	    try:
+  8822	        result = await _rxdr20_apply_lead_action(payload, path)
+  8823	
+  8824	        if result is None:
+  8825	            return await call_next(request)
+  8826	
+  8827	        status_code = int(result.pop("status_code", 200))
+  8828	        return _RXDR20JSONResponse(
+  8829	            _rxdr20_json_safe(result),
+  8830	            status_code=status_code,
+  8831	            headers=_rxdr20_cors_headers(),
+  8832	        )
+  8833	
+  8834	    except Exception as exc:
+  8835	        return _RXDR20JSONResponse(
+  8836	            _rxdr20_json_safe({
+  8837	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8838	                "status": "error",
+  8839	                "error": "fix20a_lead_action_failed",
+  8840	                "detail": str(exc),
+  8841	                "action": action,
+  8842	            }),
+  8843	            status_code=500,
+  8844	            headers=_rxdr20_cors_headers(),
+  8845	        )
+  8846	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS END
+  8847	
+  8848	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS START
+  8849	# Corrects role queue API rows so authoritative_workflow.status comes from
+  8850	# latest case_workflow_state, not stale review/alert fields.
+  8851	from fastapi.responses import JSONResponse as _RXDR20A3JSONResponse
+  8852	from starlette.responses import Response as _RXDR20A3Response
+  8853	import json as _rxdr20a3_json
+  8854	import os as _rxdr20a3_os
+  8855	import datetime as _rxdr20a3_datetime
+  8856	import decimal as _rxdr20a3_decimal
+  8857	import uuid as _rxdr20a3_uuid
+  8858	
+  8859	
+  8860	def _rxdr20a3_safe(value):
+  8861	    if value is None:
+  8862	        return None
+  8863	
+  8864	    if isinstance(value, (_rxdr20a3_datetime.datetime, _rxdr20a3_datetime.date, _rxdr20a3_datetime.time)):
+  8865	        return value.isoformat()
+  8866	
+  8867	    if isinstance(value, _rxdr20a3_decimal.Decimal):
+  8868	        return float(value)
+  8869	
+  8870	    if isinstance(value, _rxdr20a3_uuid.UUID):
+  8871	        return str(value)
+  8872	
+  8873	    if isinstance(value, dict):
+  8874	        return {str(k): _rxdr20a3_safe(v) for k, v in value.items()}
+  8875	
+  8876	    if isinstance(value, (list, tuple, set)):
+  8877	        return [_rxdr20a3_safe(v) for v in value]
+  8878	
+  8879	    return value
+  8880	
+  8881	
+  8882	def _rxdr20a3_alert_id(row):
+  8883	    if not isinstance(row, dict):
+  8884	        return ""
+  8885	
+  8886	    value = (
+  8887	        row.get("alert_id")
+  8888	        or row.get("display_id")
+  8889	        or row.get("_id")
+  8890	        or row.get("id")
+  8891	        or ""
+  8892	    )
+  8893	
+  8894	    return str(value).strip()
+  8895	
+  8896	
+  8897	def _rxdr20a3_queue_for_assignee(assignee):
+  8898	    assignee = str(assignee or "")
+  8899	
+  8900	    if assignee.startswith("l2-"):
+  8901	        return "soc_l2"
+  8902	
+  8903	    if assignee.startswith("l1-"):
+  8904	        return "soc_l1"
+  8905	
+  8906	    if assignee == "soc-lead-01":
+  8907	        return "soc_lead"
+  8908	
+  8909	    return "soc_l1"
+  8910	
+  8911	
+  8912	def _rxdr20a3_is_closed_status(status):
+  8913	    status = str(status or "").lower()
+  8914	
+  8915	    return status in {
+  8916	        "closed",
+  8917	        "closed_approved",
+  8918	        "closed_false_positive",
+  8919	        "resolved",
+  8920	        "false_positive",
+  8921	    }
+  8922	
+  8923	
+  8924	def _rxdr20a3_lock_for_status(status):
+  8925	    status = str(status or "").lower()
+  8926	
+  8927	    if status in {
+  8928	        "pending_lead_review",
+  8929	        "pending_review",
+  8930	        "submitted",
+  8931	        "submitted_to_lead",
+  8932	        "closure_requested",
+  8933	        "false_positive_requested",
+  8934	    }:
+  8935	        return "submitted to lead"
+  8936	
+  8937	    if _rxdr20a3_is_closed_status(status):
+  8938	        return "closed archive"
+  8939	
+  8940	    if status == "reopened_pending_assignment":
+  8941	        return "pending assignment"
+  8942	
+  8943	    return ""
+  8944	
+  8945	
+  8946	def _rxdr20a3_display_status(status, row):
+  8947	    status = str(status or "").lower()
+  8948	
+  8949	    if status == "closed_false_positive":
+  8950	        return "false_positive"
+  8951	
+  8952	    if status == "closed_approved":
+  8953	        return "resolved"
+  8954	
+  8955	    return status
+  8956	
+  8957	
+  8958	async def _rxdr20a3_connect():
+  8959	    try:
+  8960	        return await _rxdr20_connect()
+  8961	    except NameError:
+  8962	        import asyncpg
+  8963	
+  8964	        dsn = (
+  8965	            _rxdr20a3_os.getenv("DATABASE_URL")
+  8966	            or _rxdr20a3_os.getenv("POSTGRES_DSN")
+  8967	            or _rxdr20a3_os.getenv("RXDR_DATABASE_URL")
+  8968	        )
+  8969	
+  8970	        if dsn:
+  8971	            dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+  8972	            dsn = dsn.replace("postgres+asyncpg://", "postgresql://")
+  8973	        else:
+  8974	            user = _rxdr20a3_os.getenv("POSTGRES_USER", "raqeeb")
+  8975	            password = _rxdr20a3_os.getenv("POSTGRES_PASSWORD", "raqeeb")
+  8976	            host = _rxdr20a3_os.getenv("POSTGRES_HOST", "postgres")
+  8977	            port = _rxdr20a3_os.getenv("POSTGRES_PORT", "5432")
+  8978	            db = _rxdr20a3_os.getenv("POSTGRES_DB", "raqeebxdr")
+  8979	            dsn = f"postgresql://{user}:{password}@{host}:{port}/{db}"
+  8980	
+  8981	        return await asyncpg.connect(dsn)
+  8982	
+  8983	
+  8984	async def _rxdr20a3_columns(conn, table_name):
+  8985	    try:
+  8986	        return await _rxdr20_columns(conn, table_name)
+  8987	    except NameError:
+  8988	        rows = await conn.fetch(
+  8989	            """
+  8990	            SELECT column_name
+  8991	            FROM information_schema.columns
+  8992	            WHERE table_schema = 'public'
+  8993	              AND table_name = $1
+  8994	            """,
+  8995	            table_name,
+  8996	        )
+  8997	        return {r["column_name"] for r in rows}
+  8998	
+  8999	
+  9000	async def _rxdr20a3_latest_workflows(conn, alert_ids):
+  9001	    if not alert_ids:
+  9002	        return {}
+  9003	
+  9004	    cols = await _rxdr20a3_columns(conn, "case_workflow_state")
+  9005	
+  9006	    required = ["source_alert_id"]
+
+---- backend region around line 8848 ----
+  8768	                    raw_status="reopened_pending_assignment",
+  8769	                    closure_disposition="reopened",
+  8770	                    case_id=case_id,
+  8771	                )
+  8772	
+  8773	            else:
+  8774	                workflow = {}
+  8775	
+  8776	            return {
+  8777	                "status_code": 200,
+  8778	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8779	                "status": "ok",
+  8780	                "action": action,
+  8781	                "alert_id": alert_id,
+  8782	                "assigned_to": assigned_to,
+  8783	                "queue": _rxdr20_queue_for_assignee(assigned_to) if assigned_to != "soc-lead-01" else "soc_lead",
+  8784	                "review": review,
+  8785	                "workflow": workflow,
+  8786	                "ml_feedback": ml_feedback,
+  8787	                "suppression_candidate": suppression_candidate,
+  8788	            }
+  8789	
+  8790	    finally:
+  8791	        await conn.close()
+  8792	
+  8793	
+  8794	@app.middleware("http")
+  8795	async def rxdr_fix20a_soc_lead_action_middleware(request, call_next):
+  8796	    path = request.url.path
+  8797	
+  8798	    if request.method.upper() != "POST":
+  8799	        return await call_next(request)
+  8800	
+  8801	    if not (
+  8802	        path.startswith("/api/soc/")
+  8803	        or path.startswith("/api/governance/")
+  8804	        or "role-workflow" in path
+  8805	    ):
+  8806	        return await call_next(request)
+  8807	
+  8808	    try:
+  8809	        raw = await request.body()
+  8810	        payload = _rxdr20_json.loads(raw.decode("utf-8") or "{}") if raw else {}
+  8811	        if not isinstance(payload, dict):
+  8812	            payload = {}
+  8813	    except Exception:
+  8814	        payload = {}
+  8815	
+  8816	    action = _rxdr20_action_from_request(path, payload)
+  8817	
+  8818	    if action not in _RXDR20_ACTIONS:
+  8819	        return await call_next(request)
+  8820	
+  8821	    try:
+  8822	        result = await _rxdr20_apply_lead_action(payload, path)
+  8823	
+  8824	        if result is None:
+  8825	            return await call_next(request)
+  8826	
+  8827	        status_code = int(result.pop("status_code", 200))
+  8828	        return _RXDR20JSONResponse(
+  8829	            _rxdr20_json_safe(result),
+  8830	            status_code=status_code,
+  8831	            headers=_rxdr20_cors_headers(),
+  8832	        )
+  8833	
+  8834	    except Exception as exc:
+  8835	        return _RXDR20JSONResponse(
+  8836	            _rxdr20_json_safe({
+  8837	                "schema_version": "raqeeb.soc.lead_action.fix20a.v1",
+  8838	                "status": "error",
+  8839	                "error": "fix20a_lead_action_failed",
+  8840	                "detail": str(exc),
+  8841	                "action": action,
+  8842	            }),
+  8843	            status_code=500,
+  8844	            headers=_rxdr20_cors_headers(),
+  8845	        )
+  8846	# RXDR FIX 20A SOC LEAD DECISION SEMANTICS END
+  8847	
+  8848	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS START
+  8849	# Corrects role queue API rows so authoritative_workflow.status comes from
+  8850	# latest case_workflow_state, not stale review/alert fields.
+  8851	from fastapi.responses import JSONResponse as _RXDR20A3JSONResponse
+  8852	from starlette.responses import Response as _RXDR20A3Response
+  8853	import json as _rxdr20a3_json
+  8854	import os as _rxdr20a3_os
+  8855	import datetime as _rxdr20a3_datetime
+  8856	import decimal as _rxdr20a3_decimal
+  8857	import uuid as _rxdr20a3_uuid
+  8858	
+  8859	
+  8860	def _rxdr20a3_safe(value):
+  8861	    if value is None:
+  8862	        return None
+  8863	
+  8864	    if isinstance(value, (_rxdr20a3_datetime.datetime, _rxdr20a3_datetime.date, _rxdr20a3_datetime.time)):
+  8865	        return value.isoformat()
+  8866	
+  8867	    if isinstance(value, _rxdr20a3_decimal.Decimal):
+  8868	        return float(value)
+  8869	
+  8870	    if isinstance(value, _rxdr20a3_uuid.UUID):
+  8871	        return str(value)
+  8872	
+  8873	    if isinstance(value, dict):
+  8874	        return {str(k): _rxdr20a3_safe(v) for k, v in value.items()}
+  8875	
+  8876	    if isinstance(value, (list, tuple, set)):
+  8877	        return [_rxdr20a3_safe(v) for v in value]
+  8878	
+  8879	    return value
+  8880	
+  8881	
+  8882	def _rxdr20a3_alert_id(row):
+  8883	    if not isinstance(row, dict):
+  8884	        return ""
+  8885	
+  8886	    value = (
+  8887	        row.get("alert_id")
+  8888	        or row.get("display_id")
+  8889	        or row.get("_id")
+  8890	        or row.get("id")
+  8891	        or ""
+  8892	    )
+  8893	
+  8894	    return str(value).strip()
+  8895	
+  8896	
+  8897	def _rxdr20a3_queue_for_assignee(assignee):
+  8898	    assignee = str(assignee or "")
+  8899	
+  8900	    if assignee.startswith("l2-"):
+  8901	        return "soc_l2"
+  8902	
+  8903	    if assignee.startswith("l1-"):
+  8904	        return "soc_l1"
+  8905	
+  8906	    if assignee == "soc-lead-01":
+  8907	        return "soc_lead"
+  8908	
+  8909	    return "soc_l1"
+  8910	
+  8911	
+  8912	def _rxdr20a3_is_closed_status(status):
+  8913	    status = str(status or "").lower()
+  8914	
+  8915	    return status in {
+  8916	        "closed",
+  8917	        "closed_approved",
+  8918	        "closed_false_positive",
+  8919	        "resolved",
+  8920	        "false_positive",
+  8921	    }
+  8922	
+  8923	
+  8924	def _rxdr20a3_lock_for_status(status):
+  8925	    status = str(status or "").lower()
+  8926	
+  8927	    if status in {
+  8928	        "pending_lead_review",
+  8929	        "pending_review",
+  8930	        "submitted",
+  8931	        "submitted_to_lead",
+  8932	        "closure_requested",
+  8933	        "false_positive_requested",
+  8934	    }:
+  8935	        return "submitted to lead"
+  8936	
+  8937	    if _rxdr20a3_is_closed_status(status):
+  8938	        return "closed archive"
+  8939	
+  8940	    if status == "reopened_pending_assignment":
+  8941	        return "pending assignment"
+  8942	
+  8943	    return ""
+  8944	
+  8945	
+  8946	def _rxdr20a3_display_status(status, row):
+  8947	    status = str(status or "").lower()
+  8948	
+  8949	    if status == "closed_false_positive":
+  8950	        return "false_positive"
+  8951	
+  8952	    if status == "closed_approved":
+  8953	        return "resolved"
+  8954	
+  8955	    return status
+  8956	
+  8957	
+  8958	async def _rxdr20a3_connect():
+  8959	    try:
+  8960	        return await _rxdr20_connect()
+  8961	    except NameError:
+  8962	        import asyncpg
+  8963	
+  8964	        dsn = (
+  8965	            _rxdr20a3_os.getenv("DATABASE_URL")
+  8966	            or _rxdr20a3_os.getenv("POSTGRES_DSN")
+  8967	            or _rxdr20a3_os.getenv("RXDR_DATABASE_URL")
+  8968	        )
+  8969	
+  8970	        if dsn:
+  8971	            dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+  8972	            dsn = dsn.replace("postgres+asyncpg://", "postgresql://")
+  8973	        else:
+  8974	            user = _rxdr20a3_os.getenv("POSTGRES_USER", "raqeeb")
+  8975	            password = _rxdr20a3_os.getenv("POSTGRES_PASSWORD", "raqeeb")
+  8976	            host = _rxdr20a3_os.getenv("POSTGRES_HOST", "postgres")
+  8977	            port = _rxdr20a3_os.getenv("POSTGRES_PORT", "5432")
+  8978	            db = _rxdr20a3_os.getenv("POSTGRES_DB", "raqeebxdr")
+  8979	            dsn = f"postgresql://{user}:{password}@{host}:{port}/{db}"
+  8980	
+  8981	        return await asyncpg.connect(dsn)
+  8982	
+  8983	
+  8984	async def _rxdr20a3_columns(conn, table_name):
+  8985	    try:
+  8986	        return await _rxdr20_columns(conn, table_name)
+  8987	    except NameError:
+  8988	        rows = await conn.fetch(
+  8989	            """
+  8990	            SELECT column_name
+  8991	            FROM information_schema.columns
+  8992	            WHERE table_schema = 'public'
+  8993	              AND table_name = $1
+  8994	            """,
+  8995	            table_name,
+  8996	        )
+  8997	        return {r["column_name"] for r in rows}
+  8998	
+  8999	
+  9000	async def _rxdr20a3_latest_workflows(conn, alert_ids):
+  9001	    if not alert_ids:
+  9002	        return {}
+  9003	
+  9004	    cols = await _rxdr20a3_columns(conn, "case_workflow_state")
+  9005	
+  9006	    required = ["source_alert_id"]
+  9007	    optional = [
+  9008	        "case_id",
+
+---- backend region around line 8940 ----
+  8860	def _rxdr20a3_safe(value):
+  8861	    if value is None:
+  8862	        return None
+  8863	
+  8864	    if isinstance(value, (_rxdr20a3_datetime.datetime, _rxdr20a3_datetime.date, _rxdr20a3_datetime.time)):
+  8865	        return value.isoformat()
+  8866	
+  8867	    if isinstance(value, _rxdr20a3_decimal.Decimal):
+  8868	        return float(value)
+  8869	
+  8870	    if isinstance(value, _rxdr20a3_uuid.UUID):
+  8871	        return str(value)
+  8872	
+  8873	    if isinstance(value, dict):
+  8874	        return {str(k): _rxdr20a3_safe(v) for k, v in value.items()}
+  8875	
+  8876	    if isinstance(value, (list, tuple, set)):
+  8877	        return [_rxdr20a3_safe(v) for v in value]
+  8878	
+  8879	    return value
+  8880	
+  8881	
+  8882	def _rxdr20a3_alert_id(row):
+  8883	    if not isinstance(row, dict):
+  8884	        return ""
+  8885	
+  8886	    value = (
+  8887	        row.get("alert_id")
+  8888	        or row.get("display_id")
+  8889	        or row.get("_id")
+  8890	        or row.get("id")
+  8891	        or ""
+  8892	    )
+  8893	
+  8894	    return str(value).strip()
+  8895	
+  8896	
+  8897	def _rxdr20a3_queue_for_assignee(assignee):
+  8898	    assignee = str(assignee or "")
+  8899	
+  8900	    if assignee.startswith("l2-"):
+  8901	        return "soc_l2"
+  8902	
+  8903	    if assignee.startswith("l1-"):
+  8904	        return "soc_l1"
+  8905	
+  8906	    if assignee == "soc-lead-01":
+  8907	        return "soc_lead"
+  8908	
+  8909	    return "soc_l1"
+  8910	
+  8911	
+  8912	def _rxdr20a3_is_closed_status(status):
+  8913	    status = str(status or "").lower()
+  8914	
+  8915	    return status in {
+  8916	        "closed",
+  8917	        "closed_approved",
+  8918	        "closed_false_positive",
+  8919	        "resolved",
+  8920	        "false_positive",
+  8921	    }
+  8922	
+  8923	
+  8924	def _rxdr20a3_lock_for_status(status):
+  8925	    status = str(status or "").lower()
+  8926	
+  8927	    if status in {
+  8928	        "pending_lead_review",
+  8929	        "pending_review",
+  8930	        "submitted",
+  8931	        "submitted_to_lead",
+  8932	        "closure_requested",
+  8933	        "false_positive_requested",
+  8934	    }:
+  8935	        return "submitted to lead"
+  8936	
+  8937	    if _rxdr20a3_is_closed_status(status):
+  8938	        return "closed archive"
+  8939	
+  8940	    if status == "reopened_pending_assignment":
+  8941	        return "pending assignment"
+  8942	
+  8943	    return ""
+  8944	
+  8945	
+  8946	def _rxdr20a3_display_status(status, row):
+  8947	    status = str(status or "").lower()
+  8948	
+  8949	    if status == "closed_false_positive":
+  8950	        return "false_positive"
+  8951	
+  8952	    if status == "closed_approved":
+  8953	        return "resolved"
+  8954	
+  8955	    return status
+  8956	
+  8957	
+  8958	async def _rxdr20a3_connect():
+  8959	    try:
+  8960	        return await _rxdr20_connect()
+  8961	    except NameError:
+  8962	        import asyncpg
+  8963	
+  8964	        dsn = (
+  8965	            _rxdr20a3_os.getenv("DATABASE_URL")
+  8966	            or _rxdr20a3_os.getenv("POSTGRES_DSN")
+  8967	            or _rxdr20a3_os.getenv("RXDR_DATABASE_URL")
+  8968	        )
+  8969	
+  8970	        if dsn:
+  8971	            dsn = dsn.replace("postgresql+asyncpg://", "postgresql://")
+  8972	            dsn = dsn.replace("postgres+asyncpg://", "postgresql://")
+  8973	        else:
+  8974	            user = _rxdr20a3_os.getenv("POSTGRES_USER", "raqeeb")
+  8975	            password = _rxdr20a3_os.getenv("POSTGRES_PASSWORD", "raqeeb")
+  8976	            host = _rxdr20a3_os.getenv("POSTGRES_HOST", "postgres")
+  8977	            port = _rxdr20a3_os.getenv("POSTGRES_PORT", "5432")
+  8978	            db = _rxdr20a3_os.getenv("POSTGRES_DB", "raqeebxdr")
+  8979	            dsn = f"postgresql://{user}:{password}@{host}:{port}/{db}"
+  8980	
+  8981	        return await asyncpg.connect(dsn)
+  8982	
+  8983	
+  8984	async def _rxdr20a3_columns(conn, table_name):
+  8985	    try:
+  8986	        return await _rxdr20_columns(conn, table_name)
+  8987	    except NameError:
+  8988	        rows = await conn.fetch(
+  8989	            """
+  8990	            SELECT column_name
+  8991	            FROM information_schema.columns
+  8992	            WHERE table_schema = 'public'
+  8993	              AND table_name = $1
+  8994	            """,
+  8995	            table_name,
+  8996	        )
+  8997	        return {r["column_name"] for r in rows}
+  8998	
+  8999	
+  9000	async def _rxdr20a3_latest_workflows(conn, alert_ids):
+  9001	    if not alert_ids:
+  9002	        return {}
+  9003	
+  9004	    cols = await _rxdr20a3_columns(conn, "case_workflow_state")
+  9005	
+  9006	    required = ["source_alert_id"]
+  9007	    optional = [
+  9008	        "case_id",
+  9009	        "status",
+  9010	        "raw_status",
+  9011	        "assigned_to",
+  9012	        "closure_disposition",
+  9013	        "updated_at",
+  9014	        "version",
+  9015	    ]
+  9016	
+  9017	    select_cols = required + [c for c in optional if c in cols]
+  9018	
+  9019	    order_bits = ["source_alert_id"]
+  9020	
+  9021	    if "updated_at" in cols:
+  9022	        order_bits.append("updated_at DESC NULLS LAST")
+  9023	
+  9024	    if "version" in cols:
+  9025	        order_bits.append("version DESC NULLS LAST")
+  9026	
+  9027	    if "case_id" in cols:
+  9028	        order_bits.append("case_id DESC NULLS LAST")
+  9029	
+  9030	    sql = f"""
+  9031	        SELECT DISTINCT ON (source_alert_id)
+  9032	          {", ".join(select_cols)}
+  9033	        FROM case_workflow_state
+  9034	        WHERE source_alert_id = ANY($1::text[])
+  9035	        ORDER BY {", ".join(order_bits)}
+  9036	    """
+  9037	
+  9038	    rows = await conn.fetch(sql, alert_ids)
+  9039	
+  9040	    return {r["source_alert_id"]: dict(r) for r in rows}
+  9041	
+  9042	
+  9043	async def _rxdr20a3_pending_review_ids(conn, alert_ids):
+  9044	    if not alert_ids:
+  9045	        return set()
+  9046	
+  9047	    rows = await conn.fetch(
+  9048	        """
+  9049	        SELECT DISTINCT alert_id
+  9050	        FROM soc_lead_reviews
+  9051	        WHERE alert_id = ANY($1::text[])
+  9052	          AND review_status = 'pending_review'
+  9053	        """,
+  9054	        alert_ids,
+  9055	    )
+  9056	
+  9057	    return {r["alert_id"] for r in rows}
+  9058	
+  9059	
+  9060	def _rxdr20a3_apply_workflow_to_row(row, wf, pending_ids):
+  9061	    if not isinstance(row, dict):
+  9062	        return row
+  9063	
+  9064	    alert_id = _rxdr20a3_alert_id(row)
+  9065	    aw = dict(row.get("authoritative_workflow") or {})
+  9066	
+  9067	    if not wf:
+  9068	        return row
+  9069	
+  9070	    db_status = str(wf.get("status") or "").strip().lower()
+  9071	    db_raw_status = str(wf.get("raw_status") or db_status or "").strip().lower()
+  9072	    assigned_to = str(wf.get("assigned_to") or row.get("assigned_to") or row.get("assigned") or row.get("assignee") or "").strip()
+  9073	
+  9074	    # Pending review should only win if there is still an actual pending review row.
+  9075	    if alert_id in pending_ids and db_status in {
+  9076	        "pending_lead_review",
+  9077	        "pending_review",
+  9078	        "submitted",
+  9079	        "submitted_to_lead",
+  9080	        "closure_requested",
+  9081	        "false_positive_requested",
+  9082	    }:
+  9083	        canonical_status = "pending_lead_review"
+  9084	    else:
+  9085	        canonical_status = db_status or str(row.get("workflow_status") or row.get("status") or "").lower()
+  9086	
+  9087	    display_status = _rxdr20a3_display_status(canonical_status, row)
+  9088	    lock_text = _rxdr20a3_lock_for_status(canonical_status)
+  9089	
+  9090	    owner_queue = _rxdr20a3_queue_for_assignee(assigned_to)
+  9091	
+  9092	    if canonical_status in {"pending_lead_review", "pending_review", "submitted", "submitted_to_lead"}:
+  9093	        owner_queue = "soc_lead"
+  9094	
+  9095	    if canonical_status == "escalated":
+  9096	        owner_queue = "soc_l2"
+  9097	
+  9098	    # Keep closed rows attributable to the resolving analyst queue for archive display.
+  9099	    if _rxdr20a3_is_closed_status(canonical_status):
+  9100	        owner_queue = _rxdr20a3_queue_for_assignee(assigned_to)
+
+---- backend region around line 9227 ----
+  9147	    for row in queue + reviews:
+  9148	        alert_id = _rxdr20a3_alert_id(row)
+  9149	        if alert_id and alert_id not in alert_ids:
+  9150	            alert_ids.append(alert_id)
+  9151	
+  9152	    if not alert_ids:
+  9153	        return data
+  9154	
+  9155	    conn = await _rxdr20a3_connect()
+  9156	
+  9157	    try:
+  9158	        workflows = await _rxdr20a3_latest_workflows(conn, alert_ids)
+  9159	        pending_ids = await _rxdr20a3_pending_review_ids(conn, alert_ids)
+  9160	    finally:
+  9161	        await conn.close()
+  9162	
+  9163	    data["pending_reviews"] = [
+  9164	        r for r in reviews
+  9165	        if _rxdr20a3_alert_id(r) in pending_ids
+  9166	    ]
+  9167	
+  9168	    data["queue"] = [
+  9169	        _rxdr20a3_apply_workflow_to_row(row, workflows.get(_rxdr20a3_alert_id(row)), pending_ids)
+  9170	        for row in queue
+  9171	    ]
+  9172	
+  9173	    if isinstance(data.get("counts"), dict):
+  9174	        data["counts"]["pending_lead_reviews"] = len(data["pending_reviews"])
+  9175	
+  9176	    data["rxdr_fix20a3_authoritative_status"] = True
+  9177	
+  9178	    return data
+  9179	
+  9180	
+  9181	@app.middleware("http")
+  9182	async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+  9183	    path = request.url.path
+  9184	
+  9185	    if request.method.upper() != "GET" or path != "/api/soc/role-workflow/queue":
+  9186	        return await call_next(request)
+  9187	
+  9188	    response = await call_next(request)
+  9189	
+  9190	    body = b""
+  9191	    async for chunk in response.body_iterator:
+  9192	        body += chunk
+  9193	
+  9194	    headers = {
+  9195	        k: v for k, v in dict(response.headers).items()
+  9196	        if k.lower() not in {"content-length", "transfer-encoding"}
+  9197	    }
+  9198	
+  9199	    content_type = str(response.headers.get("content-type") or "")
+  9200	
+  9201	    if response.status_code != 200 or "application/json" not in content_type.lower():
+  9202	        return _RXDR20A3Response(
+  9203	            content=body,
+  9204	            status_code=response.status_code,
+  9205	            headers=headers,
+  9206	            media_type=response.media_type,
+  9207	        )
+  9208	
+  9209	    try:
+  9210	        data = _rxdr20a3_json.loads(body.decode("utf-8"))
+  9211	        data = await _rxdr20a3_canonicalize_role_queue_payload(data)
+  9212	        return _RXDR20A3JSONResponse(
+  9213	            _rxdr20a3_safe(data),
+  9214	            status_code=response.status_code,
+  9215	            headers=headers,
+  9216	        )
+  9217	    except Exception as exc:
+  9218	        return _RXDR20A3JSONResponse(
+  9219	            {
+  9220	                "schema_version": "raqeeb.soc.role_workflow.queue.fix20a3.v1",
+  9221	                "status": "error",
+  9222	                "error": "fix20a3_authoritative_queue_failed",
+  9223	                "detail": str(exc),
+  9224	            },
+  9225	            status_code=500,
+  9226	        )
+  9227	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS END
+  9228	
+  9229	# RXDR FIX 20A-4 Clear Stale Lock
+  9230	
+  9231	# RXDR FIX 20D-CORS SOC Action POST Headers
+
+---- backend region around line 9229 ----
+  9149	        if alert_id and alert_id not in alert_ids:
+  9150	            alert_ids.append(alert_id)
+  9151	
+  9152	    if not alert_ids:
+  9153	        return data
+  9154	
+  9155	    conn = await _rxdr20a3_connect()
+  9156	
+  9157	    try:
+  9158	        workflows = await _rxdr20a3_latest_workflows(conn, alert_ids)
+  9159	        pending_ids = await _rxdr20a3_pending_review_ids(conn, alert_ids)
+  9160	    finally:
+  9161	        await conn.close()
+  9162	
+  9163	    data["pending_reviews"] = [
+  9164	        r for r in reviews
+  9165	        if _rxdr20a3_alert_id(r) in pending_ids
+  9166	    ]
+  9167	
+  9168	    data["queue"] = [
+  9169	        _rxdr20a3_apply_workflow_to_row(row, workflows.get(_rxdr20a3_alert_id(row)), pending_ids)
+  9170	        for row in queue
+  9171	    ]
+  9172	
+  9173	    if isinstance(data.get("counts"), dict):
+  9174	        data["counts"]["pending_lead_reviews"] = len(data["pending_reviews"])
+  9175	
+  9176	    data["rxdr_fix20a3_authoritative_status"] = True
+  9177	
+  9178	    return data
+  9179	
+  9180	
+  9181	@app.middleware("http")
+  9182	async def rxdr_fix20a3_authoritative_role_queue_status_middleware(request, call_next):
+  9183	    path = request.url.path
+  9184	
+  9185	    if request.method.upper() != "GET" or path != "/api/soc/role-workflow/queue":
+  9186	        return await call_next(request)
+  9187	
+  9188	    response = await call_next(request)
+  9189	
+  9190	    body = b""
+  9191	    async for chunk in response.body_iterator:
+  9192	        body += chunk
+  9193	
+  9194	    headers = {
+  9195	        k: v for k, v in dict(response.headers).items()
+  9196	        if k.lower() not in {"content-length", "transfer-encoding"}
+  9197	    }
+  9198	
+  9199	    content_type = str(response.headers.get("content-type") or "")
+  9200	
+  9201	    if response.status_code != 200 or "application/json" not in content_type.lower():
+  9202	        return _RXDR20A3Response(
+  9203	            content=body,
+  9204	            status_code=response.status_code,
+  9205	            headers=headers,
+  9206	            media_type=response.media_type,
+  9207	        )
+  9208	
+  9209	    try:
+  9210	        data = _rxdr20a3_json.loads(body.decode("utf-8"))
+  9211	        data = await _rxdr20a3_canonicalize_role_queue_payload(data)
+  9212	        return _RXDR20A3JSONResponse(
+  9213	            _rxdr20a3_safe(data),
+  9214	            status_code=response.status_code,
+  9215	            headers=headers,
+  9216	        )
+  9217	    except Exception as exc:
+  9218	        return _RXDR20A3JSONResponse(
+  9219	            {
+  9220	                "schema_version": "raqeeb.soc.role_workflow.queue.fix20a3.v1",
+  9221	                "status": "error",
+  9222	                "error": "fix20a3_authoritative_queue_failed",
+  9223	                "detail": str(exc),
+  9224	            },
+  9225	            status_code=500,
+  9226	        )
+  9227	# RXDR FIX 20A-3 AUTHORITATIVE ROLE QUEUE STATUS END
+  9228	
+  9229	# RXDR FIX 20A-4 Clear Stale Lock
+  9230	
+  9231	# RXDR FIX 20D-CORS SOC Action POST Headers

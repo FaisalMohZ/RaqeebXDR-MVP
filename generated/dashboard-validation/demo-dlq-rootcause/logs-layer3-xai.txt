@@ -1,0 +1,10 @@
+layer3-xai-1  | INFO:     Started server process [1]
+layer3-xai-1  | INFO:     Waiting for application startup.
+layer3-xai-1  | INFO:     Application startup complete.
+layer3-xai-1  | INFO:     Uvicorn running on http://0.0.0.0:8086 (Press CTRL+C to quit)
+layer3-xai-1  | INFO:     172.18.0.1:53898 - "GET /health HTTP/1.1" 200 OK
+layer3-xai-1  | INFO:     172.18.0.1:53914 - "GET /explanations/recent HTTP/1.1" 200 OK
+layer3-xai-1  | INFO:     172.18.0.1:60444 - "GET /health HTTP/1.1" 200 OK
+layer3-xai-1  | INFO:     172.18.0.1:34618 - "GET /health HTTP/1.1" 200 OK
+layer3-xai-1  | INFO:     172.18.0.1:47010 - "GET /health HTTP/1.1" 200 OK
+layer3-xai-1  | INFO:     172.18.0.1:54100 - "GET /health HTTP/1.1" 200 OK

@@ -1,0 +1,66 @@
+      document.getElementById("create-response-action").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          const playbook = document.getElementById("response-playbook").value;
+          const result = await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/response-actions`, {
+            playbook_id: playbook,
+            action_type: "simulated_response",
+            title: document.getElementById("response-title").value,
+            description: document.getElementById("response-description").value,
+            requested_by: actor(),
+            actor: actor()
+          });
+          toast("Response action created");
+          await loadResponse();
+          if (result.action_id) await selectResponse(result.action_id);
+        } catch (error) {
+          setHtml("selected-response-box", errorBox("Create response action", error));
+        }
+      });
+
+      document.getElementById("approve-response").addEventListener("click", () => responsePost("approve"));
+      document.getElementById("reject-response").addEventListener("click", () => responsePost("reject"));
+      document.getElementById("execute-response").addEventListener("click", () => responsePost("execute"));
+
+      document.getElementById("run-compliance").addEventListener("click", async () => {
+        try {
+          setHtml("compliance-summary-box", "Compliance evaluation running...");
+          await post("/api/compliance/evaluate", { actor: actor() });
+          toast("Compliance evaluation completed");
+          await loadCompliance();
+        } catch (error) {
+          setHtml("compliance-summary-box", errorBox("Compliance evaluation", error));
+        }
+      });
+
+      document.getElementById("run-lifecycle").addEventListener("click", async () => {
+        try {
+          setHtml("lifecycle-summary-box", "Lifecycle snapshot running...");
+          await post("/api/lifecycle/snapshot", { actor: actor() });
+          toast("Lifecycle snapshot completed");
+          await loadCompliance();
+        } catch (error) {
+          setHtml("lifecycle-summary-box", errorBox("Lifecycle snapshot", error));
+        }
+      });
+    }
+
+    async function boot() {
+      wireEvents();
+      await checkApi();
+      await Promise.all([
+        loadDemo(),
+        loadExecutive(),
+        loadSoc(),
+        loadCases(),
+        loadResponse(),
+        loadThreat(),
+        loadCompliance(),
+        loadPlatform()
+      ]);
+    }
+
+    boot();
+  </script>
+</body>
+</html>

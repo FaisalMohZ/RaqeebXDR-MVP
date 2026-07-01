@@ -1,0 +1,3 @@
+soc_l1|RXDR-ALERT-2C6F9E74|resolved|l1-analyst-01|soc_l1
+soc_l2|RXDR-ALERT-739781E5|closed|l2-analyst-01|soc_l2
+soc_lead|RXDR-ALERT-3488BDF6|pending_lead_review|l1-analyst-01|soc_lead

@@ -1,0 +1,136 @@
+1070:         }
+1071: 
+1072:         function rxdrFix6FirstNonEmpty(values) {
+1073:           for (const v of values) {
+1074:             if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+1075:           }
+1076:           return "";
+1077:         }
+1078: 
+1079:         const rxdrFix6RawWorkflowStatus = rxdrFix6FirstNonEmpty([
+1080:           rxdrFix7QueueSnapshot.workflow_status,
+1081:           rxdrFix7QueueSnapshot.status,
+1082:           rxdrFix7QueueSnapshot.authoritative_workflow?.status,
+1083:           workflow.status,
+1084:           workflow.workflow?.status,
+1085:           alert.workflow?.status,
+1086:           alert.status,
+1087:           alert.source?.status
+1088:         ]);
+1089: 
+1090:         const rxdrFix6RawAssignedTo = rxdrFix6FirstNonEmpty([
+1091:           rxdrFix7QueueSnapshot.assigned_to,
+1092:           rxdrFix7QueueSnapshot.assigned,
+1093:           rxdrFix7QueueSnapshot.assignee,
+1094:           rxdrFix7QueueSnapshot.authoritative_workflow?.assigned_to,
+1095:           workflow.assigned_to,
+1096:           workflow.workflow?.assigned_to,
+1097:           alert.workflow?.assigned_to,
+1098:           alert.assigned_to,
+1099:           alert.assigned,
+1100:           alert.assignee
+1101:         ]);
+1102: 
+1103:         const rxdrFix6ContextStatus = rxdrFix6FirstNonEmpty([
+1104:           rxdrFix6Workflow.status,
+1105:           rxdrFix6Case.status
+1106:         ]);
+1107: 
+1108:         const rxdrFix6ContextAssignedTo = rxdrFix6FirstNonEmpty([
+1109:           rxdrFix6Workflow.assigned_to,
+1110:           rxdrFix6Case.assigned_to
+1111:         ]);
+1112: 
+1113:         const rxdrFix6HasCase =
+1114:           Boolean(rxdrFix6CaseContext.case_exists) ||
+1115:           Boolean(rxdrFix6CaseContext.case_id) ||
+1116:           Boolean(rxdrFix6Case.case_id) ||
+1117:           Boolean(rxdrFix6Workflow.case_id);
+1118: 
+1119:         const rxdrFix6HasPendingLeadReview = rxdrFix6Reviews.some(r => {
+1120:           const reviewStatus = rxdrFix6Norm(r.review_status);
+1121:           const decision = rxdrFix6Norm(r.decision);
+1122:           return reviewStatus === "pending_review" ||
+1123:                  decision === "closure_requested" ||
+1124:                  decision === "false_positive_requested";
+1125:         });
+1126: 
+1127:         const rxdrFix6HasApprovedLeadReview = rxdrFix6Reviews.some(r => {
+1128:           return rxdrFix6Norm(r.review_status) === "approved";
+1129:         });
+1130: 
+1131:         function rxdrFix6EffectiveStatus() {
+1132:           const raw = rxdrFix6Norm(rxdrFix6RawWorkflowStatus);
+1133:           const ctx = rxdrFix6Norm(rxdrFix6ContextStatus);
+1134: 
+1135:           // SOC Lead review overrides stale raw workflow values.
+1136:           if (rxdrFix6HasPendingLeadReview || ctx === "pending_lead_review") {
+1137:             return "pending_lead_review";
+1138:           }
+1139: 
+1140:           // Final states only after SOC Lead approval/context.
+1141:           if (rxdrFix6HasApprovedLeadReview && (ctx === "resolved" || ctx === "false_positive")) {
+1142:             return ctx;
+1143:           }
+1144: 
+1145:           if (ctx === "closed_approved") return "resolved";
+1146:           if (ctx === "closed_false_positive") return "false_positive";
+1147: 
+1148:           // Important fix:
+1149:           // If selected-alert context only defaults to "new" but raw workflow says investigating/escalated,
+1150:           // the analyst workflow state is more useful for Workbench.
+1151:           if ((!rxdrFix6HasCase || ctx === "new" || ctx === "open" || ctx === "") && raw && raw !== "new") {
+1152:             if (raw === "resolved" && !rxdrFix6HasApprovedLeadReview) {
+1153:               return "pending_lead_review";
+1154:             }
+1155:             return raw;
+1156:           }
+1157: 
+1158:           if (ctx) return ctx;
+1159:           if (raw) return raw;
+1160:           return "new";
+1161:         }
+1162: 
+1163:         function rxdrFix6EffectiveAssignedTo() {
+1164:           const rawAssigned = String(rxdrFix6RawAssignedTo || "").trim();
+1165:           const ctxAssigned = String(rxdrFix6ContextAssignedTo || "").trim();
+1166:           const status = rxdrFix6Norm(rxdrFix6EffectiveStatus());
+1167: 
+1168:           if (ctxAssigned && ctxAssigned.toLowerCase() !== "unassigned") {
+1169:             // If context is only default L1 but raw workflow clearly shows L2, keep L2.
+1170:             if (
+1171:               ctxAssigned === "l1-analyst-01" &&
+1172:               rawAssigned.toLowerCase().indexOf("l2") === 0 &&
+1173:               (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0 || status === "investigating")
+1174:             ) {
+1175:               return rawAssigned;
+1176:             }
+1177:             return ctxAssigned;
+1178:           }
+1179: 
+1180:           if (rawAssigned && rawAssigned.toLowerCase() !== "unassigned") {
+1181:             return rawAssigned;
+1182:           }
+1183: 
+1184:           if (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0) {
+1185:             return "l2-analyst-01";
+1186:           }
+1187: 
+1188:           return "l1-analyst-01";
+1189:         }
+1190: 
+1191:         const rxdrFix4SelectedContext = rxdrFix6SelectedContext;
+1192:         const rxdrFix4WorkflowStatus = rxdrFix6EffectiveStatus();
+1193:         const rxdrFix4AssignedTo = rxdrFix6EffectiveAssignedTo();
+1194: 
+1195:         setHtml("investigation-context", kv([
+1196:           ["Alert", id],
+1197:           ["Rule", alert.rule_name || "not loaded"],
+1198:           ["Severity", alert.severity || "not loaded"],
+1199:           ["Risk", alert.risk_score ?? "not loaded"],
+1200:           ["MITRE", alert.mitre?.technique || "not loaded"],
+1201:           ["Workflow Status", rxdrFix4WorkflowStatus],
+1202:           ["Assigned To", rxdrFix4AssignedTo]
+1203:         ]));
+1204:         setText("investigation-raw", JSON.stringify({
+1205:           alert,

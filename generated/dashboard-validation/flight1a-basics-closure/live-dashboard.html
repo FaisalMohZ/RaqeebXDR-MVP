@@ -1,0 +1,2140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Raqeeb XDR - SOC/XDR Command Center</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1b2f;
+      --panel2: #10243d;
+      --line: #233a5e;
+      --text: #e8f1ff;
+      --muted: #91a8c8;
+      --accent: #3b82f6;
+      --accent2: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --soft: rgba(255,255,255,.06);
+      --shadow: 0 18px 45px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top left, #10213b 0, #07111f 42%, #050b14 100%);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 1px solid #3767aa;
+      background: linear-gradient(180deg, #2f6df3, #1d4ed8);
+      color: white;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    button.secondary {
+      background: #111f35;
+      border-color: #2d456b;
+      color: var(--text);
+    }
+
+    button.danger {
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      border-color: #dc2626;
+    }
+
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    input, select, textarea {
+      background: #081426;
+      border: 1px solid #263e62;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 10px;
+      width: 100%;
+    }
+
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      background: rgba(6, 14, 26, .94);
+      padding: 22px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: -.03em;
+    }
+
+    .brand p {
+      margin: 8px 0 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .nav button {
+      text-align: left;
+      background: transparent;
+      border-color: transparent;
+      color: #c8d7ee;
+      padding: 11px 12px;
+    }
+
+    .nav button.active {
+      background: linear-gradient(90deg, rgba(59,130,246,.95), rgba(34,197,94,.35));
+      border-color: #4678c8;
+      color: white;
+      box-shadow: 0 8px 28px rgba(59,130,246,.18);
+    }
+
+    .main {
+      min-width: 0;
+      padding: 20px 24px 40px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1.2fr 160px 170px 170px 120px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 14px;
+      background: rgba(13,27,47,.86);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(34,197,94,.12);
+      border: 1px solid rgba(34,197,94,.35);
+      color: #bbf7d0;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent2);
+      box-shadow: 0 0 18px var(--accent2);
+    }
+
+    .hero {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .hero h2 {
+      margin: 0;
+      font-size: 30px;
+      letter-spacing: -.035em;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .card {
+      background: rgba(13,27,47,.92);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: #d9e8ff;
+    }
+
+    .metric {
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: -.04em;
+      margin: 8px 0;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 4px 8px;
+      border: 1px solid #2d456b;
+      background: rgba(255,255,255,.05);
+      color: #cddbf0;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge.good { color: #bbf7d0; border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.12); }
+    .badge.warn { color: #fde68a; border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.12); }
+    .badge.bad { color: #fecaca; border-color: rgba(239,68,68,.35); background: rgba(239,68,68,.12); }
+    .badge.info { color: #bfdbfe; border-color: rgba(59,130,246,.35); background: rgba(59,130,246,.12); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, .65fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-bottom: 1px solid rgba(255,255,255,.075);
+      padding: 10px 9px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      color: #bcd0ec;
+      background: rgba(255,255,255,.045);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .045em;
+    }
+
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: rgba(59,130,246,.10); }
+    tr.selected { background: rgba(34,197,94,.12); }
+
+    pre {
+      white-space: pre-wrap;
+      overflow: auto;
+      max-height: 460px;
+      margin: 0;
+      background: #050b14;
+      border: 1px solid #1f3558;
+      border-radius: 12px;
+      padding: 12px;
+      color: #dbeafe;
+      font-size: 12px;
+    }
+
+    .notice {
+      border: 1px solid rgba(245,158,11,.35);
+      background: rgba(245,158,11,.10);
+      color: #fde68a;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .error {
+      border: 1px solid rgba(239,68,68,.35);
+      background: rgba(239,68,68,.10);
+      color: #fecaca;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .ok {
+      border: 1px solid rgba(34,197,94,.35);
+      background: rgba(34,197,94,.10);
+      color: #bbf7d0;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      right: 18px;
+      top: 18px;
+      display: grid;
+      gap: 8px;
+      z-index: 50;
+      max-width: 420px;
+    }
+
+    .toast {
+      background: #0d1b2f;
+      border: 1px solid #2d456b;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .toast.good { border-color: rgba(34,197,94,.45); }
+    .toast.bad { border-color: rgba(239,68,68,.45); }
+
+    @media (max-width: 1100px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; }
+      .topbar, .split, .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Raqeeb XDR</h1>
+        <p>Intelligent Log Management and SOC/XDR Control Plane</p>
+        <div class="status-pill"><span class="dot"></span><span id="api-status">API checking</span></div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="active" data-view="demo">Demo Control</button>
+        <button data-view="executive">Executive Overview</button>
+        <button data-view="soc">SOC Analyst Queue</button>
+        <button data-view="investigation">Investigation Workbench</button>
+        <button data-view="cases">Case & Evidence</button>
+        <button data-view="response">Response Governance</button>
+        <button data-view="threat">Threat Intel & ML/XAI</button>
+        <button data-view="compliance">Compliance & Lifecycle</button>
+        <button data-view="platform">Platform Admin & Detection Ops</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <strong id="current-view-title">Demo Control</strong>
+          <div class="muted small">API: <span id="api-base-label"></span></div>
+        </div>
+        <select id="data-scope">
+          <option value="all">All Data</option>
+          <option value="demo">Demo Only</option>
+          <option value="real">Real Only</option>
+        </select>
+        <select id="active-role">
+          <option value="l1-analyst-01">SOC Analyst L1</option>
+          <option value="l2-analyst-01">SOC Analyst L2</option>
+          <option value="soc-lead-01">SOC Lead</option>
+          <option value="incident-commander-01">Incident Commander</option>
+          <option value="platform-admin-01">Platform Admin</option>
+        </select>
+        <select id="time-range">
+          <option value="24h">Last 24h</option>
+          <option value="1h">Last 1h</option>
+          <option value="7d">Last 7d</option>
+          <option value="30d">Last 30d</option>
+          <option value="all">All Time</option>
+        </select>
+        <button id="refresh-current">Refresh</button>
+      </section>
+
+      <section class="view active" id="view-demo">
+        <div class="hero">
+          <h2>Demo Control</h2>
+          <p>Run and validate the repeatable telemetry-to-response demo journey.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Demo Status</h3>
+            <div id="demo-status">Loading...</div>
+            <div class="actions">
+              <button id="demo-refresh">Refresh Status</button>
+              <button class="danger" id="demo-reset">Reset Demo Data</button>
+              <button id="demo-run-full">Run Full Demo</button>
+              <button class="secondary" id="demo-bruteforce">Run Brute Force</button>
+              <button class="secondary" id="demo-staging">Run Data Staging</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Pipeline Status</h3>
+            <div id="demo-pipeline">Loading...</div>
+          </article>
+
+          <article class="card" style="grid-column:1/-1">
+            <h3>Demo Action Output</h3>
+            <pre id="demo-output">No demo action executed from this browser session.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-executive">
+        <div class="hero">
+          <h2>Executive Overview</h2>
+          <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
+        </div>
+
+        <div class="grid four" id="executive-cards"></div>
+
+        <div class="grid two" style="margin-top:14px">
+          <article class="card">
+            <h3>Operational Summary</h3>
+            <div id="executive-summary"></div>
+          </article>
+          <article class="card">
+            <h3>Top Active Alerts</h3>
+            <div id="executive-alerts"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-soc">
+        <div class="hero">
+          <h2>SOC Analyst Queue</h2>
+          <p>Select, assign, investigate, and update alert workflow state.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Alert Queue</h3>
+            <div id="soc-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Alert Workflow</h3>
+            <div id="selected-alert-box" class="notice">No alert selected.</div>
+            <div class="form-row">
+              <button id="assign-alert">Assign to Current Analyst</button>
+              <button class="secondary" id="set-investigating">Set Investigating</button>
+            </div>
+            <div class="form-row">
+              <select id="alert-status">
+                <option value="new">new</option>
+                <option value="assigned">assigned</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="resolved">resolved</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-alert-status">Set Status</button>
+            </div>
+            <textarea id="alert-note" placeholder="Add analyst note"></textarea>
+            <div class="actions"><button id="add-alert-note">Add Note</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-investigation">
+        <div class="hero">
+          <h2>Investigation Workbench</h2>
+          <p>Deep context for the selected alert. Lineage is shown honestly as unavailable until the endpoint exists.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Selected Alert Context</h3>
+            <div id="investigation-context">No alert selected.</div>
+          </article>
+          <article class="card">
+            <h3>Lineage Status</h3>
+            <div class="notice">Current route inventory does not expose <strong>GET /api/lineage/alert/{alert_id}</strong>. This panel will not fake lineage.</div>
+          </article>
+          <article class="card" style="grid-column:1/-1">
+            <h3>Raw Alert / Workflow Detail</h3>
+            <pre id="investigation-raw">No alert selected.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-cases">
+        <div class="hero">
+          <h2>Case & Evidence</h2>
+          <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Cases</h3>
+            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+            <div id="cases-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Case</h3>
+            <div id="selected-case-box" class="notice">No case selected.</div>
+            <div class="form-row">
+              <select id="case-status">
+                <option value="open">open</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-case-status">Set Case Status</button>
+            </div>
+            <textarea id="case-note" placeholder="Add case note"></textarea>
+            <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+            <input id="evidence-title" placeholder="Evidence title">
+            <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-response">
+        <div class="hero">
+          <h2>Response Governance</h2>
+          <p>Human-approved simulated response actions. No destructive containment is executed.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Playbooks</h3>
+            <div id="playbooks-box">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Create Response Action</h3>
+            <div class="muted small">Requires selected case.</div>
+            <select id="response-playbook">
+              <option value="PBK-CONTAIN-HOST-SIM">PBK-CONTAIN-HOST-SIM</option>
+              <option value="PBK-BLOCK-IP-SIM">PBK-BLOCK-IP-SIM</option>
+              <option value="PBK-DISABLE-USER-SIM">PBK-DISABLE-USER-SIM</option>
+              <option value="PBK-COLLECT-FORENSICS-SIM">PBK-COLLECT-FORENSICS-SIM</option>
+            </select>
+            <input id="response-title" placeholder="Response action title" value="Simulated governed response">
+            <textarea id="response-description" placeholder="Response action description">Request approval for simulated response action.</textarea>
+            <div class="actions"><button id="create-response-action">Create Action</button></div>
+          </article>
+          <article class="card" style="grid-column:1/-1">
+            <h3>Response Actions</h3>
+            <div id="response-actions-table">Loading...</div>
+          </article>
+          <article class="card" style="grid-column:1/-1">
+            <h3>Selected Response Action</h3>
+            <div id="selected-response-box" class="notice">No response action selected.</div>
+            <div class="actions">
+              <button id="approve-response">Approve</button>
+              <button class="danger" id="reject-response">Reject</button>
+              <button class="secondary" id="execute-response">Execute Simulated</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-threat">
+        <div class="hero">
+          <h2>Threat Intel & ML/XAI</h2>
+          <p>Threat-intel matches, model card, XAI index evidence, tuning recommendations, and suppressions.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Signal Counts</h3>
+            <div id="threat-signal-counts">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Model Card</h3>
+            <div id="model-card-box">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Tuning Recommendations</h3>
+            <div id="tuning-box">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Suppression Rules</h3>
+            <div id="suppression-box">Loading...</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-compliance">
+        <div class="hero">
+          <h2>Compliance & Lifecycle</h2>
+          <p>Evidence-backed controls and storage/lifecycle posture.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Compliance Summary</h3>
+            <div class="actions"><button id="run-compliance">Run Compliance Evaluation</button></div>
+            <div id="compliance-summary-box">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Compliance Controls</h3>
+            <div id="compliance-controls-box">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Lifecycle Summary</h3>
+            <div class="actions"><button id="run-lifecycle">Generate Lifecycle Snapshot</button></div>
+            <div id="lifecycle-summary-box">Loading...</div>
+          </article>
+          <article class="card">
+            <h3>Index Inventory</h3>
+            <div id="indices-box">Loading...</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-platform">
+        <div class="hero">
+          <h2>Platform Admin & Detection Operations</h2>
+          <p>Runtime health, source health, connectors, GitOps, tuning, and suppression visibility.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card"><h3>Service Health</h3><div id="health-box">Loading...</div></article>
+          <article class="card"><h3>Pipeline Status</h3><div id="pipeline-box">Loading...</div></article>
+          <article class="card"><h3>Connector Catalog</h3><div id="connector-catalog-box">Loading...</div></article>
+          <article class="card"><h3>Connector Health</h3><div id="connector-health-box">Loading...</div></article>
+          <article class="card"><h3>Source Health</h3><div id="source-health-box">Loading...</div></article>
+          <article class="card"><h3>GitOps Status</h3><div id="gitops-box">Loading...</div></article>
+          <article class="card"><h3>Detection Tuning</h3><div id="platform-tuning-box">Loading...</div></article>
+          <article class="card"><h3>Suppressions</h3><div id="platform-suppressions-box">Loading...</div></article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const API_BASE = (() => {
+      const params = new URLSearchParams(window.location.search);
+      const override = params.get("api");
+      if (override) return override.replace(/\/$/, "");
+      return `${window.location.protocol}//${window.location.hostname}:8080`;
+    })();
+
+    const state = {
+      lastDemoRunId: localStorage.getItem("rxdr.lastDemoRunId") || "",
+      view: "demo",
+      alerts: [],
+      cases: [],
+      responses: [],
+      selectedAlertId: null,
+      selectedCaseId: null,
+      selectedResponseActionId: null
+    };
+
+    document.getElementById("api-base-label").textContent = API_BASE;
+
+    function esc(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function toast(message, type = "good") {
+      const wrap = document.getElementById("toast-wrap");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function setHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
+    function setText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function kv(rows) {
+      return `<table><tbody>${rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table>`;
+    }
+
+    function jsonBlock(value) {
+      return `<pre>${esc(JSON.stringify(value, null, 2))}</pre>`;
+    }
+
+    function errorBox(label, error) {
+      return `<div class="error"><strong>${esc(label)}</strong><br>${esc(error.message || error)}</div>`;
+    }
+
+    function emptyBox(text) {
+      return `<div class="notice">${esc(text)}</div>`;
+    }
+
+    function table(items, columns, emptyText) {
+      if (!Array.isArray(items) || items.length === 0) return emptyBox(emptyText || "No data returned.");
+      return `<table><thead><tr>${columns.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr></thead><tbody>${
+        items.map(item => `<tr class="${cclass(item)}" data-row-id="${esc(rowId(item))}">${
+          columns.map(c => `<td>${c.html ? c.html(item) : esc(c.value(item))}</td>`).join("")
+        }</tr>`).join("")
+      }</tbody></table>`;
+    }
+
+    function cclass(item) {
+      return item && (item.display_id || item.case_id || item.action_id) ? "clickable" : "";
+    }
+
+    function rowId(item) {
+      return item.display_id || item.case_id || item.action_id || item.id || "";
+    }
+
+    function badge(value, kind = "info") {
+      return `<span class="badge ${kind}">${esc(value)}</span>`;
+    }
+
+    function buildUrl(path) {
+      const url = new URL(`${API_BASE}${path}`);
+      const scope = document.getElementById("data-scope").value;
+      if (scope !== "all" && !url.searchParams.has("data_origin")) url.searchParams.set("data_origin", scope);
+      return url.toString();
+    }
+
+    async function api(path, options = {}) {
+      const url = String(path).startsWith("http") ? path : buildUrl(path);
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        const text = await response.text().catch(() => "");
+        throw new Error(`${path} failed with HTTP ${response.status}${text ? ": " + text.slice(0, 180) : ""}`);
+      }
+      return await response.json();
+    }
+
+    async function get(path) {
+      return await api(path);
+    }
+
+    async function post(path, body = {}) {
+      return await api(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+    }
+
+    function actor() {
+      return document.getElementById("active-role").value;
+    }
+
+    async function safe(path, fallback) {
+      try { return await get(path); }
+      catch (error) { return { ...fallback, _error: error.message }; }
+    }
+
+    function setView(view) {
+      state.view = view;
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${view}`).classList.add("active");
+
+      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      const label = document.querySelector(`.nav button[data-view="${view}"]`)?.textContent || view;
+      document.getElementById("current-view-title").textContent = label;
+
+      loadView(view);
+    }
+
+    async function checkApi() {
+      try {
+        const health = await get("/health");
+        document.getElementById("api-status").textContent = health.status || "healthy";
+      } catch (error) {
+        document.getElementById("api-status").textContent = "API unavailable";
+      }
+    }
+
+    async function loadDemo() {
+      try {
+        const [status, pipeline] = await Promise.all([
+          safe("/api/demo/status", {}),
+          safe("/api/system/pipeline/status", {})
+        ]);
+        setHtml("demo-status", kv([
+          ["Status", status.status || status.demo_status || status._error || "available"],
+          ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
+          ["last_dashboard_demo_run_id", state.lastDemoRunId || localStorage.getItem("rxdr.lastDemoRunId") || "not captured yet"],
+          ["Service", status.service || "dashboard-api"],
+          ["Schema", status.schema_version || "not reported"]
+        ]) + jsonBlock(status));
+        setHtml("demo-pipeline", jsonBlock(pipeline));
+      } catch (error) {
+        setHtml("demo-status", errorBox("Demo Control", error));
+      }
+    }
+
+    async function runDemoAction(label, path, body = {}) {
+      setText("demo-output", `${label} running...`);
+      try {
+        const result = await post(path, body);
+
+        const returnedRunId =
+          result.demo_run_id ||
+          result.current_demo_run_id ||
+          result.run_id ||
+          body.demo_run_id ||
+          "";
+
+        if (returnedRunId) {
+          state.lastDemoRunId = returnedRunId;
+          localStorage.setItem("rxdr.lastDemoRunId", returnedRunId);
+        }
+
+        setText("demo-output", JSON.stringify(result, null, 2));
+        toast(`${label} completed`);
+
+        await Promise.all([
+          loadDemo(),
+          loadExecutive(),
+          loadSoc(),
+          loadCases(),
+          loadResponse(),
+          loadThreat(),
+          loadCompliance(),
+          loadPlatform()
+        ]);
+
+        return result;
+      } catch (error) {
+        setText("demo-output", `${label} failed: ${error.message}`);
+        toast(`${label} failed`, "bad");
+        throw error;
+      }
+    }
+
+    async function loadExecutive() {
+      const [soc, cases, actions, compliance, lifecycle, connectors, tuning, suppressions] = await Promise.all([
+        safe("/api/soc/workbench?limit=10", { count: null, alerts: [] }),
+        safe("/api/cases?limit=10", { count: null, cases: [] }),
+        safe("/api/response/actions?limit=25", { count: null, actions: [] }),
+        safe("/api/compliance/summary?limit=5", { count: null, evaluations: [] }),
+        safe("/api/lifecycle/indices", { count: null, indices: [] }),
+        safe("/api/connectors/health", { checks: [] }),
+        safe("/api/tuning/recommendations", { recommendations: [] }),
+        safe("/api/suppressions/rules", { rules: [] })
+      ]);
+
+      const latestCompliance = compliance.evaluations?.[0] || {};
+      const alerts = soc.alerts || [];
+      const high = alerts.filter(a => String(a.severity).toLowerCase() === "high").length;
+      const activeCases = (cases.cases || []).filter(c => !["closed", "resolved"].includes(String(c.status).toLowerCase())).length;
+      const connectorCount = (connectors.checks || connectors.connectors || []).length;
+      const tuningCount = (tuning.recommendations || tuning.items || []).length;
+      const suppressionCount = (suppressions.rules || suppressions.suppressions || suppressions.items || []).length;
+
+      const cards = [
+        ["Open Alerts", soc.count ?? "Unavailable", `${high} high severity`, "bad"],
+        ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
+        ["Governed Actions", actions.count ?? "Unavailable", "human-approved simulated response", "info"],
+        ["Compliance Score", latestCompliance.score ?? "Unavailable", `${latestCompliance.passed_controls ?? 0} controls passed`, "good"],
+        ["Lifecycle Indices", lifecycle.count ?? "Unavailable", `${lifecycle.total_docs ?? "?"} docs`, "info"],
+        ["Storage Footprint", lifecycle.total_store_bytes ?? "Unavailable", "OpenSearch store bytes", "info"],
+        ["Connectors", connectorCount || "Unavailable", "connector health records", "good"],
+        ["Tuning/Suppressions", `${tuningCount}/${suppressionCount}`, "recommendations / rules", "warn"]
+      ];
+
+      setHtml("executive-cards", cards.map(([title, value, sub, kind]) => `
+        <article class="card">
+          <h3>${esc(title)}</h3>
+          <div class="metric">${esc(value)}</div>
+          <div class="muted">${esc(sub)}</div>
+          <div style="margin-top:10px">${badge(kind, kind)}</div>
+        </article>
+      `).join(""));
+
+      setHtml("executive-summary", kv([
+        ["Alerts", soc.count ?? soc._error ?? "Unavailable"],
+        ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+        ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
+        ["Compliance evaluations", compliance.count ?? compliance._error ?? "Unavailable"],
+        ["Lifecycle indices", lifecycle.count ?? lifecycle._error ?? "Unavailable"],
+        ["Tuning recommendations", tuningCount],
+        ["Suppression rules", suppressionCount]
+      ]));
+
+      setHtml("executive-alerts", table(alerts.slice(0, 5), [
+        { label: "Alert", value: a => a.display_id },
+        { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+        { label: "Rule", value: a => a.rule_name },
+        { label: "Risk", value: a => a.risk_score ?? "" }
+      ], "No alerts returned."));
+    }
+
+    async function loadSoc() {
+      try {
+        const data = await get("/api/soc/workbench?limit=25");
+        state.alerts = data.alerts || [];
+        setHtml("soc-table", table(state.alerts, [
+          { label: "Alert", value: a => a.display_id },
+          { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+          { label: "Risk", value: a => a.risk_score ?? "" },
+          { label: "Rule", value: a => a.rule_name },
+          { label: "MITRE", value: a => a.mitre?.technique || "" },
+          { label: "Workflow", value: a => a.workflow?.status || a.status || "" },
+          { label: "Assigned", value: a => a.workflow?.assigned_to || "unassigned" }
+        ], "No alerts returned."));
+
+        document.querySelectorAll("#soc-table tr.clickable").forEach(row => {
+          row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+        });
+      } catch (error) {
+        setHtml("soc-table", errorBox("SOC Workbench", error));
+      }
+    }
+
+    async function selectAlert(displayId) {
+      state.selectedAlertId = displayId;
+      const alert = state.alerts.find(a => a.display_id === displayId) || {};
+      setHtml("selected-alert-box", kv([
+        ["Selected Alert", displayId],
+        ["Rule", alert.rule_name || ""],
+        ["Severity", alert.severity || ""],
+        ["MITRE", alert.mitre?.technique || ""],
+        ["Workflow", alert.workflow?.status || alert.status || ""],
+        ["Assigned", alert.workflow?.assigned_to || "unassigned"]
+      ]));
+      toast(`Selected alert ${displayId}`);
+      await loadInvestigation();
+    }
+
+    async function loadInvestigation() {
+      const id = state.selectedAlertId;
+      if (!id) {
+        setHtml("investigation-context", emptyBox("Select an alert from SOC Analyst Queue first."));
+        setText("investigation-raw", "No alert selected.");
+        return;
+      }
+
+      const alert = state.alerts.find(a => a.display_id === id) || {};
+      try {
+        const workflow = await safe(`/api/workflow/alerts/${encodeURIComponent(id)}`, {});
+        setHtml("investigation-context", kv([
+          ["Alert", id],
+          ["Rule", alert.rule_name || "not loaded"],
+          ["Severity", alert.severity || "not loaded"],
+          ["Risk", alert.risk_score ?? "not loaded"],
+          ["MITRE", alert.mitre?.technique || "not loaded"],
+          ["Workflow Status", workflow.status || workflow.workflow?.status || alert.workflow?.status || "not reported"],
+          ["Assigned To", workflow.assigned_to || workflow.workflow?.assigned_to || alert.workflow?.assigned_to || "unassigned"]
+        ]));
+        setText("investigation-raw", JSON.stringify({ alert, workflow }, null, 2));
+      } catch (error) {
+        setHtml("investigation-context", errorBox("Investigation", error));
+      }
+    }
+
+    async function workflowPost(action, body) {
+      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+      try {
+        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+        toast(`Alert ${action} completed`);
+        await loadSoc();
+        await selectAlert(state.selectedAlertId);
+        return result;
+      } catch (error) {
+        toast(`${action} failed`, "bad");
+        setHtml("selected-alert-box", errorBox(`Alert ${action}`, error));
+      }
+    }
+
+    async function loadCases() {
+      try {
+        const data = await get("/api/cases?limit=25");
+        state.cases = data.cases || [];
+        setHtml("cases-table", table(state.cases, [
+          { label: "Case", value: c => c.case_id },
+          { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+          { label: "Priority", value: c => c.priority || c.severity || "" },
+          { label: "Title", value: c => c.title || "" },
+          { label: "Alert", value: c => c.source_alert_id || "" },
+          { label: "Evidence", value: c => c.evidence_count ?? 0 }
+        ], "No cases returned."));
+
+        document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+          row.addEventListener("click", () => selectCase(row.dataset.rowId));
+        });
+      } catch (error) {
+        setHtml("cases-table", errorBox("Cases", error));
+      }
+    }
+
+    async function selectCase(caseId) {
+      state.selectedCaseId = caseId;
+      try {
+        const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+        setHtml("selected-case-box", kv([
+          ["Case", caseId],
+          ["Status", data.status || data.case?.status || ""],
+          ["Assigned", data.assigned_to || data.case?.assigned_to || ""],
+          ["Severity", data.severity || data.case?.severity || ""],
+          ["Title", data.title || data.case?.title || ""]
+        ]) + jsonBlock(data));
+        toast(`Selected case ${caseId}`);
+      } catch (error) {
+        setHtml("selected-case-box", errorBox("Case detail", error));
+      }
+    }
+
+    async function loadResponse() {
+      const [playbooks, actions] = await Promise.all([
+        safe("/api/response/playbooks", { playbooks: [] }),
+        safe("/api/response/actions?limit=25", { actions: [] })
+      ]);
+
+      const playbookList = playbooks.playbooks || playbooks.items || [];
+      setHtml("playbooks-box", table(playbookList, [
+        { label: "Playbook", value: p => p.playbook_id || p.id },
+        { label: "Name", value: p => p.name || p.title || "" },
+        { label: "Type", value: p => p.action_type || p.type || "" }
+      ], "No playbooks returned."));
+
+      state.responses = actions.actions || [];
+      setHtml("response-actions-table", table(state.responses, [
+        { label: "Action", value: a => a.action_id },
+        { label: "Case", value: a => a.case_id },
+        { label: "Playbook", value: a => a.playbook_id },
+        { label: "Status", html: a => badge(a.status, a.status === "executed_simulated" ? "good" : "warn") },
+        { label: "Approval", value: a => a.approval_status || "" }
+      ], "No response actions returned."));
+
+      document.querySelectorAll("#response-actions-table tr.clickable").forEach(row => {
+        row.addEventListener("click", () => selectResponse(row.dataset.rowId));
+      });
+    }
+
+    async function selectResponse(actionId) {
+      state.selectedResponseActionId = actionId;
+      try {
+        const data = await get(`/api/response/actions/${encodeURIComponent(actionId)}`);
+        setHtml("selected-response-box", kv([
+          ["Action", actionId],
+          ["Status", data.status || data.action?.status || ""],
+          ["Approval", data.approval_status || data.action?.approval_status || ""],
+          ["Case", data.case_id || data.action?.case_id || ""],
+          ["Playbook", data.playbook_id || data.action?.playbook_id || ""]
+        ]) + jsonBlock(data));
+        toast(`Selected response ${actionId}`);
+      } catch (error) {
+        setHtml("selected-response-box", errorBox("Response detail", error));
+      }
+    }
+
+    async function responsePost(action) {
+      if (!state.selectedResponseActionId) return toast("Select a response action first", "bad");
+      try {
+        const result = await post(`/api/response/actions/${encodeURIComponent(state.selectedResponseActionId)}/${action}`, {
+          actor: actor(),
+          approved_by: actor(),
+          executed_by: actor(),
+          reason: "Phase 12 dashboard action"
+        });
+        toast(`Response ${action} completed`);
+        await loadResponse();
+        await selectResponse(state.selectedResponseActionId);
+        return result;
+      } catch (error) {
+        toast(`Response ${action} failed`, "bad");
+        setHtml("selected-response-box", errorBox(`Response ${action}`, error));
+      }
+    }
+
+    async function loadThreat() {
+      const [model, lifecycle, tuning, suppressions] = await Promise.all([
+        safe("/api/ml/model-card", {}),
+        safe("/api/lifecycle/indices", { indices: [] }),
+        safe("/api/tuning/recommendations", { recommendations: [] }),
+        safe("/api/suppressions/rules", { rules: [] })
+      ]);
+
+      const indices = lifecycle.indices || [];
+      const byName = name => indices.find(i => i.index === name) || {};
+      setHtml("threat-signal-counts", kv([
+        ["TI matches", byName("sec-ti-matches-000001").docs_count ?? "not reported"],
+        ["ML findings", byName("sec-ml-000001").docs_count ?? "not reported"],
+        ["XAI explanations", byName("sec-xai-000001").docs_count ?? "not reported"],
+        ["NLP findings", byName("sec-nlp-000001").docs_count ?? "not reported"]
+      ]));
+
+      setHtml("model-card-box", model._error ? errorBox("Model card", model._error) : jsonBlock(model));
+
+      const recs = tuning.recommendations || tuning.items || [];
+      setHtml("tuning-box", table(recs, [
+        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+        { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
+        { label: "Status", value: r => r.status || r.state || "candidate" }
+      ], "No tuning recommendations returned."));
+
+      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+      setHtml("suppression-box", table(rules, [
+        { label: "Suppression", value: r => r.suppression_id || r.id || "n/a" },
+        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+        { label: "Active", value: r => r.active ?? r.status ?? "n/a" },
+        { label: "Hits", value: r => r.hit_count ?? 0 }
+      ], "No suppression rules returned."));
+    }
+
+    async function loadCompliance() {
+      const [summary, controls, lifecycle, indices] = await Promise.all([
+        safe("/api/compliance/summary?limit=5", { evaluations: [] }),
+        safe("/api/compliance/controls", { controls: [] }),
+        safe("/api/lifecycle/summary?limit=5", {}),
+        safe("/api/lifecycle/indices", { indices: [] })
+      ]);
+
+      const latest = summary.evaluations?.[0] || {};
+      setHtml("compliance-summary-box", kv([
+        ["Evaluations", summary.count ?? "Unavailable"],
+        ["Latest Score", latest.score ?? "not evaluated"],
+        ["Status", latest.status ?? "not reported"],
+        ["Framework", latest.framework ?? "not reported"],
+        ["Passed Controls", latest.passed_controls ?? "not reported"],
+        ["Failed Controls", latest.failed_controls ?? "not reported"]
+      ]));
+
+      const controlRows = controls.controls || controls.results || latest.results || [];
+      setHtml("compliance-controls-box", table(controlRows, [
+        { label: "Control", value: c => c.control_id || c.id || "" },
+        { label: "Name", value: c => c.name || c.domain || "" },
+        { label: "Status", html: c => badge(c.status || "unknown", c.status === "passed" ? "good" : "warn") },
+        { label: "Frameworks", value: c => Array.isArray(c.mapped_frameworks) ? c.mapped_frameworks.join(", ") : "" }
+      ], "No controls returned."));
+
+      setHtml("lifecycle-summary-box", jsonBlock(lifecycle));
+      setHtml("indices-box", kv([
+        ["Index Count", indices.count ?? indices.indices?.length ?? 0],
+        ["Total Docs", indices.total_docs ?? "not reported"],
+        ["Total Store Bytes", indices.total_store_bytes ?? "not reported"]
+      ]) + table((indices.indices || []).slice(0, 25), [
+        { label: "Index", value: i => i.index },
+        { label: "Health", value: i => i.health },
+        { label: "Docs", value: i => i.docs_count },
+        { label: "Bytes", value: i => i.store_bytes },
+        { label: "Tier", value: i => i.tier || "hot" }
+      ], "No index inventory returned."));
+    }
+
+    async function loadPlatform() {
+      const [health, pipeline, catalog, connHealth, source, gitops, tuning, suppressions] = await Promise.all([
+        safe("/api/health/services", {}),
+        safe("/api/system/pipeline/status", {}),
+        safe("/api/connectors/catalog", {}),
+        safe("/api/connectors/health", {}),
+        safe("/api/source-health/summary", {}),
+        safe("/api/gitops/status", {}),
+        safe("/api/tuning/recommendations", { recommendations: [] }),
+        safe("/api/suppressions/rules", { rules: [] })
+      ]);
+
+      setHtml("health-box", jsonBlock(health));
+      setHtml("pipeline-box", jsonBlock(pipeline));
+      setHtml("source-health-box", jsonBlock(source));
+      setHtml("gitops-box", jsonBlock(gitops));
+
+      const catalogItems = catalog.connectors || catalog.catalog || catalog.items || [];
+      setHtml("connector-catalog-box", table(catalogItems, [
+        { label: "Connector", value: c => c.name || c.connector_id || c.id || "" },
+        { label: "Mode", value: c => c.mode || c.type || "" },
+        { label: "Status", value: c => c.status || c.health || "" }
+      ], catalog._error ? `Connector catalog unavailable: ${catalog._error}` : "No connector catalog records returned."));
+
+      const healthItems = connHealth.checks || connHealth.connectors || connHealth.items || [];
+      setHtml("connector-health-box", table(healthItems, [
+        { label: "Connector", value: c => c.name || c.connector_id || c.id || "" },
+        { label: "Status", html: c => badge(c.status || c.health || "unknown", String(c.status || c.health).includes("healthy") ? "good" : "warn") },
+        { label: "Detail", value: c => c.message || c.detail || c.mode || "" }
+      ], connHealth._error ? `Connector health unavailable: ${connHealth._error}` : "No connector health records returned."));
+
+      const recs = tuning.recommendations || tuning.items || [];
+      setHtml("platform-tuning-box", table(recs, [
+        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+        { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
+        { label: "Status", value: r => r.status || r.state || "candidate" }
+      ], "No tuning recommendations returned."));
+
+      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
+      setHtml("platform-suppressions-box", table(rules, [
+        { label: "Suppression", value: r => r.suppression_id || r.id || "n/a" },
+        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
+        { label: "Active", value: r => r.active ?? r.status ?? "n/a" },
+        { label: "Hits", value: r => r.hit_count ?? 0 }
+      ], "No suppression rules returned."));
+    }
+
+    async function loadView(view) {
+      if (view === "demo") return loadDemo();
+      if (view === "executive") return loadExecutive();
+      if (view === "soc") return loadSoc();
+      if (view === "investigation") return loadInvestigation();
+      if (view === "cases") return loadCases();
+      if (view === "response") return loadResponse();
+      if (view === "threat") return loadThreat();
+      if (view === "compliance") return loadCompliance();
+      if (view === "platform") return loadPlatform();
+    }
+
+    function wireEvents() {
+      document.querySelectorAll(".nav button").forEach(btn => {
+        btn.addEventListener("click", () => setView(btn.dataset.view));
+      });
+
+      document.getElementById("refresh-current").addEventListener("click", () => loadView(state.view));
+      document.getElementById("data-scope").addEventListener("change", () => loadView(state.view));
+
+      document.getElementById("demo-refresh").addEventListener("click", loadDemo);
+      document.getElementById("demo-reset").addEventListener("click", () => {
+        const rememberedRunId = state.lastDemoRunId || localStorage.getItem("rxdr.lastDemoRunId") || "";
+        const demoRunId = prompt(
+          "Enter demo_run_id to reset. This resets only that demo run, not all data.",
+          rememberedRunId
+        );
+
+        if (!demoRunId || !demoRunId.trim()) {
+          toast("Demo reset cancelled: demo_run_id is required", "bad");
+          return;
+        }
+
+        const cleanRunId = demoRunId.trim();
+        if (confirm(`Reset only demo_run_id ${cleanRunId}?`)) {
+          runDemoAction("Reset demo data", "/api/demo/reset", { demo_run_id: cleanRunId });
+        }
+      });
+      document.getElementById("demo-run-full").addEventListener("click", () => runDemoAction("Run full demo", "/api/demo/run-full", {}));
+      document.getElementById("demo-bruteforce").addEventListener("click", () => runDemoAction("Run brute force scenario", "/api/demo/run-scenario", {
+        scenario_id: "brute_force_success",
+        scenario: "brute_force_success"
+      }));
+      document.getElementById("demo-staging").addEventListener("click", () => runDemoAction("Run data staging scenario", "/api/demo/run-scenario", {
+        scenario_id: "data_staging",
+        scenario: "data_staging"
+      }));
+
+      document.getElementById("assign-alert").addEventListener("click", () => workflowPost("assign", {
+        assigned_to: actor(),
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("set-investigating").addEventListener("click", () => workflowPost("status", {
+        status: "investigating",
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("set-alert-status").addEventListener("click", () => workflowPost("status", {
+        status: document.getElementById("alert-status").value,
+        actor: actor(),
+        actor_role: actor()
+      }));
+      document.getElementById("add-alert-note").addEventListener("click", () => workflowPost("notes", {
+        note: document.getElementById("alert-note").value,
+        author: actor(),
+        actor: actor(),
+        actor_role: actor()
+      }));
+
+      document.getElementById("create-case-from-alert").addEventListener("click", async () => {
+        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+        try {
+          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+            title: `Investigation for ${state.selectedAlertId}`,
+            priority: "high",
+            severity: "high",
+            assigned_to: actor(),
+            actor: actor()
+          });
+          toast("Case created");
+          await loadCases();
+          if (result.case_id) await selectCase(result.case_id);
+        } catch (error) {
+          toast("Case creation failed", "bad");
+          setHtml("selected-case-box", errorBox("Create case", error));
+        }
+      });
+
+      document.getElementById("set-case-status").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+            status: document.getElementById("case-status").value,
+            actor: actor()
+          });
+          toast("Case status updated");
+          await loadCases();
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Case status", error));
+        }
+      });
+
+      document.getElementById("add-case-note").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+            note: document.getElementById("case-note").value,
+            author: actor(),
+            actor: actor()
+          });
+          toast("Case note added");
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Case note", error));
+        }
+      });
+
+      document.getElementById("add-evidence").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+            title: document.getElementById("evidence-title").value || "Dashboard evidence metadata",
+            description: document.getElementById("evidence-description").value || "Evidence metadata added from dashboard",
+            evidence_type: "dashboard_note",
+            source_uri: `dashboard://case/${state.selectedCaseId}`,
+            actor: actor()
+          });
+          toast("Evidence metadata added");
+          await loadCases();
+          await selectCase(state.selectedCaseId);
+        } catch (error) {
+          setHtml("selected-case-box", errorBox("Add evidence", error));
+        }
+      });
+
+      document.getElementById("create-response-action").addEventListener("click", async () => {
+        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+        try {
+          const playbook = document.getElementById("response-playbook").value;
+          const result = await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/response-actions`, {
+            playbook_id: playbook,
+            action_type: "simulated_response",
+            title: document.getElementById("response-title").value,
+            description: document.getElementById("response-description").value,
+            requested_by: actor(),
+            actor: actor()
+          });
+          toast("Response action created");
+          await loadResponse();
+          if (result.action_id) await selectResponse(result.action_id);
+        } catch (error) {
+          setHtml("selected-response-box", errorBox("Create response action", error));
+        }
+      });
+
+      document.getElementById("approve-response").addEventListener("click", () => responsePost("approve"));
+      document.getElementById("reject-response").addEventListener("click", () => responsePost("reject"));
+      document.getElementById("execute-response").addEventListener("click", () => responsePost("execute"));
+
+      document.getElementById("run-compliance").addEventListener("click", async () => {
+        try {
+          setHtml("compliance-summary-box", "Compliance evaluation running...");
+          await post("/api/compliance/evaluate", { actor: actor() });
+          toast("Compliance evaluation completed");
+          await loadCompliance();
+        } catch (error) {
+          setHtml("compliance-summary-box", errorBox("Compliance evaluation", error));
+        }
+      });
+
+      document.getElementById("run-lifecycle").addEventListener("click", async () => {
+        try {
+          setHtml("lifecycle-summary-box", "Lifecycle snapshot running...");
+          await post("/api/lifecycle/snapshot", { actor: actor() });
+          toast("Lifecycle snapshot completed");
+          await loadCompliance();
+        } catch (error) {
+          setHtml("lifecycle-summary-box", errorBox("Lifecycle snapshot", error));
+        }
+      });
+    }
+
+    async function boot() {
+      wireEvents();
+      await checkApi();
+      await Promise.all([
+        loadDemo(),
+        loadExecutive(),
+        loadSoc(),
+        loadCases(),
+        loadResponse(),
+        loadThreat(),
+        loadCompliance(),
+        loadPlatform()
+      ]);
+    }
+
+    boot();
+  
+
+/* RXDR Clean Response Governance Binding Fix */
+(function () {
+  const originalFetch = window.fetch.bind(window);
+
+  function apiBase() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const api = params.get("api");
+      if (api) return api.replace(/\/$/, "");
+    } catch (e) {}
+    return "http://localhost:8080";
+  }
+
+  function toastMsg(message, kind) {
+    try {
+      if (typeof toast === "function") {
+        toast(message, kind || "info");
+        return;
+      }
+    } catch (e) {}
+    console.log("[RXDR]", message);
+  }
+
+  function getUrl(input) {
+    if (typeof input === "string") return input;
+    if (input && input.url) return input.url;
+    return "";
+  }
+
+  function sameInputWithUrl(input, newUrl) {
+    if (typeof input === "string") return newUrl;
+    if (input instanceof Request) return new Request(newUrl, input);
+    return newUrl;
+  }
+
+  function isPost(init) {
+    const method = (init && init.method) || "";
+    return String(method || "GET").toUpperCase() === "POST";
+  }
+
+  function rememberCase(caseId) {
+    if (caseId && String(caseId).startsWith("CASE-")) {
+      localStorage.setItem("rxdr.selectedCaseId", caseId);
+      toastMsg("Selected case " + caseId, "good");
+    }
+  }
+
+  function rememberAction(actionId) {
+    if (actionId && String(actionId).startsWith("ACT-")) {
+      localStorage.setItem("rxdr.selectedActionId", actionId);
+      toastMsg("Selected response action " + actionId, "good");
+    }
+  }
+
+  async function fetchActions() {
+    const res = await originalFetch(apiBase() + "/api/response/actions?limit=50");
+    const data = await res.json();
+    return data.actions || [];
+  }
+
+  async function resolveActionId(caseId) {
+    const selectedActionId = localStorage.getItem("rxdr.selectedActionId") || "";
+    if (selectedActionId.startsWith("ACT-")) return selectedActionId;
+
+    const actions = await fetchActions();
+
+    if (caseId && caseId.startsWith("CASE-")) {
+      const pendingForCase = actions.find(a =>
+        a.case_id === caseId &&
+        (a.status === "pending_approval" || a.approval_status === "pending")
+      );
+      if (pendingForCase) {
+        rememberAction(pendingForCase.action_id);
+        return pendingForCase.action_id;
+      }
+
+      const anyForCase = actions.find(a => a.case_id === caseId);
+      if (anyForCase) {
+        rememberAction(anyForCase.action_id);
+        return anyForCase.action_id;
+      }
+    }
+
+    const pending = actions.find(a =>
+      a.status === "pending_approval" || a.approval_status === "pending"
+    );
+    if (pending) {
+      rememberAction(pending.action_id);
+      return pending.action_id;
+    }
+
+    const first = actions[0];
+    if (first && first.action_id) {
+      rememberAction(first.action_id);
+      return first.action_id;
+    }
+
+    return "";
+  }
+
+  async function cloneAndRememberResponse(url, response) {
+    try {
+      const clone = response.clone();
+      const data = await clone.json();
+
+      if (url.includes("/api/cases/from-alert/")) {
+        const caseId =
+          data.case_id ||
+          data.case?.case_id ||
+          data.result?.case_id ||
+          "";
+        if (caseId) rememberCase(caseId);
+      }
+
+      if (url.includes("/response-actions")) {
+        const actionId =
+          data.action_id ||
+          data.action?.action_id ||
+          data.response_action?.action_id ||
+          data.result?.action_id ||
+          "";
+        if (actionId) rememberAction(actionId);
+      }
+
+      if (url.includes("/api/response/actions/")) {
+        const actionId =
+          data.action_id ||
+          data.action?.action_id ||
+          data.response_action?.action_id ||
+          data.result?.action_id ||
+          "";
+        if (actionId) rememberAction(actionId);
+      }
+    } catch (e) {}
+  }
+
+  function bindRowClicks() {
+    if (window.__rxdrCleanGovernanceRowClicksBound) return;
+    window.__rxdrCleanGovernanceRowClicksBound = true;
+
+    document.addEventListener("click", function (ev) {
+      const row = ev.target.closest("tr");
+      if (!row) return;
+
+      const text = row.innerText || "";
+
+      const actionMatch = text.match(/ACT-[A-Za-z0-9-]+/);
+      if (actionMatch) {
+        rememberAction(actionMatch[0]);
+
+        document.querySelectorAll("tr").forEach(r => {
+          r.style.outline = "";
+          r.style.backgroundColor = "";
+        });
+        row.style.outline = "2px solid #f59e0b";
+        row.style.backgroundColor = "rgba(245, 158, 11, 0.10)";
+        return;
+      }
+
+      const caseMatch = text.match(/CASE-[A-Za-z0-9-]+/);
+      if (caseMatch) {
+        rememberCase(caseMatch[0]);
+      }
+    }, true);
+  }
+
+  window.fetch = async function patchedFetch(input, init) {
+    let url = getUrl(input);
+    let newInput = input;
+
+    try {
+      const methodIsPost = isPost(init);
+
+      const approveMatch = url.match(/\/api\/response\/actions\/(CASE-[A-Za-z0-9-]+)\/(approve|reject|execute)/);
+      if (methodIsPost && approveMatch) {
+        const caseId = approveMatch[1];
+        const actionVerb = approveMatch[2];
+        const actionId = await resolveActionId(caseId);
+
+        if (!actionId || !actionId.startsWith("ACT-")) {
+          throw new Error("No valid ACT-* response action found for " + caseId);
+        }
+
+        const fixedUrl = url.replace(
+          `/api/response/actions/${caseId}/${actionVerb}`,
+          `/api/response/actions/${actionId}/${actionVerb}`
+        );
+
+        toastMsg("Using response action " + actionId + " for " + actionVerb, "good");
+        newInput = sameInputWithUrl(input, fixedUrl);
+        url = fixedUrl;
+      }
+
+      const createActionMatch = url.match(/\/api\/cases\/(CASE-[A-Za-z0-9-]+)\/response-actions/);
+      if (methodIsPost && createActionMatch) {
+        const selectedCaseId = localStorage.getItem("rxdr.selectedCaseId") || "";
+        const urlCaseId = createActionMatch[1];
+
+        if (selectedCaseId.startsWith("CASE-") && selectedCaseId !== urlCaseId) {
+          const fixedUrl = url.replace(
+            `/api/cases/${urlCaseId}/response-actions`,
+            `/api/cases/${selectedCaseId}/response-actions`
+          );
+          toastMsg("Creating response action for selected case " + selectedCaseId, "good");
+          newInput = sameInputWithUrl(input, fixedUrl);
+          url = fixedUrl;
+        }
+      }
+    } catch (e) {
+      toastMsg("Response governance binding failed: " + e.message, "bad");
+      throw e;
+    }
+
+    const response = await originalFetch(newInput, init);
+    if (isPost(init)) {
+      cloneAndRememberResponse(url, response);
+    }
+    return response;
+  };
+
+  setTimeout(bindRowClicks, 800);
+})();
+/* End RXDR Clean Response Governance Binding Fix */
+
+
+
+/* RXDR Flight 1A Basics Closure Fix */
+(function () {
+  const previousFetch = window.fetch.bind(window);
+
+  const LS = {
+    alert: "rxdr.f1a.selectedAlert",
+    caseId: "rxdr.f1a.selectedCase",
+    action: "rxdr.f1a.selectedAction",
+    workflow: "rxdr.f1a.workflow",
+    assigned: "rxdr.f1a.assigned",
+    notesPrefix: "rxdr.f1a.notes."
+  };
+
+  const VALID_STATUSES = [
+    {value: "new", label: "New"},
+    {value: "triaged", label: "Triaged"},
+    {value: "assigned", label: "Assigned"},
+    {value: "investigating", label: "Investigating"},
+    {value: "escalated", label: "Escalated to SOC Analyst L2"},
+    {value: "resolved", label: "Resolved"}
+  ];
+
+  function apiBase() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const api = params.get("api");
+      if (api) return api.replace(/\/$/, "");
+    } catch (e) {}
+    return "http://localhost:8080";
+  }
+
+  function esc(v) {
+    return String(v === undefined || v === null ? "" : v)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+  }
+
+  function toastMsg(message, kind) {
+    try {
+      if (typeof toast === "function") {
+        toast(message, kind || "info");
+        return;
+      }
+    } catch (e) {}
+    console.log("[RXDR]", message);
+  }
+
+  function setLocal(key, value) {
+    if (value) localStorage.setItem(key, value);
+  }
+
+  function getLocal(key) {
+    return localStorage.getItem(key) || "";
+  }
+
+  function selectedAlert() {
+    return getLocal(LS.alert);
+  }
+
+  function selectedCase() {
+    return getLocal(LS.caseId);
+  }
+
+  function selectedAction() {
+    return getLocal(LS.action);
+  }
+
+  function noteKey(alertId) {
+    return LS.notesPrefix + alertId;
+  }
+
+  function getNotes(alertId) {
+    if (!alertId) return [];
+    try {
+      return JSON.parse(localStorage.getItem(noteKey(alertId)) || "[]");
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function storeNote(alertId, note) {
+    if (!alertId || !note) return;
+    const notes = getNotes(alertId);
+    notes.unshift({
+      note,
+      by: "l1-analyst-01",
+      at: new Date().toISOString()
+    });
+    localStorage.setItem(noteKey(alertId), JSON.stringify(notes.slice(0, 10)));
+  }
+
+  function installStyles() {
+    if (document.getElementById("rxdr-f1a-basics-style")) return;
+
+    const style = document.createElement("style");
+    style.id = "rxdr-f1a-basics-style";
+    style.textContent = `
+      tr.rxdr-f1a-alert-selected {
+        outline: 2px solid #3b82f6 !important;
+        background: rgba(59, 130, 246, 0.14) !important;
+        box-shadow: inset 5px 0 0 #3b82f6 !important;
+      }
+
+      tr.rxdr-f1a-case-selected {
+        outline: 2px solid #2563eb !important;
+        background: rgba(37, 99, 235, 0.12) !important;
+        box-shadow: inset 5px 0 0 #2563eb !important;
+      }
+
+      tr.rxdr-f1a-action-selected {
+        outline: 2px solid #f59e0b !important;
+        background: rgba(245, 158, 11, 0.14) !important;
+        box-shadow: inset 5px 0 0 #f59e0b !important;
+      }
+
+      #rxdr-f1a-current-investigation {
+        margin: 10px 0 16px 0;
+        padding: 12px;
+        border: 1px solid #255d95;
+        border-radius: 14px;
+        background: rgba(10, 27, 48, 0.92);
+        color: #dbeafe;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-title {
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 8px;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(130px, 1fr));
+        gap: 8px;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-chip {
+        border: 1px solid #1f4979;
+        border-radius: 9px;
+        padding: 8px;
+        background: rgba(15, 23, 42, 0.75);
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-chip span {
+        display: block;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: #93c5fd;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-chip b {
+        display: block;
+        margin-top: 4px;
+        font-size: 12px;
+        word-break: break-word;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-notes {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid #1f4979;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-note {
+        margin-top: 6px;
+        padding: 7px 8px;
+        border-radius: 8px;
+        background: rgba(30, 41, 59, .9);
+        color: #e5e7eb;
+        font-size: 12px;
+      }
+
+      #rxdr-f1a-current-investigation .rxdr-f1a-empty {
+        font-size: 12px;
+        color: #94a3b8;
+      }
+
+      .rxdr-f1a-invalid-option-hidden {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function ensureContextBox() {
+    installStyles();
+
+    let box = document.getElementById("rxdr-f1a-current-investigation");
+    if (box) return box;
+
+    box = document.createElement("div");
+    box.id = "rxdr-f1a-current-investigation";
+
+    const main =
+      document.querySelector("main") ||
+      document.querySelector(".main") ||
+      document.querySelector(".content") ||
+      document.body;
+
+    const h = main.querySelector("h1, h2");
+    if (h && h.parentNode) {
+      h.parentNode.insertBefore(box, h.nextSibling);
+    } else {
+      main.prepend(box);
+    }
+
+    return box;
+  }
+
+  function renderContext() {
+    const alertId = selectedAlert();
+    const caseId = selectedCase();
+    const actionId = selectedAction();
+    const workflow = getLocal(LS.workflow) || "not selected";
+    const assigned = getLocal(LS.assigned) || "unassigned";
+    const notes = getNotes(alertId);
+
+    const box = ensureContextBox();
+
+    box.innerHTML = `
+      <div class="rxdr-f1a-title">Current Investigation</div>
+      <div class="rxdr-f1a-grid">
+        <div class="rxdr-f1a-chip"><span>Selected Alert</span><b>${esc(alertId || "none")}</b></div>
+        <div class="rxdr-f1a-chip"><span>Selected Case</span><b>${esc(caseId || "none")}</b></div>
+        <div class="rxdr-f1a-chip"><span>Response Action</span><b>${esc(actionId || "none")}</b></div>
+        <div class="rxdr-f1a-chip"><span>Workflow</span><b>${esc(workflow)}</b></div>
+        <div class="rxdr-f1a-chip"><span>Assigned To</span><b>${esc(assigned)}</b></div>
+      </div>
+      <div class="rxdr-f1a-notes">
+        <b>Latest Analyst Notes for Selected Alert</b>
+        ${
+          notes.length
+            ? notes.slice(0, 5).map(n => `
+              <div class="rxdr-f1a-note">
+                <b>${esc(n.by)}</b> · ${esc(n.at)}<br/>
+                ${esc(n.note)}
+              </div>
+            `).join("")
+            : `<div class="rxdr-f1a-empty">No note body captured yet. Add a note from SOC Analyst Queue.</div>`
+        }
+      </div>
+    `;
+  }
+
+  function cleanStatusDropdowns() {
+    document.querySelectorAll("select").forEach(select => {
+      const optionValues = Array.from(select.options).map(o => o.value);
+      const looksLikeStatusSelect =
+        optionValues.includes("pending_review") ||
+        optionValues.includes("closed") ||
+        optionValues.includes("investigating") ||
+        optionValues.includes("resolved");
+
+      if (!looksLikeStatusSelect) return;
+
+      const current = select.value;
+      select.innerHTML = "";
+
+      VALID_STATUSES.forEach(item => {
+        const option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = item.label;
+        select.appendChild(option);
+      });
+
+      if (VALID_STATUSES.some(x => x.value === current)) {
+        select.value = current;
+      } else {
+        select.value = "investigating";
+      }
+    });
+  }
+
+  function clearHighlights() {
+    document.querySelectorAll("tr.rxdr-f1a-alert-selected, tr.rxdr-f1a-case-selected, tr.rxdr-f1a-action-selected").forEach(row => {
+      row.classList.remove("rxdr-f1a-alert-selected", "rxdr-f1a-case-selected", "rxdr-f1a-action-selected");
+    });
+  }
+
+  function applyHighlights() {
+    const alertId = selectedAlert();
+    const caseId = selectedCase();
+    const actionId = selectedAction();
+
+    clearHighlights();
+
+    document.querySelectorAll("tr").forEach(row => {
+      const text = row.innerText || "";
+
+      if (alertId && text.includes(alertId)) {
+        row.classList.add("rxdr-f1a-alert-selected");
+      }
+
+      if (caseId && text.includes(caseId)) {
+        row.classList.add("rxdr-f1a-case-selected");
+      }
+
+      if (actionId && text.includes(actionId)) {
+        row.classList.add("rxdr-f1a-action-selected");
+      }
+    });
+  }
+
+  function selectAlert(id) {
+    if (!id || !id.startsWith("RXDR-ALERT-")) return;
+    setLocal(LS.alert, id);
+    toastMsg("Selected alert " + id, "good");
+    renderContext();
+    applyHighlights();
+  }
+
+  function selectCase(id) {
+    if (!id || !id.startsWith("CASE-")) return;
+    setLocal(LS.caseId, id);
+    toastMsg("Selected case " + id, "good");
+    renderContext();
+    applyHighlights();
+  }
+
+  function selectAction(id) {
+    if (!id || !id.startsWith("ACT-")) return;
+    setLocal(LS.action, id);
+    toastMsg("Selected response action " + id, "good");
+    renderContext();
+    applyHighlights();
+  }
+
+  function bindRowClicks() {
+    if (window.__rxdrF1aRowClicksBound) return;
+    window.__rxdrF1aRowClicksBound = true;
+
+    document.addEventListener("click", function (ev) {
+      const row = ev.target.closest("tr");
+      if (!row) return;
+
+      const text = row.innerText || "";
+
+      const actionMatch = text.match(/ACT-[A-Za-z0-9-]+/);
+      if (actionMatch) {
+        selectAction(actionMatch[0]);
+        return;
+      }
+
+      const caseMatch = text.match(/CASE-[A-Za-z0-9-]+/);
+      if (caseMatch) {
+        selectCase(caseMatch[0]);
+        return;
+      }
+
+      const alertMatch = text.match(/RXDR-ALERT-[A-Za-z0-9-]+/);
+      if (alertMatch) {
+        selectAlert(alertMatch[0]);
+      }
+    }, true);
+  }
+
+  function getFetchUrl(input) {
+    if (typeof input === "string") return input;
+    if (input && input.url) return input.url;
+    return "";
+  }
+
+  function getBody(init) {
+    try {
+      if (!init || !init.body) return {};
+      if (typeof init.body === "string") return JSON.parse(init.body);
+    } catch (e) {}
+    return {};
+  }
+
+  window.fetch = async function rxdrF1aFetch(input, init) {
+    const url = getFetchUrl(input);
+    const method = String((init && init.method) || "GET").toUpperCase();
+    const body = getBody(init);
+
+    const response = await previousFetch(input, init);
+
+    try {
+      if (method === "POST" && response.ok) {
+        let match;
+
+        match = url.match(/\/api\/workflow\/alerts\/([^/]+)\/assign/);
+        if (match) {
+          const alertId = decodeURIComponent(match[1]);
+          selectAlert(alertId);
+          setLocal(LS.assigned, body.assigned_to || "l1-analyst-01");
+          toastMsg(`${alertId} assigned to ${body.assigned_to || "l1-analyst-01"}`, "good");
+        }
+
+        match = url.match(/\/api\/workflow\/alerts\/([^/]+)\/status/);
+        if (match) {
+          const alertId = decodeURIComponent(match[1]);
+          const status = body.status || "investigating";
+          selectAlert(alertId);
+          setLocal(LS.workflow, status);
+          toastMsg(`${alertId} status changed to ${status}`, "good");
+        }
+
+        match = url.match(/\/api\/workflow\/alerts\/([^/]+)\/notes/);
+        if (match) {
+          const alertId = decodeURIComponent(match[1]);
+          const note = body.note || body.text || body.comment || "";
+          selectAlert(alertId);
+          if (note) storeNote(alertId, note);
+          toastMsg(`Note added to ${alertId}`, "good");
+        }
+
+        match = url.match(/\/api\/cases\/from-alert\/([^/?]+)/);
+        if (match) {
+          const clone = response.clone();
+          const data = await clone.json().catch(() => ({}));
+          const caseId = data.case_id || data.case?.case_id || data.result?.case_id || "";
+          if (caseId) selectCase(caseId);
+        }
+
+        match = url.match(/\/api\/cases\/(CASE-[A-Za-z0-9-]+)\/evidence/);
+        if (match) {
+          selectCase(match[1]);
+          toastMsg(`Evidence attached to ${match[1]}`, "good");
+        }
+
+        match = url.match(/\/api\/cases\/(CASE-[A-Za-z0-9-]+)\/response-actions/);
+        if (match) {
+          selectCase(match[1]);
+          const clone = response.clone();
+          const data = await clone.json().catch(() => ({}));
+          const actionId = data.action_id || data.action?.action_id || data.response_action?.action_id || data.result?.action_id || "";
+          if (actionId) selectAction(actionId);
+        }
+
+        match = url.match(/\/api\/response\/actions\/(ACT-[A-Za-z0-9-]+)\/(approve|reject|execute)/);
+        if (match) {
+          const actionId = match[1];
+          const verb = match[2];
+          selectAction(actionId);
+
+          if (verb === "approve") toastMsg(`${actionId} approved by soc-lead-01`, "good");
+          if (verb === "reject") toastMsg(`${actionId} rejected by soc-lead-01`, "good");
+          if (verb === "execute") toastMsg(`${actionId} executed in simulated mode`, "good");
+        }
+
+        renderContext();
+        setTimeout(cleanStatusDropdowns, 250);
+        setTimeout(applyHighlights, 300);
+        setTimeout(applyHighlights, 1000);
+      }
+    } catch (e) {
+      console.warn("[RXDR Flight 1A Basics Closure] post-processing failed", e);
+    }
+
+    return response;
+  };
+
+  function start() {
+    installStyles();
+    bindRowClicks();
+    cleanStatusDropdowns();
+    renderContext();
+    applyHighlights();
+
+    const observer = new MutationObserver(() => {
+      cleanStatusDropdowns();
+      applyHighlights();
+    });
+
+    observer.observe(document.body, {childList: true, subtree: true});
+
+    setInterval(() => {
+      cleanStatusDropdowns();
+      renderContext();
+      applyHighlights();
+    }, 2500);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();
+/* End RXDR Flight 1A Basics Closure Fix */
+
+</script>
+</body>
+</html>

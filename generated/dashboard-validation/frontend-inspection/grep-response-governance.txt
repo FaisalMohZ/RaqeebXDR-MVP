@@ -1,0 +1,3 @@
+372:        <button data-view="response">Response Governance</button>
+552:          <h2>Response Governance</h2>
+2297:    if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;

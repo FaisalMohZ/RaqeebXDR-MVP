@@ -1,0 +1,8 @@
+ui_lines=5220
+click_binding_count=1
+window_select_case_count=3
+selected_case_storage_count=1
+controls_function_count=1
+render_panel_count=3
+failed_fetch_literal_count=0
+network_error_literal_count=0

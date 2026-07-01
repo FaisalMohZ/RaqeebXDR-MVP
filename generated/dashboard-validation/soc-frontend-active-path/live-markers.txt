@@ -1,0 +1,18 @@
+389:<style id="rxdr-fix16f-native-table-filters-style">
+399:  .rxdr-fix16f-filter-label {
+405:<style id="rxdr-fix16h-preserve-filter-after-selection-style">
+3991:<script id="rxdr-fix16f-native-table-filters">
+3992:/* RXDR FIX 16F
+4284:    return (label ? '<div class="rxdr-sub rxdr-fix16f-filter-label">' + esc(label) + '</div>' : '') +
+4333:    while (prev && prev.classList && prev.classList.contains("rxdr-fix16f-filter-label")) {
+4347:      out.setAttribute("data-rxdr-fix16f-created-table", "1");
+4421:      panel.setAttribute("data-rxdr-fix16f-role", role);
+4422:      panel.setAttribute("data-rxdr-fix16f-row-count", String(bucketRows(role, view, data).length));
+4474:  /* RXDR FIX 16G removed row-click filter reapply to prevent selection blinking. */
+4487:<script id="rxdr-fix16g-selection-stability">
+4488:/* RXDR FIX 16G
+4585:<script id="rxdr-fix16h-preserve-filter-after-selection">
+4586:/* RXDR FIX 16H
+4794:<!-- RXDR FIX 16F Native Table SOC Filters -->
+4796:<!-- RXDR FIX 16G Selection Stability -->
+4798:<!-- RXDR FIX 16H Preserve Filter After Selection -->

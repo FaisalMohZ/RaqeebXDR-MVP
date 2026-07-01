@@ -1,0 +1,37 @@
+{
+    "schema_version": "raqeeb.health.services.v1",
+    "phase": "phase01",
+    "status": "healthy",
+    "services": [
+        {
+            "name": "dashboard-api",
+            "status": "healthy",
+            "detail": "ok"
+        },
+        {
+            "name": "kafka",
+            "status": "healthy",
+            "detail": "ok"
+        },
+        {
+            "name": "opensearch",
+            "status": "healthy",
+            "detail": "200"
+        },
+        {
+            "name": "postgres",
+            "status": "healthy",
+            "detail": "ok"
+        },
+        {
+            "name": "minio",
+            "status": "healthy",
+            "detail": "200"
+        },
+        {
+            "name": "dashboard-ui",
+            "status": "healthy",
+            "detail": "200"
+        }
+    ]
+}

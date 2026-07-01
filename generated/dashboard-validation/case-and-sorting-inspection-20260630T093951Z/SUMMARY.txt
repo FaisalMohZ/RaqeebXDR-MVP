@@ -1,0 +1,5 @@
+output_dir=generated/dashboard-validation/case-and-sorting-inspection-20260630T093951Z
+api_lines=9502
+middleware_count=7
+queue_route_count=1
+case_route_symbols=12

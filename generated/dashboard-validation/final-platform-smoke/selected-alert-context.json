@@ -1,0 +1,108 @@
+{
+    "schema_version": "raqeeb.selected_alert.context.v1",
+    "status": "ready",
+    "alert_id": "RXDR-ALERT-D0428198",
+    "generated_at": "2026-06-27T06:36:53.803052Z",
+    "case_context": {
+        "schema_version": "raqeeb.case.by_alert.v1",
+        "status": "ready",
+        "alert_id": "RXDR-ALERT-D0428198",
+        "case_exists": true,
+        "case_id": "CASE-85f61a6b262948cd",
+        "case": {
+            "case_id": "CASE-85f61a6b262948cd",
+            "status": "open",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "created_at": "2026-06-27T06:30:33.932335+00:00",
+            "updated_at": "2026-06-27T06:33:54.232409+00:00",
+            "title": "Investigation for RXDR-ALERT-D0428198",
+            "priority": "P2",
+            "source_alert_id": "RXDR-ALERT-D0428198",
+            "version": 2
+        },
+        "workflow": {
+            "alert_id": "RXDR-ALERT-D0428198",
+            "status": "resolved",
+            "assigned_to": null,
+            "updated_at": "2026-06-27T06:30:37.515760+00:00",
+            "version": 3
+        },
+        "reviews": [
+            {
+                "review_id": "REV-f0283507c52c4a39",
+                "alert_id": "RXDR-ALERT-D0428198",
+                "case_id": "CASE-85f61a6b262948cd",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "closure",
+                "review_status": "approved",
+                "decision": "closure_approved",
+                "label": "true_positive",
+                "requested_by": "analyst",
+                "reviewed_by": "soc-lead-01",
+                "reason": "validated_true_positive",
+                "comment": "SOC Lead approved closure as true positive after reviewing linked case evidence.",
+                "created_at": "2026-06-27T06:30:37.546594+00:00",
+                "updated_at": "2026-06-27T06:30:37.828406+00:00"
+            },
+            {
+                "review_id": "REV-adf8a35459cf4c11",
+                "alert_id": "RXDR-ALERT-D0428198",
+                "case_id": "CASE-85f61a6b262948cd",
+                "rule_id": "RXDR-RULE-0001",
+                "review_type": "closure",
+                "review_status": "pending_review",
+                "decision": "closure_requested",
+                "label": "true_positive_candidate",
+                "requested_by": "l1-analyst-01",
+                "reviewed_by": null,
+                "reason": "investigation_complete",
+                "comment": "L1 investigation completed. Submitting to SOC Lead with baseline evidence.",
+                "created_at": "2026-06-27T06:30:33.315861+00:00",
+                "updated_at": "2026-06-27T06:30:33.932335+00:00"
+            }
+        ],
+        "latest_return_note": null,
+        "evidence": [
+            {
+                "evidence_id": "EVD-512fb259bcea4ba4",
+                "case_id": "CASE-85f61a6b262948cd",
+                "alert_id": "RXDR-ALERT-D0428198",
+                "evidence_type": "auto_baseline",
+                "title": "Baseline alert evidence",
+                "description": "L1 investigation completed. Submitting to SOC Lead with baseline evidence.",
+                "created_by": "l1-analyst-01",
+                "created_at": "2026-06-27T06:30:34.758968+00:00"
+            }
+        ],
+        "evidence_count": 1
+    },
+    "response_governance": {
+        "schema_version": "raqeeb.response.recommendations.by_alert.v1",
+        "status": "ready",
+        "alert_id": "RXDR-ALERT-D0428198",
+        "case_exists": true,
+        "case_id": "CASE-85f61a6b262948cd",
+        "message": "Case linked. Response actions can be requested with SOC Lead approval.",
+        "recommended_playbooks": [
+            {
+                "playbook_id": "PBK-disable-user-session",
+                "title": "Disable suspicious user session",
+                "risk": "medium",
+                "approval_required": true
+            },
+            {
+                "playbook_id": "PBK-block-source-ip",
+                "title": "Block source IP at firewall",
+                "risk": "medium",
+                "approval_required": true
+            },
+            {
+                "playbook_id": "PBK-isolate-host",
+                "title": "Isolate affected endpoint",
+                "risk": "high",
+                "approval_required": true
+            }
+        ]
+    }
+}

@@ -1,0 +1,286 @@
+{
+    "took": 1,
+    "timed_out": false,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    },
+    "hits": {
+        "total": {
+            "value": 3,
+            "relation": "eq"
+        },
+        "max_score": 1.1451323,
+        "hits": [
+            {
+                "_index": "sec-ml-000001",
+                "_id": "MLF-18f4a9c27094d705",
+                "_score": 1.1451323,
+                "_source": {
+                    "schema_version": "raqeeb.ml.finding.v1",
+                    "@timestamp": "2026-06-23T06:33:46.507702+00:00",
+                    "processing_timestamp": "2026-06-23T06:33:46.507702+00:00",
+                    "finding_id": "MLF-18f4a9c27094d705",
+                    "event_id": "EVT-d09e4bee6cc2430e",
+                    "model_name": "raqeeb_isolation_forest",
+                    "model_version": "0.5.0-iforest",
+                    "model_type": "IsolationForest",
+                    "anomaly_score": -0.0921029714725492,
+                    "raw_score": -0.5921029714725492,
+                    "anomaly_label": "anomaly",
+                    "is_anomaly": true,
+                    "feature_vector": {
+                        "asset_criticality_score": 5.0,
+                        "user_privilege_score": 0.0,
+                        "threat_intel_match_count": 0.0,
+                        "threat_intel_max_confidence": 0.0,
+                        "is_failed_login": 1.0,
+                        "is_login_success": 1.0,
+                        "hour_of_day": 6.0,
+                        "is_off_hours": 1.0,
+                        "failed_login_count_5m": 0.0,
+                        "success_after_failures_5m": 0.0,
+                        "distinct_hosts_for_user_10m": 1.0,
+                        "distinct_users_from_source_10m": 1.0,
+                        "data_transfer_volume": 0.0,
+                        "unique_destination_count": 0.0,
+                        "source_ip_reputation_score": 0.0
+                    },
+                    "top_feature_drivers": [
+                        {
+                            "feature": "hour_of_day",
+                            "value": 6.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "asset_criticality_score",
+                            "value": 5.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_failed_login",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_login_success",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_off_hours",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        }
+                    ],
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-d09e4bee6cc2430e",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-d09e4bee6cc2430e",
+                    "pipeline_stage": "layer3_ml",
+                    "source_type": "endpoint",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "service": {
+                        "name": "layer3-ml"
+                    }
+                }
+            },
+            {
+                "_index": "sec-ml-000001",
+                "_id": "MLF-ee811c48bba34594",
+                "_score": 1.1451323,
+                "_source": {
+                    "schema_version": "raqeeb.ml.finding.v1",
+                    "@timestamp": "2026-06-23T06:33:46.554483+00:00",
+                    "processing_timestamp": "2026-06-23T06:33:46.554483+00:00",
+                    "finding_id": "MLF-ee811c48bba34594",
+                    "event_id": "EVT-1ecaab17b4424a81",
+                    "model_name": "raqeeb_isolation_forest",
+                    "model_version": "0.5.0-iforest",
+                    "model_type": "IsolationForest",
+                    "anomaly_score": -0.0921029714725492,
+                    "raw_score": -0.5921029714725492,
+                    "anomaly_label": "anomaly",
+                    "is_anomaly": true,
+                    "feature_vector": {
+                        "asset_criticality_score": 5.0,
+                        "user_privilege_score": 0.0,
+                        "threat_intel_match_count": 0.0,
+                        "threat_intel_max_confidence": 0.0,
+                        "is_failed_login": 1.0,
+                        "is_login_success": 1.0,
+                        "hour_of_day": 6.0,
+                        "is_off_hours": 1.0,
+                        "failed_login_count_5m": 0.0,
+                        "success_after_failures_5m": 0.0,
+                        "distinct_hosts_for_user_10m": 1.0,
+                        "distinct_users_from_source_10m": 1.0,
+                        "data_transfer_volume": 0.0,
+                        "unique_destination_count": 0.0,
+                        "source_ip_reputation_score": 0.0
+                    },
+                    "top_feature_drivers": [
+                        {
+                            "feature": "hour_of_day",
+                            "value": 6.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "asset_criticality_score",
+                            "value": 5.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_failed_login",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_login_success",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_off_hours",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        }
+                    ],
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-1ecaab17b4424a81",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-1ecaab17b4424a81",
+                    "pipeline_stage": "layer3_ml",
+                    "source_type": "endpoint",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "service": {
+                        "name": "layer3-ml"
+                    }
+                }
+            },
+            {
+                "_index": "sec-ml-000001",
+                "_id": "MLF-e4af85bb80701f0b",
+                "_score": 1.1451323,
+                "_source": {
+                    "schema_version": "raqeeb.ml.finding.v1",
+                    "@timestamp": "2026-06-23T06:33:46.624243+00:00",
+                    "processing_timestamp": "2026-06-23T06:33:46.624243+00:00",
+                    "finding_id": "MLF-e4af85bb80701f0b",
+                    "event_id": "EVT-f8fc82bcb2aa4979",
+                    "model_name": "raqeeb_isolation_forest",
+                    "model_version": "0.5.0-iforest",
+                    "model_type": "IsolationForest",
+                    "anomaly_score": -0.0921029714725492,
+                    "raw_score": -0.5921029714725492,
+                    "anomaly_label": "anomaly",
+                    "is_anomaly": true,
+                    "feature_vector": {
+                        "asset_criticality_score": 5.0,
+                        "user_privilege_score": 0.0,
+                        "threat_intel_match_count": 0.0,
+                        "threat_intel_max_confidence": 0.0,
+                        "is_failed_login": 1.0,
+                        "is_login_success": 1.0,
+                        "hour_of_day": 6.0,
+                        "is_off_hours": 1.0,
+                        "failed_login_count_5m": 0.0,
+                        "success_after_failures_5m": 0.0,
+                        "distinct_hosts_for_user_10m": 1.0,
+                        "distinct_users_from_source_10m": 1.0,
+                        "data_transfer_volume": 0.0,
+                        "unique_destination_count": 0.0,
+                        "source_ip_reputation_score": 0.0
+                    },
+                    "top_feature_drivers": [
+                        {
+                            "feature": "hour_of_day",
+                            "value": 6.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "asset_criticality_score",
+                            "value": 5.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_failed_login",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_login_success",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        },
+                        {
+                            "feature": "is_off_hours",
+                            "value": 1.0,
+                            "direction": "high",
+                            "reason": "largest_absolute_runtime_feature_value"
+                        }
+                    ],
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                    "pipeline_stage": "layer3_ml",
+                    "source_type": "endpoint",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "service": {
+                        "name": "layer3-ml"
+                    }
+                }
+            }
+        ]
+    }
+}

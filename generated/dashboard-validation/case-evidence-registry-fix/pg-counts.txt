@@ -1,0 +1,8 @@
+       table_name       | count 
+------------------------+-------
+ case_evidence_registry |     9
+ case_evidence          |     6
+ case_workflow_state    |     9
+ case_alerts            |     9
+(4 rows)
+

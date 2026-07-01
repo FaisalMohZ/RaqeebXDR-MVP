@@ -1,0 +1,33 @@
+== Top-level dashboard sections ==
+PRESENT: Demo Control
+PRESENT: Executive Overview
+PRESENT: SOC Analyst Queue
+PRESENT: Investigation Workbench
+PRESENT: Case & Evidence
+PRESENT: Response Governance
+PRESENT: Threat Intel & ML/XAI
+PRESENT: Compliance & Lifecycle
+PRESENT: Platform Admin & Detection Ops
+
+== Critical UI feature markers ==
+PRESENT: Run Brute Force
+PRESENT: Run Data Staging
+PRESENT: Run Full Demo
+PRESENT: Reset Demo Data
+PRESENT: Assign to Current Analyst
+PRESENT: Set Investigating
+PRESENT: Add Note
+PRESENT: Create Case
+PRESENT: Add Evidence
+PRESENT: Approve
+PRESENT: Execute
+PRESENT: Run Compliance Evaluation
+PRESENT: Generate Lifecycle Snapshot
+MISSING: Train ML
+MISSING: HITL
+PRESENT: Detection Tuning
+MISSING: Rule Tuning
+PRESENT: Lineage
+
+== Old dashboard check ==
+PASS: old Capability Map absent

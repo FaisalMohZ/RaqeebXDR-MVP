@@ -1,0 +1,1 @@
+{"schema_version":"raqeeb.soc.lead_action.fix20a.v1","status":"error","error":"fix20a_lead_action_failed","detail":"Object of type datetime is not JSON serializable","action":"lead_reject_return"}

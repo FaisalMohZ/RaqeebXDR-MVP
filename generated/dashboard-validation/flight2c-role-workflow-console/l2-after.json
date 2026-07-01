@@ -1,0 +1,121 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-25T18:28:40.225797Z",
+    "role": "soc_l2",
+    "counts": {
+        "total_alerts": 21,
+        "l1_visible": 21,
+        "l2_visible": 2,
+        "pending_lead_reviews": 0,
+        "pending_response_actions": 4
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-40713796",
+            "timestamp": "2026-06-24T05:43:27.802638+00:00",
+            "status": "escalated",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "ENG-LINUX-03"
+            },
+            "user": {
+                "name": "developer"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260624T054327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-40713796",
+                "status": "escalated",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-25T18:28:40.147480+00:00",
+                "version": 1
+            },
+            "submitted_to_lead": false
+        },
+        {
+            "alert_id": "RXDR-ALERT-90C20A8C",
+            "timestamp": "2026-06-19T17:19:36.358365+00:00",
+            "status": "resolved",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 61.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "demo-host-01"
+            },
+            "user": {
+                "name": "alice"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-phase04",
+            "data_origin": "demo",
+            "asset_criticality_score": 18.0,
+            "user_privilege_score": 5.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "business_critical_asset",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-90C20A8C",
+                "status": "resolved",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-22T11:14:04.519359+00:00",
+                "version": 6
+            },
+            "submitted_to_lead": false
+        }
+    ],
+    "pending_reviews": [],
+    "pending_response_actions": [],
+    "actions": [
+        "set_investigating",
+        "submit_resolved",
+        "submit_false_positive"
+    ]
+}

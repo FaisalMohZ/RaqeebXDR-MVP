@@ -1,0 +1,3 @@
+served_click_binding_count=1
+served_window_select_case_count=3
+served_controls_function_count=1

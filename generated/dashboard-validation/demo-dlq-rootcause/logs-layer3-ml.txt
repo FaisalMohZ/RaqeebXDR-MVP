@@ -1,0 +1,19 @@
+layer3-ml-1  | INFO:     Started server process [1]
+layer3-ml-1  | INFO:     Waiting for application startup.
+layer3-ml-1  | INFO:     Application startup complete.
+layer3-ml-1  | INFO:     Uvicorn running on http://0.0.0.0:8087 (Press CTRL+C to quit)
+layer3-ml-1  | INFO:     172.18.0.1:56320 - "GET /health HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.1:52840 - "GET /health HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.1:41630 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:58404 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.1:38042 - "GET /health HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.1:38048 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:49394 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.1:51302 - "GET /health HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.1:58890 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:58040 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:48236 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:48270 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:57630 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:49774 - "GET /model-card HTTP/1.1" 200 OK
+layer3-ml-1  | INFO:     172.18.0.13:35172 - "GET /model-card HTTP/1.1" 200 OK

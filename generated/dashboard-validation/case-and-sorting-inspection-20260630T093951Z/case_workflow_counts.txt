@@ -1,0 +1,10 @@
+                  object                  | rows 
+------------------------------------------+------
+ case_workflow_state                      |   55
+ case_workflow_state_with_source_alert_id |   55
+ case_alerts_links                        |   53
+ case_evidence_rows                       |   10
+ response_actions_rows                    |   28
+ soc_lead_reviews_rows                    |   96
+(6 rows)
+

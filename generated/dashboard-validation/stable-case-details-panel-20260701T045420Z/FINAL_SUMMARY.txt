@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/stable-case-details-panel-20260701T045420Z
+checkpoint_ui=generated/stable-checkpoints/index.STABLE_CASE_DETAILS_PANEL.20260701T045420Z.html
+status=PASS

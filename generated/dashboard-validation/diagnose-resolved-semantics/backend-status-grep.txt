@@ -1,0 +1,121 @@
+164:    "resolved",
+267:                    s.assigned_to,
+295:        select alert_id, status, assigned_to, updated_at, version
+309:        insert into alert_workflow_state (alert_id, status, assigned_to, updated_at, version)
+311:        returning alert_id, status, assigned_to, updated_at, version
+361:                "assigned_to": None,
+391:                select alert_id, status, assigned_to, updated_at, version
+401:                select assignment_id, alert_id, assigned_to, assigned_by, assigned_at
+430:            "assigned_to": None,
+441:    assigned_to = str(payload.get("assigned_to", "")).strip()
+444:    if not assigned_to:
+445:        raise HTTPException(status_code=400, detail="assigned_to is required")
+447:    assignment_id = _stable_id("ASN", alert_id, assigned_to, assigned_by, _now_iso())
+457:                    set assigned_to = %s,
+462:                    returning alert_id, status, assigned_to, updated_at, version
+464:                    (assigned_to, alert_id),
+473:                        assigned_to,
+478:                    returning assignment_id, alert_id, assigned_to, assigned_by, assigned_at
+480:                    (assignment_id, alert_id, assigned_to, assigned_by),
+532:                    returning alert_id, status, assigned_to, updated_at, version
+652:                    create table if not exists case_workflow_state (
+655:                      assigned_to text,
+665:                    alter table case_workflow_state
+672:                    alter table case_workflow_state
+679:                    alter table case_workflow_state
+686:                    alter table case_workflow_state
+813:        "assigned_to": row.get("assigned_to"),
+826:    assigned_to = str(payload.get("assigned_to", "")).strip() or "l2-analyst-01"
+854:                    insert into case_workflow_state (
+857:                        assigned_to,
+868:                    set assigned_to = excluded.assigned_to,
+874:                        version = case_workflow_state.version + 1
+878:                        assigned_to,
+889:                        assigned_to,
+944:                    c.assigned_to,
+955:                from case_workflow_state c
+998:                    assigned_to,
+1006:                from case_workflow_state
+1093:                        assigned_to,
+1101:                    from case_workflow_state
+1114:                    update case_workflow_state
+1122:                        assigned_to,
+1170:                cur.execute("select case_id from case_workflow_state where case_id = %s", (case_id,))
+1228:                cur.execute("select case_id from case_workflow_state where case_id = %s", (case_id,))
+1429:            assigned_to,
+1437:        from case_workflow_state
+1754:                left join case_workflow_state c on c.case_id = a.case_id
+2177:        "evidence_sources": ["case_workflow_state", "case_evidence", "sec-evidence-000001"],
+2299:        "case_workflow_state",
+2484:        pg_counts["case_workflow_state"] >= 1
+2496:                    "case_workflow_state": pg_counts["case_workflow_state"],
+4118:    rows = _rxdr_f2a_pg_exec("SELECT COUNT(*)::int AS count FROM case_workflow_state", fetch=True)
+4477:        SELECT alert_id, status, assigned_to, updated_at, version
+4491:        SELECT case_id, status, assigned_to, severity, title, priority,
+4493:        FROM case_workflow_state
+4550:        assigned_to = wf.get("assigned_to")
+4571:            assigned_to=assigned_to,
+4578:            "assigned_to": assigned_to,
+4597:def _rxdr_f2b_route_alert(severity, risk_score, status, asset_criticality, user_privilege, assigned_to):
+4615:    if assigned_to and str(assigned_to).startswith("l2"):
+4616:        reasons.append("assigned_to_l2")
+4740:            or str(a.get("assigned_to") or "").startswith("l1")
+4763:            or str(a.get("assigned_to") or "").startswith("l2")
+5057:def _rxdr_f2c_upsert_workflow(alert_id, status, assigned_to=None):
+5060:        INSERT INTO alert_workflow_state(alert_id, status, assigned_to, updated_at, version)
+5065:          assigned_to=COALESCE(EXCLUDED.assigned_to, alert_workflow_state.assigned_to),
+5068:    """, [alert_id, status, assigned_to, now], fetch=False)
+5073:        "assigned_to": assigned_to,
+5102:            or str(a.get("assigned_to") or "").startswith("l2")
+5110:            or str(a.get("assigned_to") or "").startswith("l2")
+5124:        or str(a.get("assigned_to") or "").startswith("l2")
+5131:        "pending_lead_reviews": len(pending),
+5156:        "allowed_statuses": ["new", "investigating", "resolved"],
+5167:            "lead_approve_closure",
+5177:            "submit_resolved",
+5198:    assignee = payload.get("assigned_to")
+5236:    elif action == "submit_resolved" and role in ["soc_l1", "soc_l2"]:
+5237:        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+5253:        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+5277:    elif action == "lead_approve_closure" and role == "soc_lead":
+5278:        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+5304:        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+5377:# Auto-case on SOC Lead submission, baseline evidence, resolved view,
+5473:        FROM case_workflow_state
+5511:        SELECT alert_id, status, assigned_to, updated_at, version
+5551:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+5559:            "case_workflow_state",
+5574:            "case_workflow_state",
+5578:                "assigned_to": requested_by,
+5742:            if action in ["submit_resolved", "submit_false_positive"]:
+5746:                    status="pending_lead_review",
+5751:            elif action in ["lead_approve_closure", "lead_approve_false_positive"]:
+5762:                assigned_to = body_payload.get("assigned_to") or "l1-analyst-01"
+5773:                    returned_to=assigned_to,
+5809:        "SELECT * FROM case_workflow_state WHERE case_id=%s LIMIT 1",
+5883:@app.get("/api/soc/lead/resolved")
+5884:async def rxdr_soc_lead_resolved():
+5904:        "schema_version": "raqeeb.soc.lead.resolved.v1",
+5907:        "total_resolved": len(rows),
+5910:        "resolved": rows,
+6056:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+6137:               c.assigned_to,
+6139:        FROM case_workflow_state c
+6183:# - pending_lead_review semantics
+6227:        UPDATE case_workflow_state
+6228:        SET assigned_to = 'l1-analyst-01',
+6230:        WHERE assigned_to IS NULL OR assigned_to = '' OR assigned_to = 'unassigned';
+6246:def _rxdr_polish_upsert_workflow(alert_id, status, assigned_to):
+6252:        INSERT INTO case_workflow_state(alert_id, status, assigned_to, updated_at, version)
+6257:            assigned_to = EXCLUDED.assigned_to,
+6259:            version = COALESCE(case_workflow_state.version, 0) + 1;
+6260:        """, (alert_id, status, assigned_to))
+6266:        print("RXDR workflow upsert warning:", alert_id, status, assigned_to, e)
+6285:    if action in ["submit_resolved", "submit_false_positive"]:
+6288:        _rxdr_polish_upsert_workflow(alert_id, "pending_lead_review", "soc-lead-01")
+6291:    if action in ["lead_approve_closure"]:
+6292:        _rxdr_polish_upsert_workflow(alert_id, "resolved", "soc-lead-01")
+6414:            SELECT alert_id, status, assigned_to, updated_at, version
+6415:            FROM case_workflow_state
+6463:                "actor": w.get("assigned_to"),
+6464:                "summary": f"Workflow state: {w.get('status')} assigned to {w.get('assigned_to')}"

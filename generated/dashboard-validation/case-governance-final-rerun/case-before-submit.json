@@ -1,0 +1,18 @@
+{
+    "schema_version": "raqeeb.case.by_alert.v1",
+    "status": "no_case",
+    "alert_id": "RXDR-ALERT-D0428198",
+    "case_exists": false,
+    "message": "No linked case exists yet. Create or link a case before requesting a response action.",
+    "workflow": {
+        "alert_id": "RXDR-ALERT-D0428198",
+        "status": "investigating",
+        "assigned_to": null,
+        "updated_at": "2026-06-26T12:21:33.197004+00:00",
+        "version": 1
+    },
+    "reviews": [],
+    "latest_return_note": null,
+    "evidence": [],
+    "evidence_count": 0
+}

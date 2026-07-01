@@ -1,0 +1,5 @@
+ workflow_rows_without_explicit_case_artifacts 
+-----------------------------------------------
+                                             2
+(1 row)
+

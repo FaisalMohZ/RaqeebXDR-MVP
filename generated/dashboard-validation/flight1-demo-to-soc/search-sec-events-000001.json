@@ -1,0 +1,160 @@
+{
+    "took": 1,
+    "timed_out": false,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    },
+    "hits": {
+        "total": {
+            "value": 3,
+            "relation": "eq"
+        },
+        "max_score": 1.1451323,
+        "hits": [
+            {
+                "_index": "sec-events-000001",
+                "_id": "EVT-d09e4bee6cc2430e",
+                "_score": 1.1451323,
+                "_source": {
+                    "schema_version": "raqeeb.enriched.event.v1",
+                    "@timestamp": "2026-06-23T06:33:46.477429Z",
+                    "event_id": "EVT-d09e4bee6cc2430e",
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-d09e4bee6cc2430e",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-d09e4bee6cc2430e",
+                    "pipeline_stage": "layer2.enriched",
+                    "source_type": "endpoint",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "service": {
+                        "name": "layer2-enrichment"
+                    },
+                    "message": "brute force success after failed login count 8 from multiple failed logins",
+                    "processing_timestamp": "2026-06-23T06:33:46.485417+00:00",
+                    "asset": {
+                        "asset_id": "asset-unknown",
+                        "criticality": "low",
+                        "asset_criticality_score": 5,
+                        "business_unit": "unknown"
+                    },
+                    "identity": {
+                        "user_id": "user-unknown",
+                        "privilege": "unknown",
+                        "user_privilege_score": 0,
+                        "department": "unknown"
+                    },
+                    "asset_criticality_score": 5,
+                    "user_privilege_score": 0
+                }
+            },
+            {
+                "_index": "sec-events-000001",
+                "_id": "EVT-1ecaab17b4424a81",
+                "_score": 1.1451323,
+                "_source": {
+                    "schema_version": "raqeeb.enriched.event.v1",
+                    "@timestamp": "2026-06-23T06:33:46.478541Z",
+                    "event_id": "EVT-1ecaab17b4424a81",
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-1ecaab17b4424a81",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-1ecaab17b4424a81",
+                    "pipeline_stage": "layer2.enriched",
+                    "source_type": "endpoint",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "service": {
+                        "name": "layer2-enrichment"
+                    },
+                    "message": "brute force success after failed login count 8 from multiple failed logins",
+                    "processing_timestamp": "2026-06-23T06:33:46.512519+00:00",
+                    "asset": {
+                        "asset_id": "asset-unknown",
+                        "criticality": "low",
+                        "asset_criticality_score": 5,
+                        "business_unit": "unknown"
+                    },
+                    "identity": {
+                        "user_id": "user-unknown",
+                        "privilege": "unknown",
+                        "user_privilege_score": 0,
+                        "department": "unknown"
+                    },
+                    "asset_criticality_score": 5,
+                    "user_privilege_score": 0
+                }
+            },
+            {
+                "_index": "sec-events-000001",
+                "_id": "EVT-f8fc82bcb2aa4979",
+                "_score": 1.1451323,
+                "_source": {
+                    "schema_version": "raqeeb.enriched.event.v1",
+                    "@timestamp": "2026-06-23T06:33:46.478672Z",
+                    "event_id": "EVT-f8fc82bcb2aa4979",
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                    "pipeline_stage": "layer2.enriched",
+                    "source_type": "endpoint",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "service": {
+                        "name": "layer2-enrichment"
+                    },
+                    "message": "brute force success after failed login count 8 from multiple failed logins",
+                    "processing_timestamp": "2026-06-23T06:33:46.552514+00:00",
+                    "asset": {
+                        "asset_id": "asset-unknown",
+                        "criticality": "low",
+                        "asset_criticality_score": 5,
+                        "business_unit": "unknown"
+                    },
+                    "identity": {
+                        "user_id": "user-unknown",
+                        "privilege": "unknown",
+                        "user_privilege_score": 0,
+                        "department": "unknown"
+                    },
+                    "asset_criticality_score": 5,
+                    "user_privilege_score": 0
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,34 @@
+105:    .nav {
+111:    .nav button {
+119:    .nav button.active {
+366:      <nav class="nav" id="nav">
+371:        <button data-view="cases">Case & Evidence</button>
+376:      </nav>
+497:          <p>Deep context for the selected alert. Lineage is shown honestly as unavailable until the endpoint exists.</p>
+518:          <h2>Case & Evidence</h2>
+519:          <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+550:      <section class="view" id="view-response">
+793:      document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+794:      const label = document.querySelector(`.nav button[data-view="${view}"]`)?.textContent || view;
+805:        document.getElementById("api-status").textContent = "API unavailable";
+888:        ["Open Alerts", soc.count ?? "Unavailable", `${high} high severity`, "bad"],
+889:        ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
+890:        ["Governed Actions", actions.count ?? "Unavailable", "human-approved simulated response", "info"],
+891:        ["Compliance Score", latestCompliance.score ?? "Unavailable", `${latestCompliance.passed_controls ?? 0} controls passed`, "good"],
+892:        ["Lifecycle Indices", lifecycle.count ?? "Unavailable", `${lifecycle.total_docs ?? "?"} docs`, "info"],
+893:        ["Storage Footprint", lifecycle.total_store_bytes ?? "Unavailable", "OpenSearch store bytes", "info"],
+894:        ["Connectors", connectorCount || "Unavailable", "connector health records", "good"],
+908:        ["Alerts", soc.count ?? soc._error ?? "Unavailable"],
+909:        ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+910:        ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
+911:        ["Compliance evaluations", compliance.count ?? compliance._error ?? "Unavailable"],
+912:        ["Lifecycle indices", lifecycle.count ?? lifecycle._error ?? "Unavailable"],
+1148:        ["Evaluations", summary.count ?? "Unavailable"],
+1200:      ], catalog._error ? `Connector catalog unavailable: ${catalog._error}` : "No connector catalog records returned."));
+1207:      ], connHealth._error ? `Connector health unavailable: ${connHealth._error}` : "No connector health records returned."));
+1238:      document.querySelectorAll(".nav button").forEach(btn => {
+1347:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+1358:          setHtml("selected-case-box", errorBox("Add evidence", error));
+1953:          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+2297:    if (!/Investigation Workbench|Case & Evidence|Response Governance|Threat Intel/i.test(title)) return;
+2339:          <div class="rxdr-case-gov-card"><span>Evidence</span><b>${esc(c.evidence_count || 0)}</b></div>

@@ -1,0 +1,11 @@
+758:      const response = await fetch(url, options);
+772:        method: "POST",
+843:        safe("/api/response/actions?limit=25", { count: null, actions: [] }),
+944:        const workflow = await safe(`/api/workflow/alerts/${encodeURIComponent(id)}`, {});
+963:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1015:        safe("/api/response/actions?limit=25", { actions: [] })
+1042:        const data = await get(`/api/response/actions/${encodeURIComponent(actionId)}`);
+1059:        const result = await post(`/api/response/actions/${encodeURIComponent(state.selectedResponseActionId)}/${action}`, {
+1324:          const result = await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/response-actions`, {
+1347:          await post("/api/compliance/evaluate", { actor: actor() });
+1358:          await post("/api/lifecycle/snapshot", { actor: actor() });

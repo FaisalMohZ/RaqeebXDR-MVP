@@ -1,0 +1,32 @@
+{
+    "schema_version": "raqeeb.ml.training_summary.v1",
+    "phase": "flight2a",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:25:55.486391Z",
+    "feedback_counts": {
+        "true_positive": 2,
+        "false_positive": 2
+    },
+    "latest_runs": [
+        {
+            "run_id": "MLTRN-d31e0f4dffc04472",
+            "trigger_type": "manual",
+            "triggered_by": "ml-engineer-01",
+            "status": "completed_simulated",
+            "model_name": "raqeeb_isolation_forest",
+            "model_version_before": "0.5.0-iforest",
+            "model_version_after": "0.5.1-iforest-feedback-demo",
+            "feedback_count": 4,
+            "true_positive_count": 2,
+            "false_positive_count": 2,
+            "validation_status": "passed_demo_validation",
+            "promotion_status": "manual_promotion_required",
+            "created_at": "2026-06-24T06:25:54.646457+00:00"
+        }
+    ],
+    "governance": {
+        "manual_train": "Allowed for demo/admin operation.",
+        "auto_train": "Recommended later as scheduled retraining only when enough approved labels exist.",
+        "promotion_gate": "Model must pass validation before production promotion."
+    }
+}

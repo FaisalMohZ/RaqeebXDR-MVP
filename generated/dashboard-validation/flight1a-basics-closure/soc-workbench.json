@@ -1,0 +1,668 @@
+{
+    "schema_version": "raqeeb.soc.workbench.v1",
+    "phase": "phase06",
+    "service": "dashboard-api",
+    "count": 10,
+    "alerts": [
+        {
+            "_id": "rxdr-alert-154ce785-4104-588c-9499-496a8d007db8",
+            "display_id": "RXDR-ALERT-8D007DB8",
+            "@timestamp": "2026-06-23T09:27:53.785859+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T09:27:53.785859+00:00",
+                "alert_id": "rxdr-alert-154ce785-4104-588c-9499-496a8d007db8",
+                "display_id": "RXDR-ALERT-8D007DB8",
+                "event_id": "EVT-21526ef2eb6b42f7",
+                "detection_id": "det-0778d497-a8f9-595f-9f63-c26ddca98d2d",
+                "demo_run_id": "demo-20260623T092753Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T092753Z-EVT-21526ef2eb6b42f7",
+                "lineage_id": "lin-demo-20260623T092753Z-EVT-21526ef2eb6b42f7",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T09:27:53.785866+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-8D007DB8",
+                "status": "new",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T10:00:13.835139Z",
+                "version": 8,
+                "assignment_count": 1,
+                "note_count": 2
+            }
+        },
+        {
+            "_id": "rxdr-alert-94f086fb-5b30-5f1a-9e7f-0686413e96dc",
+            "display_id": "RXDR-ALERT-413E96DC",
+            "@timestamp": "2026-06-23T09:27:53.723219+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T09:27:53.723219+00:00",
+                "alert_id": "rxdr-alert-94f086fb-5b30-5f1a-9e7f-0686413e96dc",
+                "display_id": "RXDR-ALERT-413E96DC",
+                "event_id": "EVT-6254b9a1eee84ddd",
+                "detection_id": "det-6dbd86bf-a15c-58d1-ac38-262590cf6d02",
+                "demo_run_id": "demo-20260623T092753Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T092753Z-EVT-6254b9a1eee84ddd",
+                "lineage_id": "lin-demo-20260623T092753Z-EVT-6254b9a1eee84ddd",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T09:27:53.723226+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-413E96DC",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-f97501a5-f419-5d89-a5ae-eaa449fcb59a",
+            "display_id": "RXDR-ALERT-49FCB59A",
+            "@timestamp": "2026-06-23T09:27:53.657308+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T09:27:53.657308+00:00",
+                "alert_id": "rxdr-alert-f97501a5-f419-5d89-a5ae-eaa449fcb59a",
+                "display_id": "RXDR-ALERT-49FCB59A",
+                "event_id": "EVT-382ff4bd57e74ef4",
+                "detection_id": "det-62044e46-64fe-5829-b6a1-9096077e41c3",
+                "demo_run_id": "demo-20260623T092753Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T092753Z-EVT-382ff4bd57e74ef4",
+                "lineage_id": "lin-demo-20260623T092753Z-EVT-382ff4bd57e74ef4",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T09:27:53.657315+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-49FCB59A",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-b632bd7d-e3ab-5b3e-ad81-68b2bf761b85",
+            "display_id": "RXDR-ALERT-BF761B85",
+            "@timestamp": "2026-06-23T07:53:39.617769+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T07:53:39.617769+00:00",
+                "alert_id": "rxdr-alert-b632bd7d-e3ab-5b3e-ad81-68b2bf761b85",
+                "display_id": "RXDR-ALERT-BF761B85",
+                "event_id": "EVT-03117a2f151b4e63",
+                "detection_id": "det-cc35e5c8-7a08-5cdc-91a3-6051e0b7f3e3",
+                "demo_run_id": "demo-20260623T075339Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T075339Z-EVT-03117a2f151b4e63",
+                "lineage_id": "lin-demo-20260623T075339Z-EVT-03117a2f151b4e63",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T07:53:39.617775+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-BF761B85",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T07:54:06.268134Z",
+                "version": 3,
+                "assignment_count": 1,
+                "note_count": 1
+            }
+        },
+        {
+            "_id": "rxdr-alert-7ca9569f-ccd8-511f-aefe-e3fb81cc76d7",
+            "display_id": "RXDR-ALERT-81CC76D7",
+            "@timestamp": "2026-06-23T07:53:39.532043+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T07:53:39.532043+00:00",
+                "alert_id": "rxdr-alert-7ca9569f-ccd8-511f-aefe-e3fb81cc76d7",
+                "display_id": "RXDR-ALERT-81CC76D7",
+                "event_id": "EVT-0dd52b8fb15f4630",
+                "detection_id": "det-f359abb4-b16e-53dc-8e36-7fe9af11918a",
+                "demo_run_id": "demo-20260623T075339Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T075339Z-EVT-0dd52b8fb15f4630",
+                "lineage_id": "lin-demo-20260623T075339Z-EVT-0dd52b8fb15f4630",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T07:53:39.532050+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-81CC76D7",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-3485cbe4-15d9-5471-b462-b3325e23837e",
+            "display_id": "RXDR-ALERT-5E23837E",
+            "@timestamp": "2026-06-23T07:53:39.454239+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T07:53:39.454239+00:00",
+                "alert_id": "rxdr-alert-3485cbe4-15d9-5471-b462-b3325e23837e",
+                "display_id": "RXDR-ALERT-5E23837E",
+                "event_id": "EVT-5112ffa43df9442a",
+                "detection_id": "det-5e27f5d9-38bc-54b7-bbe5-0cf5b36d8f5c",
+                "demo_run_id": "demo-20260623T075339Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T075339Z-EVT-5112ffa43df9442a",
+                "lineage_id": "lin-demo-20260623T075339Z-EVT-5112ffa43df9442a",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T07:53:39.454249+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-5E23837E",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-1d849a7b-8e51-5d7f-9ee0-e6ffaa963aaa",
+            "display_id": "RXDR-ALERT-AA963AAA",
+            "@timestamp": "2026-06-23T06:38:08.218201+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T06:38:08.218201+00:00",
+                "alert_id": "rxdr-alert-1d849a7b-8e51-5d7f-9ee0-e6ffaa963aaa",
+                "display_id": "RXDR-ALERT-AA963AAA",
+                "event_id": "EVT-08e81e29c47d4def",
+                "detection_id": "det-036dff0d-7a20-5bfd-b197-d10dbbdf02ce",
+                "demo_run_id": "demo-20260623T063807Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T063807Z-EVT-08e81e29c47d4def",
+                "lineage_id": "lin-demo-20260623T063807Z-EVT-08e81e29c47d4def",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T06:38:08.218208+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-AA963AAA",
+                "status": "investigating",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-23T06:40:47.935949Z",
+                "version": 3,
+                "assignment_count": 1,
+                "note_count": 1
+            }
+        },
+        {
+            "_id": "rxdr-alert-3ca79c54-61ff-53aa-8c36-84af07fc9729",
+            "display_id": "RXDR-ALERT-07FC9729",
+            "@timestamp": "2026-06-23T06:38:08.162008+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T06:38:08.162008+00:00",
+                "alert_id": "rxdr-alert-3ca79c54-61ff-53aa-8c36-84af07fc9729",
+                "display_id": "RXDR-ALERT-07FC9729",
+                "event_id": "EVT-7fe333038f7a41a3",
+                "detection_id": "det-7fb4d316-c75a-57fe-97ac-33b02b470e16",
+                "demo_run_id": "demo-20260623T063807Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T063807Z-EVT-7fe333038f7a41a3",
+                "lineage_id": "lin-demo-20260623T063807Z-EVT-7fe333038f7a41a3",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T06:38:08.162014+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-07FC9729",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-d0a6468a-0cf5-5008-aa4f-7d5e3fc662c4",
+            "display_id": "RXDR-ALERT-3FC662C4",
+            "@timestamp": "2026-06-23T06:38:08.106605+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T06:38:08.106605+00:00",
+                "alert_id": "rxdr-alert-d0a6468a-0cf5-5008-aa4f-7d5e3fc662c4",
+                "display_id": "RXDR-ALERT-3FC662C4",
+                "event_id": "EVT-9f2671add7b84ffc",
+                "detection_id": "det-78748a47-972d-51af-943a-e83cc61f981b",
+                "demo_run_id": "demo-20260623T063807Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-demo-20260623T063807Z-EVT-9f2671add7b84ffc",
+                "lineage_id": "lin-demo-20260623T063807Z-EVT-9f2671add7b84ffc",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T06:38:08.106611+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3FC662C4",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        },
+        {
+            "_id": "rxdr-alert-85b8e1bf-7961-5a7b-8dcd-ed6c9f50eec4",
+            "display_id": "RXDR-ALERT-9F50EEC4",
+            "@timestamp": "2026-06-23T06:33:46.627614+00:00",
+            "status": "new",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "source": {
+                "schema_version": "raqeeb.alert.v1",
+                "@timestamp": "2026-06-23T06:33:46.627614+00:00",
+                "alert_id": "rxdr-alert-85b8e1bf-7961-5a7b-8dcd-ed6c9f50eec4",
+                "display_id": "RXDR-ALERT-9F50EEC4",
+                "event_id": "EVT-f8fc82bcb2aa4979",
+                "detection_id": "det-ef926e2e-213d-5534-88c7-c92ab4d6fb1f",
+                "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                "data_origin": "demo",
+                "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                "pipeline_stage": "layer3.alert",
+                "source_type": "endpoint",
+                "service": {
+                    "name": "layer3-detection"
+                },
+                "rule_id": "RXDR-RULE-0001",
+                "rule_name": "Brute Force to Successful Login",
+                "severity": "high",
+                "status": "new",
+                "mitre": {
+                    "tactic": "Credential Access",
+                    "technique": "T1110",
+                    "name": "Brute Force"
+                },
+                "host": {
+                    "name": "FINANCE-WS-01"
+                },
+                "user": {
+                    "name": "finance.user"
+                },
+                "source": {
+                    "ip": "10.10.10.5"
+                },
+                "event": {
+                    "dataset": "auth"
+                },
+                "asset_criticality_score": 5,
+                "user_privilege_score": 0,
+                "risk_score": 43.0,
+                "processing_timestamp": "2026-06-23T06:33:46.627621+00:00"
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-9F50EEC4",
+                "status": "new",
+                "assigned_to": null,
+                "updated_at": null,
+                "version": 0,
+                "assignment_count": 0,
+                "note_count": 0
+            }
+        }
+    ]
+}

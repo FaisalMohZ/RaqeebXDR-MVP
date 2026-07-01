@@ -1,0 +1,10 @@
+      alert_id       |        case_id        | requested_by  | review_status |             decision              |      workflow_status      | workflow_assigned_to |      workflow_updated_at      |       review_updated_at       
+---------------------+-----------------------+---------------+---------------+-----------------------------------+---------------------------+----------------------+-------------------------------+-------------------------------
+ RXDR-ALERT-1C07BA23 | CASE-f7b733acf03f4878 | l2-analyst-01 | rejected      | returned_to_investigation         | returned_to_investigation | l1-analyst-01        | 2026-06-29 12:19:01.207741+00 | 2026-06-29 12:19:01.207741+00
+ RXDR-ALERT-78562448 | CASE-1ca901663c754e5c | l2-analyst-01 | rejected      | returned_to_investigation         | returned_to_investigation | l1-analyst-01        | 2026-06-29 11:40:18.74038+00  | 2026-06-29 11:40:18.74038+00
+ RXDR-ALERT-33E91FE6 | CASE-ae8b6b1f254d4596 | l2-analyst-01 | rejected      | returned_to_investigation         | returned_to_investigation | l1-analyst-01        | 2026-06-29 11:31:28.678755+00 | 2026-06-29 11:31:28.678755+00
+ RXDR-ALERT-64EAC96E | CASE-64e4d72283554d85 |               |               |                                   | returned_to_investigation | l1-analyst-01        | 2026-06-29 11:30:56.363629+00 | 
+ RXDR-ALERT-NOTREAL  | CASE-d9dd7ba8972040a8 |               |               |                                   | returned_to_investigation | l1-analyst-01        | 2026-06-29 09:35:51.088047+00 | 
+ RXDR-ALERT-5539E49F | CASE-49b586aa67e84d1c | l2-analyst-01 | superseded    | superseded_by_later_lead_decision | returned_to_investigation | l1-analyst-01        | 2026-06-29 07:56:53.912795+00 | 2026-06-29 07:56:53.912795+00
+(6 rows)
+

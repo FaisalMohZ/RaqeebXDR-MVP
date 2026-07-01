@@ -1,0 +1,25 @@
+RXDR workflow polish bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1 bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+RXDR FIX1B bootstrap warning: _rxdr_case_pg() missing 1 required positional argument: 'sql'
+middleware_count= 9
+middleware 0 Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_case_detail_v4c_middleware at 0x700a5d426b60>)
+middleware 1 Middleware(BaseHTTPMiddleware, dispatch=<function _rxdr_terminal_owner_guard_middleware at 0x700a5d426ac0>)
+middleware 2 Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_fix20a3_authoritative_role_queue_status_middleware at 0x700a5d426840>)
+middleware 3 Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_fix20a_soc_lead_action_middleware at 0x700a5d426020>)
+middleware 4 Middleware(BaseHTTPMiddleware, dispatch=<function _rxdr_fix15_role_queue_closed_archive_middleware at 0x700a5d425580>)
+middleware 5 Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_fix5_authoritative_role_queue_middleware at 0x700a5d424c20>)
+middleware 6 Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_workflow_polish_middleware at 0x700a5d40f4c0>)
+middleware 7 Middleware(BaseHTTPMiddleware, dispatch=<function rxdr_case_governance_middleware at 0x700a5d40df80>)
+middleware 8 Middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=False, allow_methods=['*'], allow_headers=['*'])
+case_routes=
+/api/cases/from-alert/{alert_id} ['POST'] <function create_case_from_alert at 0x700a5d3a5a80>
+/api/cases ['GET'] <function list_cases at 0x700a5d3a5d00>
+/api/cases/{case_id} ['GET'] <function case_detail at 0x700a5d3a5ee0>
+/api/cases/{case_id}/status ['POST'] <function update_case_status at 0x700a5d3a6160>
+/api/cases/{case_id}/notes ['POST'] <function add_case_note at 0x700a5d3a6480>
+/api/cases/{case_id}/evidence ['POST'] <function add_case_evidence at 0x700a5d3a6840>
+/api/cases/{case_id}/response-actions ['POST'] <function create_response_action at 0x700a5d3a74c0>
+/api/cases/by-alert/{alert_id} ['GET'] <function rxdr_case_by_alert at 0x700a5d40e020>
+/api/cases/evidence/backfill ['POST'] <function rxdr_case_evidence_registry_backfill at 0x700a5d40ee80>
+/api/cases/{case_id}/governance-context ['GET'] <function rxdr_case_governance_context at 0x700a5d40f740>
+/api/cases/{case_id}/archive ['POST'] <function rxdr_archive_case at 0x700a5d40f9c0>

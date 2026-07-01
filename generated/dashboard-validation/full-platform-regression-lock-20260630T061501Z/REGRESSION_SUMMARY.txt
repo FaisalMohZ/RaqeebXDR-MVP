@@ -1,0 +1,9 @@
+timestamp=20260630T061501Z
+output_dir=generated/dashboard-validation/full-platform-regression-lock-20260630T061501Z
+fails=4
+warnings=1
+l1_test_alert=
+l2_test_alert=
+case_test_alert=
+case_id=
+response_action_id=

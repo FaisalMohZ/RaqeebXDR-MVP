@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/frontend-renderer-cleanup-intake-20260630T112439Z
+ui_lines=5556
+status=READ_ONLY_COMPLETE

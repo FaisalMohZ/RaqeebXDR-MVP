@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-evidence-ui-hard-clean-v3-20260630T105842Z
+ui_checkpoint=generated/stable-checkpoints/index.CASE_EVIDENCE_HARD_CLEAN_V3.20260630T105842Z.html
+status=PASS

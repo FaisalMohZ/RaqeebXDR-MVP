@@ -1,0 +1,50 @@
+{
+    "schema_version": "raqeeb.demo.reset.v1",
+    "phase": "phase10",
+    "status": "completed",
+    "timestamp": "2026-06-23T05:56:55.464746Z",
+    "demo_run_id": "phase12-reset-e2e-20260623T055627Z",
+    "deleted_total": 9,
+    "results": [
+        {
+            "index": "sec-events-000001",
+            "status": "ok",
+            "deleted": 3
+        },
+        {
+            "index": "sec-alerts-000001",
+            "status": "ok",
+            "deleted": 0
+        },
+        {
+            "index": "sec-detections-000001",
+            "status": "ok",
+            "deleted": 0
+        },
+        {
+            "index": "sec-risk-000001",
+            "status": "ok",
+            "deleted": 0
+        },
+        {
+            "index": "sec-ml-000001",
+            "status": "ok",
+            "deleted": 3
+        },
+        {
+            "index": "sec-xai-000001",
+            "status": "ok",
+            "deleted": 3
+        },
+        {
+            "index": "sec-ti-matches-000001",
+            "status": "ok",
+            "deleted": 0
+        },
+        {
+            "index": "sec-dlq-000001",
+            "status": "ok",
+            "deleted": 0
+        }
+    ]
+}

@@ -1,0 +1,8 @@
+ui_lines=5556
+case_clean_mode_markers=2
+case_hard_clean_v3_markers=2
+stable_cleanup_v4_markers=0
+mutation_observer_count=0
+set_interval_count=4
+object_object_occurrences=0
+investigation_for_alert_occurrences=0

@@ -1,0 +1,7 @@
+old_activity_panel_count=0
+old_inline_activity_count=0
+old_selected_final_count=0
+old_stable_panel_count=0
+simple_final_count=1
+high_level_raw_count=1
+priority_source_count=1

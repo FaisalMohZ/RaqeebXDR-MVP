@@ -1,0 +1,954 @@
+== 1. Git status ==
+ M apps/dashboard-api/app/main.py
+ M apps/dashboard-api/requirements.txt
+ M apps/dashboard-ui/index.html
+ M services/endpoint-simulator/app.py
+?? generated/dashboard-rescue/
+?? generated/dashboard-validation/
+?? scripts/rxdr_final_platform_smoke.sh
+?? scripts/rxdr_validate_case_governance_final.sh
+?? scripts/rxdr_validate_workflow_polish_chunk1.sh
+diff --git a/apps/dashboard-api/app/main.py b/apps/dashboard-api/app/main.py
+index 78ae8aa..1b45019 100644
+--- a/apps/dashboard-api/app/main.py
++++ b/apps/dashboard-api/app/main.py
+@@ -7,9 +7,17 @@ from datetime import datetime, timezone
+ import psycopg
+ from psycopg.rows import dict_row
+ import requests
++from fastapi.middleware.cors import CORSMiddleware
+ from fastapi import FastAPI, HTTPException
+ 
+ app = FastAPI(title="Raqeeb XDR Dashboard API", version="0.1.0")
++app.add_middleware(
++    CORSMiddleware,
++    allow_origins=["*"],
++    allow_credentials=False,
++    allow_methods=["*"],
++    allow_headers=["*"],
++)
+ 
+ 
+ def ok(name: str, detail: str = "ok") -> dict[str, Any]:
+@@ -3451,3 +3459,5773 @@ def phase11_gitops_status() -> dict[str, Any]:
+         "controls": status.get("controls", []),
+     }
+ 
++
++
++# ---------------------------------------------------------------------------
++# RXDR Flight 1B Governance Pack
++# SOC Lead review, true/false-positive governance, ML feedback queue.
++# ---------------------------------------------------------------------------
++
++import os as _rxdr_f1b_os
++import json as _rxdr_f1b_json
++import uuid as _rxdr_f1b_uuid
++import urllib.request as _rxdr_f1b_urllib_request
++from datetime import datetime as _rxdr_f1b_datetime, timezone as _rxdr_f1b_timezone
++
++try:
++    from fastapi import Request as _rxdr_f1b_Request
++except Exception:
++    _rxdr_f1b_Request = None
++
++def _rxdr_f1b_now():
++    return _rxdr_f1b_datetime.now(_rxdr_f1b_timezone.utc).isoformat().replace("+00:00", "Z")
++
++def _rxdr_f1b_id(prefix):
++    return f"{prefix}-{_rxdr_f1b_uuid.uuid4().hex[:16]}"
++
++def _rxdr_f1b_pg_conn():
++    host = _rxdr_f1b_os.getenv("POSTGRES_HOST", "postgres")
++    port = int(_rxdr_f1b_os.getenv("POSTGRES_PORT", "5432"))
++    db = _rxdr_f1b_os.getenv("POSTGRES_DB", "raqeebxdr")
++    user = _rxdr_f1b_os.getenv("POSTGRES_USER", "raqeeb")
++
++    # Flight 1B password resolution:
++    # 1. Use dashboard-api environment if provided.
++    # 2. Fallback to the active postgres container password captured at deployment time.
++    # This avoids hardcoding the old incorrect default "raqeeb".
++    password_candidates = [
++        _rxdr_f1b_os.getenv("POSTGRES_PASSWORD"),
++        _rxdr_f1b_os.getenv("PGPASSWORD"),
++        _rxdr_f1b_os.getenv("DATABASE_PASSWORD"),
++        _rxdr_f1b_os.getenv("DB_PASSWORD"),
++        'raqeeb_demo_password',
++    ]
++
++    last_error = None
++
++    for password in password_candidates:
++        if password is None:
++            continue
++        try:
++            import psycopg
++            conn = psycopg.connect(host=host, port=port, dbname=db, user=user, password=password)
++            conn.autocommit = True
++            return conn
++        except Exception as exc:
++            last_error = exc
++
++    raise last_error
++
++def _rxdr_f1b_bootstrap_tables():
++    conn = _rxdr_f1b_pg_conn()
++    try:
++        cur = conn.cursor()
++        cur.execute("""
++        CREATE TABLE IF NOT EXISTS soc_lead_reviews (
++            review_id TEXT PRIMARY KEY,
++            alert_id TEXT NOT NULL,
++            case_id TEXT,
++            rule_id TEXT,
++            review_type TEXT NOT NULL,
++            requested_by TEXT,
++            reviewed_by TEXT,
++            review_status TEXT NOT NULL,
++            decision TEXT NOT NULL,
++            label TEXT,
++            reason TEXT,
++            comment TEXT,
++            created_at TIMESTAMPTZ NOT NULL,
++            updated_at TIMESTAMPTZ NOT NULL
++        );
++        """)
++        cur.execute("CREATE INDEX IF NOT EXISTS idx_soc_lead_reviews_alert ON soc_lead_reviews(alert_id);")
++        cur.execute("CREATE INDEX IF NOT EXISTS idx_soc_lead_reviews_type_status ON soc_lead_reviews(review_type, review_status);")
++
++        cur.execute("""
++        CREATE TABLE IF NOT EXISTS ml_feedback_queue (
++            feedback_id TEXT PRIMARY KEY,
++            alert_id TEXT NOT NULL,
++            case_id TEXT,
++            rule_id TEXT,
++            source_review_id TEXT,
++            analyst_label TEXT NOT NULL,
++            approved_by TEXT,
++            reason TEXT,
++            comment TEXT,
++            status TEXT NOT NULL,
++            created_at TIMESTAMPTZ NOT NULL
++        );
++        """)
++        cur.execute("CREATE INDEX IF NOT EXISTS idx_ml_feedback_queue_label ON ml_feedback_queue(analyst_label);")
++        cur.execute("CREATE INDEX IF NOT EXISTS idx_ml_feedback_queue_alert ON ml_feedback_queue(alert_id);")
++
++        cur.execute("""
++        CREATE TABLE IF NOT EXISTS suppression_candidates (
++            candidate_id TEXT PRIMARY KEY,
++            alert_id TEXT NOT NULL,
++            rule_id TEXT,
++            reason TEXT,
++            proposed_by TEXT,
++            approved_by TEXT,
++            status TEXT NOT NULL,
++            created_at TIMESTAMPTZ NOT NULL
++        );
++        """)
++        cur.execute("CREATE INDEX IF NOT EXISTS idx_suppression_candidates_status ON suppression_candidates(status);")
++    finally:
++        try:
++            conn.close()
++        except Exception:
++            pass
++
++def _rxdr_f1b_pg_exec(sql, params=None, fetch=False):
++    _rxdr_f1b_bootstrap_tables()
++    conn = _rxdr_f1b_pg_conn()
++    try:
++        cur = conn.cursor()
++        cur.execute(sql, params or [])
++        if fetch:
++            rows = cur.fetchall()
++            cols = [c[0] for c in cur.description]
++            return [dict(zip(cols, r)) for r in rows]
++        return []
++    finally:
++        try:
++            conn.close()
++        except Exception:
++            pass
++
++def _rxdr_f1b_os_url():
++    return _rxdr_f1b_os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
++
++def _rxdr_f1b_index(index_name, doc_id, doc):
++    url = f"{_rxdr_f1b_os_url()}/{index_name}/_doc/{doc_id}"
++    data = _rxdr_f1b_json.dumps(doc).encode("utf-8")
++    req = _rxdr_f1b_urllib_request.Request(
++        url,
++        data=data,
++        method="PUT",
++        headers={"Content-Type": "application/json"},
++    )
++    try:
++        with _rxdr_f1b_urllib_request.urlopen(req, timeout=5) as resp:
++            return {"indexed": True, "status": resp.status}
++    except Exception as exc:
++        return {"indexed": False, "error": str(exc)}
++
++async def _rxdr_f1b_payload(request):
++    try:
++        return await request.json()
++    except Exception:
++        return {}
++
++def _rxdr_f1b_insert_review(
++    alert_id,
++    review_type,
++    requested_by,
++    reviewed_by,
++    review_status,
++    decision,
++    label=None,
++    reason=None,
++    comment=None,
++    case_id=None,
++    rule_id=None,
++):
++    now = _rxdr_f1b_now()
++    review_id = _rxdr_f1b_id("REV")
++    doc = {
++        "schema_version": "raqeeb.governance.review.v1",
++        "review_id": review_id,
++        "alert_id": alert_id,
++        "case_id": case_id,
++        "rule_id": rule_id,
++        "review_type": review_type,
++        "requested_by": requested_by,
++        "reviewed_by": reviewed_by,
++        "review_status": review_status,
++        "decision": decision,
++        "label": label,
++        "reason": reason,
++        "comment": comment,
++        "created_at": now,
++        "updated_at": now,
++    }
++
++    _rxdr_f1b_pg_exec(
++        """
++        INSERT INTO soc_lead_reviews
++        (review_id, alert_id, case_id, rule_id, review_type, requested_by, reviewed_by,
++         review_status, decision, label, reason, comment, created_at, updated_at)
++        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
++        """,
++        [
++            review_id, alert_id, case_id, rule_id, review_type, requested_by, reviewed_by,
++            review_status, decision, label, reason, comment, now, now
++        ],
++    )
++
++    os_result = _rxdr_f1b_index("sec-governance-000001", review_id, doc)
++    return doc | {"opensearch": os_result}
++
++def _rxdr_f1b_insert_ml_feedback(
++    alert_id,
++    analyst_label,
++    source_review_id,
++    approved_by,
++    reason=None,
++    comment=None,
++    case_id=None,
++    rule_id=None,
++):
++    now = _rxdr_f1b_now()
++    feedback_id = _rxdr_f1b_id("MLFB")
++    doc = {
++        "schema_version": "raqeeb.ml.feedback.v1",
++        "feedback_id": feedback_id,
++        "alert_id": alert_id,
++        "case_id": case_id,
++        "rule_id": rule_id,
++        "source_review_id": source_review_id,
++        "analyst_label": analyst_label,
++        "approved_by": approved_by,
++        "reason": reason,
++        "comment": comment,
++        "status": "approved",
++        "created_at": now,
+
+== 2. UI action patch markers ==
+2986:    // RXDR FINAL UI FIX v2: hide reopened_pending_assignment from analyst tables.
+3063:function buttonsHtml() {
+3066:    // RXDR FINAL UI FIX v2:
+3172:          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+3173:          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+3174:          <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+3192:          <button data-buyer-action="lead_assign_l1">Assign L1</button>
+3193:          <button data-buyer-action="lead_assign_l2">Assign L2</button>
+3443:      assigned_to: action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2"
+3452:        apiBase() + "/api/soc/role-workflow/action",
+3465:          alert_id: alertBefore,
+
+== 3. Backend role-workflow route/action locations ==
+5131:        "pending_lead_reviews": len(pending),
+5164:            "lead_assign_l1",
+5165:            "lead_assign_l2",
+5169:            "lead_reject_return"
+5185:@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+5268:    elif action == "lead_assign_l1" and role == "soc_lead":
+5271:    elif action == "lead_assign_l2" and role == "soc_lead":
+5336:    elif action == "lead_reject_return" and role == "soc_lead":
+5346:            decision="returned_to_investigation",
+5551:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+5720:    if method == "POST" and path.startswith("/api/soc/role-workflow/alerts/") and path.endswith("/action"):
+5727:        m = _rxdr_case_re.search(r"/api/soc/role-workflow/alerts/([^/]+)/action", path)
+5746:                    status="pending_lead_review",
+5761:            elif action == "lead_reject_return":
+5766:                    status="returned_to_investigation",
+6056:def _rxdr_case_ensure_case(alert_id, requested_by="analyst", status="pending_lead_review", reason="governance_submission", comment=None):
+6183:# - pending_lead_review semantics
+6288:        _rxdr_polish_upsert_workflow(alert_id, "pending_lead_review", "soc-lead-01")
+6299:    if action in ["lead_reject_return", "lead_assign_l1"]:
+6300:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l1-analyst-01")
+6303:    if action == "lead_assign_l2":
+6304:        _rxdr_polish_upsert_workflow(alert_id, "returned_to_investigation", "l2-analyst-01")
+6312:    if request.method.upper() == "POST" and "/api/soc/role-workflow/alerts/" in path and path.endswith("/action"):
+6328:            alert_id = path.split("/api/soc/role-workflow/alerts/", 1)[1].split("/action", 1)[0]
+6599:# L1/L2 submit -> pending_lead_review.
+6720:        return "pending_lead_review"
+6724:        return "pending_lead_review"
+6727:        return "pending_lead_review"
+6908:# Analyst submit -> pending_lead_review.
+7025:        return "pending_lead_review"
+7028:        return "pending_lead_review"
+7232:            return "pending_lead_review"
+7246:        return "pending_lead_review"
+7249:        return "pending_lead_review"
+7403:        status = "pending_lead_review"
+7405:        status = "pending_lead_review"
+7429:    if status == "pending_lead_review":
+7656:        return "pending_lead_review", raw
+7659:        return "pending_lead_review", raw
+7717:        if status == "pending_lead_review":
+8095:# - Closed archive should not be returned through lead_reject_return; use future reopen flow.
+8105:    "lead_reject_return",
+8106:    "lead_assign_l1",
+8107:    "lead_assign_l2",
+8325:    elif action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+8327:        decision = "returned_to_investigation"
+8328:        label = target.get("label") or "returned_to_investigation"
+8600:            if action in {"lead_reject_return", "lead_assign_l1", "lead_assign_l2"}:
+8622:                "lead_reject_return",
+8623:                "lead_assign_l1",
+8624:                "lead_assign_l2",
+8712:            elif action == "lead_reject_return":
+8719:                    status="returned_to_investigation",
+8723:                    raw_status="returned_to_investigation",
+8728:            elif action == "lead_assign_l1":
+8734:                    status="returned_to_investigation",
+8738:                    raw_status="returned_to_investigation",
+8743:            elif action == "lead_assign_l2":
+8928:        "pending_lead_review",
+9076:        "pending_lead_review",
+9083:        canonical_status = "pending_lead_review"
+9092:    if canonical_status in {"pending_lead_review", "pending_review", "submitted", "submitted_to_lead"}:
+9174:        data["counts"]["pending_lead_reviews"] = len(data["pending_reviews"])
+
+== 4. Workflow state distribution ==
+           status            |  assigned_to  | count 
+-----------------------------+---------------+-------
+ closed_approved             | l1-analyst-01 |     4
+ investigating               | l1-analyst-01 |     1
+ open                        | l1-analyst-01 |     5
+ open                        | l2-analyst-01 |     2
+ open                        | soc-lead-01   |     2
+ pending_lead_review         | l1-analyst-01 |     2
+ reopened_pending_assignment | soc-lead-01   |     3
+ returned_to_investigation   | l1-analyst-01 |    10
+ returned_to_investigation   | l2-analyst-01 |     2
+(9 rows)
+
+
+== 5. Latest SOC Lead review rows ==
+      review_id       |      alert_id       |        case_id        | review_type | requested_by  | reviewed_by | review_status |             decision              |          label           |         reason         |                   comment                   |          created_at           |          updated_at           
+----------------------+---------------------+-----------------------+-------------+---------------+-------------+---------------+-----------------------------------+--------------------------+------------------------+---------------------------------------------+-------------------------------+-------------------------------
+ REV-0674ad78d1164a19 | RXDR-ALERT-2C6F9E74 | CASE-8152bce13dd1d5da | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:35:31.447388+00 | 2026-06-29 07:35:31.690372+00
+ REV-a1ae909899164af8 | RXDR-ALERT-2C6F9E74 | CASE-8152bce13dd1d5da | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:35:14.968441+00 | 2026-06-29 07:35:15.218292+00
+ REV-bcebb4927c834861 | RXDR-ALERT-2C6F9E74 | CASE-8152bce13dd1d5da | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:29:39.359708+00 | 2026-06-29 07:29:39.597119+00
+ REV-2e09ae115eb44dec | RXDR-ALERT-49328BAD | CASE-bed03182dedb4874 | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:29:33.705445+00 | 2026-06-29 07:29:33.995198+00
+ REV-35376bbbd14b4cb4 | RXDR-ALERT-8C096827 | CASE-8b6ce515e94e432f | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:29:22.104305+00 | 2026-06-29 07:29:22.38676+00
+ REV-0c2118aa77b441f8 | RXDR-ALERT-BDA5CBAD | CASE-4d0788b844a841d2 | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:29:03.014048+00 | 2026-06-29 07:29:03.242097+00
+ REV-3c7ef40dbb0148ae | RXDR-ALERT-BDA5CBAD | CASE-4d0788b844a841d2 | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:28:52.428028+00 | 2026-06-29 07:28:52.661663+00
+ REV-52d4cca14aca49da | RXDR-ALERT-BDA5CBAD | CASE-4d0788b844a841d2 | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:28:27.025724+00 | 2026-06-29 07:28:27.260241+00
+ REV-3a3ba44ba02a4556 | RXDR-ALERT-BF7584F1 | CASE-06d28924c8604d81 | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 07:27:47.890167+00 | 2026-06-29 07:27:48.126923+00
+ REV-225d3e19abee45eb | RXDR-ALERT-8C096827 | CASE-8b6ce515e94e432f | closure     | l1-analyst-01 | soc-lead-01 | superseded    | superseded_by_later_lead_decision | true_positive_candidate  | investigation_complete | Submitted for SOC Lead closure review.      | 2026-06-29 05:01:27.576021+00 | 2026-06-29 07:56:53.912795+00
+ REV-33d72745725a46f6 | RXDR-ALERT-3488BDF6 | CASE-9338369e21c8b49f | closure     | l1-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation         | needs_more_investigation | investigation_complete | Returned to analyst for more investigation. | 2026-06-29 05:00:03.019436+00 | 2026-06-29 05:00:03.259412+00
+ REV-2319193a03d04e56 | RXDR-ALERT-49328BAD | CASE-bed03182dedb4874 | closure     | l1-analyst-01 | soc-lead-01 | superseded    | superseded_by_later_lead_decision | true_positive_candidate  | investigation_complete | Submitted for SOC Lead closure review.      | 2026-06-29 04:56:19.442087+00 | 2026-06-29 07:56:53.912795+00
+ REV-04288ee4bc6c43c2 | RXDR-ALERT-3488BDF6 | CASE-9338369e21c8b49f | closure     | l1-analyst-01 | soc-lead-01 | superseded    | superseded_by_later_lead_decision | true_positive_candidate  | investigation_complete | Submitted for SOC Lead closure review.      | 2026-06-29 04:55:59.835641+00 | 2026-06-29 07:56:53.912795+00
+ REV-339dca16605c46e5 | RXDR-ALERT-27BE618D | CASE-481c81c4d058482a | closure     | l1-analyst-01 | soc-lead-01 | approved      | closure_approved                  | true_positive            | investigation_complete | SOC Lead approved closure.                  | 2026-06-29 04:55:19.392126+00 | 2026-06-29 04:55:19.668209+00
+ REV-bf9b4c7710e84f9f | RXDR-ALERT-27BE618D | CASE-481c81c4d058482a | closure     | l2-analyst-01 | soc-lead-01 | reopened      | reopen_requested                  | reopened_investigation   | investigation_complete | Submitted for SOC Lead closure review.      | 2026-06-29 04:55:10.68408+00  | 2026-06-29 09:11:24.838738+00
+ REV-9028f78ad7104272 | RXDR-ALERT-90C20A8C | CASE-4247daea5f574f56 | closure     | l1-analyst-01 | soc-lead-01 | approved      | closure_approved                  | true_positive            | investigation_complete | SOC Lead approved closure.                  | 2026-06-29 04:54:32.905737+00 | 2026-06-29 04:54:33.185776+00
+ REV-d659fc3d36324853 | RXDR-ALERT-90C20A8C | CASE-4247daea5f574f56 | closure     | l2-analyst-01 | soc-lead-01 | superseded    | superseded_by_later_lead_decision | true_positive_candidate  | investigation_complete | Submitted for SOC Lead closure review.      | 2026-06-29 04:54:03.287363+00 | 2026-06-29 07:56:53.912795+00
+ REV-8ef9882e73044a4d | RXDR-ALERT-CF49F6A0 | CASE-6abec29366f543fc | closure     | l1-analyst-01 | soc-lead-01 | approved      | closure_approved                  | true_positive            | investigation_complete | SOC Lead approved closure.                  | 2026-06-28 17:50:00.065242+00 | 2026-06-28 17:50:00.345032+00
+ REV-f5afb56094cb4408 | RXDR-ALERT-BF7584F1 | CASE-06d28924c8604d81 | closure     | l1-analyst-01 | soc-lead-01 | approved      | closure_approved                  | true_positive            | investigation_complete | SOC Lead approved closure.                  | 2026-06-28 17:49:34.419647+00 | 2026-06-28 17:49:34.695618+00
+ REV-6541d8bdfc44493d | RXDR-ALERT-BF7584F1 | CASE-06d28924c8604d81 | closure     | l2-analyst-01 | soc-lead-01 | superseded    | superseded_by_later_lead_decision | true_positive_candidate  | investigation_complete | Submitted for SOC Lead closure review.      | 2026-06-28 17:49:23.098667+00 | 2026-06-29 07:56:53.912795+00
+(20 rows)
+
+
+== 6. Pending lead review workflow rows ==
+        case_id        |   source_alert_id   |           status            |  assigned_to  |          updated_at           
+-----------------------+---------------------+-----------------------------+---------------+-------------------------------
+ CASE-d9dd7ba8972040a8 | RXDR-ALERT-NOTREAL  | returned_to_investigation   | l1-analyst-01 | 2026-06-29 09:35:51.088047+00
+ CASE-a4d1470545504046 | RXDR-ALERT-1131FDCF | returned_to_investigation   | l1-analyst-01 | 2026-06-29 09:26:13.503405+00
+ CASE-e3b9092865d084ee | RXDR-ALERT-2EE1EDE8 | reopened_pending_assignment | soc-lead-01   | 2026-06-29 09:11:44.143513+00
+ CASE-6abec29366f543fc | RXDR-ALERT-CF49F6A0 | reopened_pending_assignment | soc-lead-01   | 2026-06-29 09:11:39.718622+00
+ CASE-481c81c4d058482a | RXDR-ALERT-27BE618D | reopened_pending_assignment | soc-lead-01   | 2026-06-29 09:11:24.838738+00
+ CASE-ea6fe164117f4504 | RXDR-ALERT-2FC9089C | returned_to_investigation   | l1-analyst-01 | 2026-06-29 08:11:50.521939+00
+ CASE-0c81e87053e14563 | RXDR-ALERT-6E0909F1 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 08:09:36.916848+00
+ CASE-49b586aa67e84d1c | RXDR-ALERT-5539E49F | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:56:53.912795+00
+ CASE-ebbf084629a7f104 | RXDR-ALERT-8D007DB8 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:56:53.912795+00
+ CASE-8152bce13dd1d5da | RXDR-ALERT-2C6F9E74 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:35:31.690372+00
+ CASE-bed03182dedb4874 | RXDR-ALERT-49328BAD | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:29:33.995198+00
+ CASE-8b6ce515e94e432f | RXDR-ALERT-8C096827 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 07:29:22.38676+00
+ CASE-4d0788b844a841d2 | RXDR-ALERT-BDA5CBAD | returned_to_investigation   | l2-analyst-01 | 2026-06-29 07:29:03.242097+00
+ CASE-06d28924c8604d81 | RXDR-ALERT-BF7584F1 | returned_to_investigation   | l2-analyst-01 | 2026-06-29 07:27:48.126923+00
+ CASE-9338369e21c8b49f | RXDR-ALERT-3488BDF6 | returned_to_investigation   | l1-analyst-01 | 2026-06-29 05:00:03.259412+00
+ CASE-709c6ce3a897430e | RXDR-ALERT-2C6F9E74 | pending_lead_review         | l1-analyst-01 | 2026-06-28 04:23:59.841031+00
+ CASE-a087cefc270fad67 | RXDR-ALERT-B18DB35D | pending_lead_review         | l1-analyst-01 | 2026-06-27 17:59:53.866558+00
+(17 rows)
+
+
+== 7. API queue snapshots ==
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-29T11:00:36.137832Z",
+    "role": "soc_l1",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 2,
+        "pending_lead_reviews": 0,
+        "pending_response_actions": 10,
+        "closed_archive": 10,
+        "queue_total_after_archive_merge": 70
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-2C6F9E74",
+            "timestamp": "2026-06-28T04:23:27.931640+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "ENG-LINUX-03"
+            },
+            "user": {
+                "name": "developer"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-2C6F9E74",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T07:35:31.415563+00:00",
+                "version": 4,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l1-analyst-01",
+                    "queue": "soc_l1",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l1-analyst-01",
+            "assignee": "l1-analyst-01",
+            "queue": "soc_l1",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "",
+                "case_id": "CASE-8152bce13dd1d5da",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T07:35:31.690372+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-BF7584F1",
+            "timestamp": "2026-06-28T04:23:27.871786+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "HR-WS-02"
+            },
+            "user": {
+                "name": "hr.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-BF7584F1",
+                "status": "pending_lead_review",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-29T07:27:47.859972+00:00",
+                "version": 5,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l2-analyst-01",
+                "assignee": "l2-analyst-01",
+                "queue": "soc_l1",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l2-analyst-01",
+                    "queue": "soc_l1",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-29T11:00:36.414716Z",
+    "role": "soc_l2",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 2,
+        "pending_lead_reviews": 0,
+        "pending_response_actions": 10,
+        "closed_archive": 3,
+        "queue_total_after_archive_merge": 5
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-3488BDF6",
+            "timestamp": "2026-06-28T04:23:27.709759+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3488BDF6",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T05:01:03.139564+00:00",
+                "version": 41,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_l2",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l1-analyst-01",
+                    "queue": "soc_l2",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l1-analyst-01",
+            "assignee": "l1-analyst-01",
+            "queue": "soc_l1",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "",
+                "case_id": "CASE-9338369e21c8b49f",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T05:00:03.259412+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-33E91FE6",
+            "timestamp": "2026-06-28T04:23:26.652740+00:00",
+            "status": "escalated",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042326Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-33E91FE6",
+                "status": "escalated",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-29T04:56:12.887317+00:00",
+                "version": 1,
+                "workflow_status": "escalated",
+                "raw_status": "escalated",
+                "assigned": "l2-analyst-01",
+                "assignee": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "",
+                "lock_reason": "",
+                "authoritative_workflow": {
+                    "status": "escalated",
+                    "raw_status": "escalated",
+                    "assigned_to": "l2-analyst-01",
+                    "queue": "soc_l2",
+                    "lock": ""
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "escalated",
+            "raw_status": "escalated",
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-29T11:00:36.683613Z",
+    "role": "soc_lead",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 2,
+        "pending_lead_reviews": 1,
+        "pending_response_actions": 10,
+        "closed_archive": 13,
+        "queue_total_after_archive_merge": 15
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-3488BDF6",
+            "timestamp": "2026-06-28T04:23:27.709759+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042327Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l1",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-3488BDF6",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-29T05:01:03.139564+00:00",
+                "version": 41,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_lead",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l1-analyst-01",
+                    "queue": "soc_lead",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l1-analyst-01",
+            "assignee": "l1-analyst-01",
+            "queue": "soc_l1",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l1-analyst-01",
+                "queue": "soc_l1",
+                "lock": "",
+                "case_id": "CASE-9338369e21c8b49f",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T05:00:03.259412+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-33E91FE6",
+            "timestamp": "2026-06-28T04:23:26.652740+00:00",
+            "status": "escalated",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042326Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "workflow_status_escalated",
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-33E91FE6",
+                "status": "escalated",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-29T04:56:12.887317+00:00",
+                "version": 1,
+                "workflow_status": "escalated",
+                "raw_status": "escalated",
+                "assigned": "l2-analyst-01",
+                "assignee": "l2-analyst-01",
+                "queue": "soc_lead",
+                "lock": "",
+                "lock_reason": "",
+                "authoritative_workflow": {
+                    "status": "escalated",
+                    "raw_status": "escalated",
+                    "assigned_to": "l2-analyst-01",
+                    "queue": "soc_lead",
+                    "lock": ""
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "escalated",
+            "raw_status": "escalated",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "queue": "soc_lead",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "escalated",
+                "raw_status": "escalated",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_lead",
+                "lock": ""
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-B18DB35D",
+            "timestamp": "2026-06-27T16:39:11.021316+00:00",
+            "status": "pending_lead_review",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "ENG-LINUX-03"
+            },
+            "user": {
+                "name": "developer"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260627T163910Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_lead",
+                "priority": "normal",
+                "reasons": [
+                    "standard_l1_triage"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-B18DB35D",
+                "status": "pending_lead_review",
+                "assigned_to": "l1-analyst-01",
+                "updated_at": "2026-06-27T17:59:53.606282+00:00",
+                "version": 2,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "pending_lead_review",
+                "assigned": "l1-analyst-01",
+                "assignee": "l1-analyst-01",
+                "queue": "soc_lead",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",

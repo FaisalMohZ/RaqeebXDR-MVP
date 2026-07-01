@@ -1,0 +1,148 @@
+{
+    "took": 1,
+    "timed_out": false,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    },
+    "hits": {
+        "total": {
+            "value": 3,
+            "relation": "eq"
+        },
+        "max_score": 0.8266786,
+        "hits": [
+            {
+                "_index": "sec-detections-000001",
+                "_id": "det-2319d023-61b1-5d1e-a460-2ee0beefd164",
+                "_score": 0.8266786,
+                "_source": {
+                    "schema_version": "raqeeb.detection.v1",
+                    "@timestamp": "2026-06-23T06:33:46.492243+00:00",
+                    "detection_id": "det-2319d023-61b1-5d1e-a460-2ee0beefd164",
+                    "event_id": "EVT-d09e4bee6cc2430e",
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-d09e4bee6cc2430e",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-d09e4bee6cc2430e",
+                    "pipeline_stage": "layer3.detection",
+                    "source_type": "endpoint",
+                    "service": {
+                        "name": "layer3-detection"
+                    },
+                    "rule_id": "RXDR-RULE-0001",
+                    "rule_name": "Brute Force to Successful Login",
+                    "rule_version": "1.0.0",
+                    "severity": "high",
+                    "mitre": {
+                        "tactic": "Credential Access",
+                        "technique": "T1110",
+                        "name": "Brute Force"
+                    },
+                    "match_reason": "message and source_ip matched",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "processing_timestamp": "2026-06-23T06:33:46.492274+00:00"
+                }
+            },
+            {
+                "_index": "sec-detections-000001",
+                "_id": "det-9623c87e-5d5f-55f7-90a7-edd0a607f4d7",
+                "_score": 0.8266786,
+                "_source": {
+                    "schema_version": "raqeeb.detection.v1",
+                    "@timestamp": "2026-06-23T06:33:46.551143+00:00",
+                    "detection_id": "det-9623c87e-5d5f-55f7-90a7-edd0a607f4d7",
+                    "event_id": "EVT-1ecaab17b4424a81",
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-1ecaab17b4424a81",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-1ecaab17b4424a81",
+                    "pipeline_stage": "layer3.detection",
+                    "source_type": "endpoint",
+                    "service": {
+                        "name": "layer3-detection"
+                    },
+                    "rule_id": "RXDR-RULE-0001",
+                    "rule_name": "Brute Force to Successful Login",
+                    "rule_version": "1.0.0",
+                    "severity": "high",
+                    "mitre": {
+                        "tactic": "Credential Access",
+                        "technique": "T1110",
+                        "name": "Brute Force"
+                    },
+                    "match_reason": "message and source_ip matched",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "processing_timestamp": "2026-06-23T06:33:46.551184+00:00"
+                }
+            },
+            {
+                "_index": "sec-detections-000001",
+                "_id": "det-ef926e2e-213d-5534-88c7-c92ab4d6fb1f",
+                "_score": 0.8266786,
+                "_source": {
+                    "schema_version": "raqeeb.detection.v1",
+                    "@timestamp": "2026-06-23T06:33:46.627565+00:00",
+                    "detection_id": "det-ef926e2e-213d-5534-88c7-c92ab4d6fb1f",
+                    "event_id": "EVT-f8fc82bcb2aa4979",
+                    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+                    "data_origin": "demo",
+                    "correlation_id": "corr-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                    "lineage_id": "lin-flight1-demo-to-soc-20260623T063345Z-EVT-f8fc82bcb2aa4979",
+                    "pipeline_stage": "layer3.detection",
+                    "source_type": "endpoint",
+                    "service": {
+                        "name": "layer3-detection"
+                    },
+                    "rule_id": "RXDR-RULE-0001",
+                    "rule_name": "Brute Force to Successful Login",
+                    "rule_version": "1.0.0",
+                    "severity": "high",
+                    "mitre": {
+                        "tactic": "Credential Access",
+                        "technique": "T1110",
+                        "name": "Brute Force"
+                    },
+                    "match_reason": "message and source_ip matched",
+                    "host": {
+                        "name": "FINANCE-WS-01"
+                    },
+                    "user": {
+                        "name": "finance.user"
+                    },
+                    "source": {
+                        "ip": "10.10.10.5"
+                    },
+                    "event": {
+                        "dataset": "auth"
+                    },
+                    "processing_timestamp": "2026-06-23T06:33:46.627586+00:00"
+                }
+            }
+        ]
+    }
+}

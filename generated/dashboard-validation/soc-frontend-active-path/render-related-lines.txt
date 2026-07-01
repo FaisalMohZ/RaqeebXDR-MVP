@@ -1,0 +1,21 @@
+1009:    async function selectAlert(displayId) {
+2697:    function workflowTableHtml() {
+2766:  function queueRows(q) {
+2788:  function reviewRows(rs) {
+2848:  function render() {
+2862:    panel.innerHTML = `
+2898:  async function loadRole() {
+2967:      if (panel) panel.innerHTML = `<b style="color:#fca5a5;">SOC Role Workflow failed to load</b><pre>${esc(String(e))}</pre>`;
+2984:  function selectAlert(alertId, reviewType) {
+3364:    panel.innerHTML = "<h3>" + esc(title) + "</h3><div>Loading...</div>";
+3377:  async function renderSelectedContextPanel() {
+3385:      table = workflowTableHtml();
+3386:      panel.innerHTML = `
+3416:      panel.innerHTML = `
+3448:      panel.innerHTML = `<h3>Selected Alert Context</h3><pre>${esc(String(e))}</pre>`;
+3452:  async function renderLeadResolvedMiniPanel() {
+3485:      panel.innerHTML = `
+3499:      panel.innerHTML = `<h3>SOC Lead Resolved / Approved</h3><pre>${esc(String(e))}</pre>`;
+3704:  async function renderInvestigationFromSelectedAlert(force) {
+4139:  function queueRows(data) {
+4143:  function reviewRows(data) {

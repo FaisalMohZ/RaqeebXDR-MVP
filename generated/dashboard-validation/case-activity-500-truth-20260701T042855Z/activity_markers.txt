@@ -1,0 +1,4 @@
+10339:# RXDR CASE ACTIVITY API START
+10340:@app.get("/api/cases/{case_id}/activity")
+10618:            "schema_version": "raqeeb.case.activity.v1",
+10633:        raise HTTPException(status_code=500, detail=f"case activity failed: {e}")

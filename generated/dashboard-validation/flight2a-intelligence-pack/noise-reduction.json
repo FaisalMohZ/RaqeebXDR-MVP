@@ -1,0 +1,21 @@
+{
+    "schema_version": "raqeeb.noise_reduction.summary.v1",
+    "phase": "flight2a",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:25:53.830067Z",
+    "telemetry_in": 24,
+    "detections": 21,
+    "alerts": 21,
+    "cases": 7,
+    "suppressed_records": 0,
+    "suppression_candidates": 2,
+    "estimated_noise_filtered_before_alert": 3,
+    "estimated_alerts_not_promoted_to_case": 14,
+    "event_to_alert_reduction_pct": 12.5,
+    "alert_to_case_reduction_pct": 66.67,
+    "feedback_labels": {
+        "true_positive": 2,
+        "false_positive": 2
+    },
+    "ciso_message": "Noise reduction is demonstrated by showing raw event volume versus detections, alerts, cases, suppressions, and approved analyst feedback labels."
+}

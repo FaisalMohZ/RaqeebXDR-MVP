@@ -1,0 +1,25 @@
+{
+    "schema_version": "raqeeb.demo.run.v1",
+    "phase": "phase10",
+    "action": "run_scenario",
+    "status": "completed",
+    "timestamp": "2026-06-23T06:33:46.484354Z",
+    "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+    "scenario_id": "brute_force_success",
+    "simulator_result": {
+        "schema_version": "raqeeb.demo.emit.v1",
+        "service": "endpoint-simulator",
+        "phase": "phase10",
+        "demo_run_id": "flight1-demo-to-soc-20260623T063345Z",
+        "topic": "raw.endpoint",
+        "scenario_ids": [
+            "brute_force_success"
+        ],
+        "emitted_count": 3,
+        "event_ids": [
+            "EVT-d09e4bee6cc2430e",
+            "EVT-1ecaab17b4424a81",
+            "EVT-f8fc82bcb2aa4979"
+        ]
+    }
+}

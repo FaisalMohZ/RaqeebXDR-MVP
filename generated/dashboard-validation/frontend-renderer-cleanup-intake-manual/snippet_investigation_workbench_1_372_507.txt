@@ -1,0 +1,136 @@
+372:     background: rgba(15, 32, 55, .86);
+373:     color: #e7eefb;
+374:     border-radius: 10px;
+375:     padding: 7px 10px;
+376:     cursor: pointer;
+377:   }
+378: 
+379:   #rxdr-buyer-soc-workbench .rxdr-view-tabs button.active {
+380:     border-color: #60a5fa;
+381:     background: rgba(37, 99, 235, .65);
+382:   }
+383: </style>
+384: 
+385: 
+386: 
+387: 
+388: 
+389: <style id="rxdr-soc-action-spacing-final">
+390: #rxdr-buyer-soc-workbench .rxdr-actions {
+391:   display: flex;
+392:   gap: 8px;
+393:   flex-wrap: wrap;
+394:   align-items: center;
+395: }
+396: #rxdr-buyer-soc-workbench .rxdr-actions button {
+397:   margin: 2px 0;
+398: }
+399: </style>
+400: 
+401: </head>
+402: <body>
+403:   <div class="toast-wrap" id="toast-wrap"></div>
+404: 
+405:   <div class="shell">
+406:     <aside class="sidebar">
+407:       <div class="brand">
+408:         <h1>Raqeeb XDR</h1>
+409:         <p>Intelligent Log Management and SOC/XDR Control Plane</p>
+410:         <div class="status-pill"><span class="dot"></span><span id="api-status">API checking</span></div>
+411:       </div>
+412: 
+413:       <nav class="nav" id="nav">
+414:         <button class="active" data-view="demo">Demo Control</button>
+415:         <button data-view="executive">Executive Overview</button>
+416:         <button data-view="soc">SOC Analyst Queue</button>
+417:         <button data-view="investigation">Investigation Workbench</button>
+418:         <button data-view="cases">Case & Evidence</button>
+419:         <button data-view="response">Response Governance</button>
+420:         <button data-view="threat">Threat Intel & ML/XAI</button>
+421:         <button data-view="compliance">Compliance & Lifecycle</button>
+422:         <button data-view="platform">Platform Admin & Detection Ops</button>
+423:       </nav>
+424:     </aside>
+425: 
+426:     <main class="main">
+427:       <section class="topbar">
+428:         <div>
+429:           <strong id="current-view-title">Demo Control</strong>
+430:           <div class="muted small">API: <span id="api-base-label"></span></div>
+431:         </div>
+432:         <select id="data-scope">
+433:           <option value="all">All Data</option>
+434:           <option value="demo">Demo Only</option>
+435:           <option value="real">Real Only</option>
+436:         </select>
+437:         <select id="active-role">
+438:           <option value="l1-analyst-01">SOC Analyst L1</option>
+439:           <option value="l2-analyst-01">SOC Analyst L2</option>
+440:           <option value="soc-lead-01">SOC Lead</option>
+441:           <option value="incident-commander-01">Incident Commander</option>
+442:           <option value="platform-admin-01">Platform Admin</option>
+443:         </select>
+444:         <select id="time-range">
+445:           <option value="24h">Last 24h</option>
+446:           <option value="1h">Last 1h</option>
+447:           <option value="7d">Last 7d</option>
+448:           <option value="30d">Last 30d</option>
+449:           <option value="all">All Time</option>
+450:         </select>
+451:         <button id="refresh-current">Refresh</button>
+452:       </section>
+453: 
+454:       <section class="view active" id="view-demo">
+455:         <div class="hero">
+456:           <h2>Demo Control</h2>
+457:           <p>Run and validate the repeatable telemetry-to-response demo journey.</p>
+458:         </div>
+459: 
+460:         <div class="grid two">
+461:           <article class="card">
+462:             <h3>Demo Status</h3>
+463:             <div id="demo-status">Loading...</div>
+464:             <div class="actions">
+465:               <button id="demo-refresh">Refresh Status</button>
+466:               <button class="danger" id="demo-reset">Reset Demo Data</button>
+467:               <button id="demo-run-full">Run Full Demo</button>
+468:               <button class="secondary" id="demo-bruteforce">Run Brute Force</button>
+469:               <button class="secondary" id="demo-staging">Run Data Staging</button>
+470:             </div>
+471:           </article>
+472: 
+473:           <article class="card">
+474:             <h3>Pipeline Status</h3>
+475:             <div id="demo-pipeline">Loading...</div>
+476:           </article>
+477: 
+478:           <article class="card" style="grid-column:1/-1">
+479:             <h3>Demo Action Output</h3>
+480:             <pre id="demo-output">No demo action executed from this browser session.</pre>
+481:           </article>
+482:         </div>
+483:       </section>
+484: 
+485:       <section class="view" id="view-executive">
+486:         <div class="hero">
+487:           <h2>Executive Overview</h2>
+488:           <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
+489:         </div>
+490: 
+491:         <div class="grid four" id="executive-cards"></div>
+492: 
+493:         <div class="grid two" style="margin-top:14px">
+494:           <article class="card">
+495:             <h3>Operational Summary</h3>
+496:             <div id="executive-summary"></div>
+497:           </article>
+498:           <article class="card">
+499:             <h3>Top Active Alerts</h3>
+500:             <div id="executive-alerts"></div>
+501:           </article>
+502:         </div>
+503:       </section>
+504: 
+505:       <section class="view" id="view-soc">
+506:         <div class="hero">
+507:           <h2>SOC Analyst Queue</h2>

@@ -1,0 +1,26 @@
+status= ready
+schema_version= raqeeb.case.list.explicit.v3.safe
+explicit_case_filter= True
+case_status_separate= True
+api_cases_count= 18
+bad_non_explicit_rows= 0
+bad_titles_not_soc_alert_case= 0
+bad_case_status_values= 0
+bad_placeholder_rows= 0
+duplicate_open_cases_by_alert= 1
+duplicate_open_samples= [('RXDR-ALERT-78562448', ['CASE-f1d78ceae7be3440', 'CASE-1ca901663c754e5c'])]
+{'case_id': 'CASE-af63d08ff99d85c1', 'source_alert_id': 'RXDR-ALERT-3FC662C4', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'pending_lead_review', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-d4f6eb7db5038c0b', 'source_alert_id': 'RXDR-ALERT-3D985D69', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'open', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-f1d78ceae7be3440', 'source_alert_id': 'RXDR-ALERT-78562448', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'open', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-f14d0714f5832ec9', 'source_alert_id': 'RXDR-ALERT-2651F85B', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'open', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-1ca901663c754e5c', 'source_alert_id': 'RXDR-ALERT-78562448', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'returned_to_investigation', 'assigned_to': 'l2-analyst-01', 'requested_by': 'l2-analyst-01'}
+{'case_id': 'CASE-1a668b3f590a4c43', 'source_alert_id': 'RXDR-ALERT-33E91FE6', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'returned_to_investigation', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-64e4d72283554d85', 'source_alert_id': 'RXDR-ALERT-64EAC96E', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'returned_to_investigation', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-d9dd7ba8972040a8', 'source_alert_id': 'RXDR-ALERT-NOTREAL', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'returned_to_investigation', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-e3b9092865d084ee', 'source_alert_id': 'RXDR-ALERT-2EE1EDE8', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'reopened_pending_assignment', 'assigned_to': 'soc-lead-01', 'requested_by': 'soc-lead-01'}
+{'case_id': 'CASE-ebbf084629a7f104', 'source_alert_id': 'RXDR-ALERT-8D007DB8', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'returned_to_investigation', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-4247daea5f574f56', 'source_alert_id': 'RXDR-ALERT-90C20A8C', 'title': 'SOC Alert Case', 'status': 'closed', 'case_status': 'closed', 'alert_workflow_status': 'closed_approved', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-4116adab30eacb18', 'source_alert_id': 'RXDR-ALERT-2A3CE315', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'closed_approved', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}
+{'case_id': 'CASE-bbf115bd66a24150', 'source_alert_id': 'RXDR-ALERT-E9BCD8A7', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'open', 'assigned_to': 'l2-analyst-01', 'requested_by': 'l2-analyst-01'}
+{'case_id': 'CASE-98faf84debed63f4', 'source_alert_id': 'RXDR-ALERT-413E96DC', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'open', 'assigned_to': 'soc-lead-01', 'requested_by': 'soc-lead-01'}
+{'case_id': 'CASE-f1d59b4a5c1e059b', 'source_alert_id': 'RXDR-ALERT-BF761B85', 'title': 'SOC Alert Case', 'status': 'open', 'case_status': 'open', 'alert_workflow_status': 'open', 'assigned_to': 'l1-analyst-01', 'requested_by': 'l1-analyst-01'}

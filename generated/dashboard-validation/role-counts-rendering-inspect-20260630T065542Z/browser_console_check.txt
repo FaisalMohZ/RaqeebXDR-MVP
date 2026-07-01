@@ -1,0 +1,5 @@
+Open browser DevTools Console on SOC Analyst Queue, click SOC L2, then paste any red error.
+Also run:
+localStorage.getItem("rxdr.buyer.role")
+localStorage.getItem("rxdr.buyer.view.soc_l2")
+document.querySelector("#rxdr-buyer-soc-workbench")?.innerText

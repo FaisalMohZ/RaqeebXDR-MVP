@@ -1,0 +1,11 @@
+ explicit_case | rows 
+---------------+------
+ f             |   40
+ t             |   16
+(2 rows)
+
+ workflow_only_case_alert_links_remaining 
+------------------------------------------
+                                        0
+(1 row)
+

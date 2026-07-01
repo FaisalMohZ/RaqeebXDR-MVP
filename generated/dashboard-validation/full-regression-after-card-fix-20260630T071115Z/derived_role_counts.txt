@@ -1,0 +1,24 @@
+ROLE soc_l1
+api_queue_len 67
+expected_my_l1_alerts 60
+expected_pending_work 52
+expected_escalated_to_l2 4
+expected_submitted_to_lead 4
+expected_closed_archive 4
+
+ROLE soc_l2
+api_queue_len 4
+expected_my_l2_alerts 4
+expected_pending_work 3
+expected_submitted_to_lead 0
+expected_closed_archive 1
+
+ROLE soc_lead
+api_queue_len 24
+pending_reviews_len 4
+expected_total_soc_alerts 24
+expected_pending_lead_review 4
+expected_open_analyst_work 12
+expected_closed_archive 5
+expected_false_positives 2
+

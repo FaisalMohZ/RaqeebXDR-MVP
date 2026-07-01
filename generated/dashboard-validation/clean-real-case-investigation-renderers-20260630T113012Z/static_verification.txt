@@ -1,0 +1,9 @@
+ui_lines=4840
+case_clean_mode_markers=0
+case_hard_clean_v3_markers=0
+set_interval_count=2
+mutation_observer_count=0
+case_display_title_count=3
+case_controls_visible_count=5
+owner_resolver_count=2
+case_title_rule_fallback_count=0

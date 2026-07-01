@@ -1,0 +1,33 @@
+      <section class="view" id="view-cases">
+        <div class="hero">
+          <h2>Case & Evidence</h2>
+          <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Cases</h3>
+            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+            <div id="cases-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Case</h3>
+            <div id="selected-case-box" class="notice">No case selected.</div>
+            <div class="form-row">
+              <select id="case-status">
+                <option value="open">open</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-case-status">Set Case Status</button>
+            </div>
+            <textarea id="case-note" placeholder="Add case note"></textarea>
+            <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+            <input id="evidence-title" placeholder="Evidence title">
+            <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+          </article>
+        </div>
+      </section>

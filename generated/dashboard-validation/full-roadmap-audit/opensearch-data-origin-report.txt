@@ -1,0 +1,116 @@
+INDEX: sec-events-000001
+HTTP: 200
+TOTAL: 4
+data_origin:
+  __missing__=4
+demo_run_id:
+  __missing__=4
+
+INDEX: sec-alerts-000001
+HTTP: 200
+TOTAL: 4
+data_origin:
+  __missing__=4
+demo_run_id:
+  __missing__=4
+
+INDEX: sec-detections-000001
+HTTP: 200
+TOTAL: 4
+data_origin:
+  __missing__=4
+demo_run_id:
+  __missing__=4
+
+INDEX: sec-risk-000001
+HTTP: 200
+TOTAL: 4
+data_origin:
+  __missing__=4
+demo_run_id:
+  __missing__=4
+
+INDEX: sec-ti-matches-000001
+HTTP: 200
+TOTAL: 4
+data_origin:
+  __missing__=4
+demo_run_id:
+  __missing__=4
+
+INDEX: sec-ml-000001
+HTTP: 200
+TOTAL: 4
+data_origin:
+  __missing__=4
+demo_run_id:
+  __missing__=4
+
+INDEX: sec-xai-000001
+HTTP: 200
+TOTAL: 3
+data_origin:
+  __missing__=3
+demo_run_id:
+  __missing__=3
+
+INDEX: sec-cases-000001
+HTTP: 200
+TOTAL: 3
+data_origin:
+  __missing__=3
+demo_run_id:
+  __missing__=3
+
+INDEX: sec-actions-000001
+HTTP: 200
+TOTAL: 1
+data_origin:
+  __missing__=1
+demo_run_id:
+  __missing__=1
+
+INDEX: sec-audit-000001
+HTTP: 200
+TOTAL: 25
+data_origin:
+  __missing__=25
+demo_run_id:
+  __missing__=25
+
+INDEX: sec-compliance-000001
+HTTP: 200
+TOTAL: 2
+data_origin:
+  __missing__=2
+demo_run_id:
+  __missing__=2
+
+INDEX: sec-lifecycle-000001
+HTTP: 200
+TOTAL: 2
+data_origin:
+  __missing__=2
+demo_run_id:
+  __missing__=2
+
+INDEX: sec-source-health-000001
+HTTP: 200
+TOTAL: 1
+data_origin:
+  __missing__=1
+demo_run_id:
+  __missing__=1
+
+INDEX: sec-suppressions-000001
+HTTP: 200
+TOTAL: 0
+data_origin:
+demo_run_id:
+
+INDEX: sec-ml-feedback-000001
+HTTP: 200
+TOTAL: 0
+data_origin:
+demo_run_id:
+

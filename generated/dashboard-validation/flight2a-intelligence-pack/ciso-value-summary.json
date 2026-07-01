@@ -1,0 +1,143 @@
+{
+    "schema_version": "raqeeb.ciso.value_summary.v1",
+    "phase": "flight2a",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:25:56.623264Z",
+    "executive_messages": [
+        "Raqeeb XDR demonstrates event-to-alert-to-case reduction rather than static alert display.",
+        "SOC Lead governance creates auditable true-positive and false-positive labels.",
+        "Approved false positives generate ML feedback and suppression candidates.",
+        "Storage lifecycle posture supports cost-aware retention planning.",
+        "XAI and model-card visibility reduce black-box ML risk."
+    ],
+    "pipeline": {
+        "schema_version": "raqeeb.pipeline.intelligence.summary.v1",
+        "phase": "flight2a",
+        "status": "ready",
+        "generated_at": "2026-06-24T06:25:55.733687Z",
+        "counts": {
+            "events": 24,
+            "detections": 21,
+            "alerts": 21,
+            "risk_records": 21,
+            "ti_matches": 21,
+            "ml_findings": 24,
+            "xai_explanations": 23,
+            "cases": 7,
+            "dlq_records": 36,
+            "suppressed_records": 0,
+            "suppressions": 2
+        },
+        "funnel": {
+            "event_to_detection_pct": 87.5,
+            "detection_to_alert_pct": 100.0,
+            "alert_to_case_pct": 33.33,
+            "ml_coverage_pct": 100.0,
+            "xai_coverage_pct": 95.83,
+            "dlq_rate_pct": 150.0
+        },
+        "feedback": {
+            "true_positive": 2,
+            "false_positive": 2
+        },
+        "response_actions_by_status": {
+            "approved": 3,
+            "pending_approval": 4,
+            "executed_simulated": 4
+        },
+        "review_counts": [
+            {
+                "review_type": "false_positive",
+                "review_status": "approved",
+                "count": 2
+            },
+            {
+                "review_type": "closure",
+                "review_status": "pending_review",
+                "count": 2
+            },
+            {
+                "review_type": "closure",
+                "review_status": "approved",
+                "count": 2
+            },
+            {
+                "review_type": "false_positive",
+                "review_status": "pending_review",
+                "count": 2
+            }
+        ],
+        "interpretation": {
+            "noise_reduction": "Pipeline funnel shows how raw telemetry is reduced into detections, alerts, cases, and governed labels.",
+            "ml_xai": "ML and XAI counts show whether model scoring and explanations are present for investigation support.",
+            "data_quality": "DLQ rate indicates pipeline parsing/normalization failure pressure.",
+            "ciso_value": "Combines SOC workload, evidence quality, ML feedback, and storage awareness into one operational posture."
+        }
+    },
+    "noise_reduction": {
+        "schema_version": "raqeeb.noise_reduction.summary.v1",
+        "phase": "flight2a",
+        "status": "ready",
+        "generated_at": "2026-06-24T06:25:56.163342Z",
+        "telemetry_in": 24,
+        "detections": 21,
+        "alerts": 21,
+        "cases": 7,
+        "suppressed_records": 0,
+        "suppression_candidates": 2,
+        "estimated_noise_filtered_before_alert": 3,
+        "estimated_alerts_not_promoted_to_case": 14,
+        "event_to_alert_reduction_pct": 12.5,
+        "alert_to_case_reduction_pct": 66.67,
+        "feedback_labels": {
+            "true_positive": 2,
+            "false_positive": 2
+        },
+        "ciso_message": "Noise reduction is demonstrated by showing raw event volume versus detections, alerts, cases, suppressions, and approved analyst feedback labels."
+    },
+    "xai": {
+        "ml_findings": 24,
+        "xai_explanations": 23,
+        "xai_coverage_pct": 95.83
+    },
+    "training": {
+        "schema_version": "raqeeb.ml.training_summary.v1",
+        "phase": "flight2a",
+        "status": "ready",
+        "generated_at": "2026-06-24T06:25:56.618637Z",
+        "feedback_counts": {
+            "true_positive": 2,
+            "false_positive": 2
+        },
+        "latest_runs": [
+            {
+                "run_id": "MLTRN-d31e0f4dffc04472",
+                "trigger_type": "manual",
+                "triggered_by": "ml-engineer-01",
+                "status": "completed_simulated",
+                "model_name": "raqeeb_isolation_forest",
+                "model_version_before": "0.5.0-iforest",
+                "model_version_after": "0.5.1-iforest-feedback-demo",
+                "feedback_count": 4,
+                "true_positive_count": 2,
+                "false_positive_count": 2,
+                "validation_status": "passed_demo_validation",
+                "promotion_status": "manual_promotion_required",
+                "created_at": "2026-06-24T06:25:54.646457+00:00"
+            }
+        ],
+        "governance": {
+            "manual_train": "Allowed for demo/admin operation.",
+            "auto_train": "Recommended later as scheduled retraining only when enough approved labels exist.",
+            "promotion_gate": "Model must pass validation before production promotion."
+        }
+    },
+    "storage": {
+        "security_index_count": 23,
+        "total_docs": 378,
+        "total_store_bytes": 1062781,
+        "hot_days": 30,
+        "warm_days": 180,
+        "cold_days": 365
+    }
+}

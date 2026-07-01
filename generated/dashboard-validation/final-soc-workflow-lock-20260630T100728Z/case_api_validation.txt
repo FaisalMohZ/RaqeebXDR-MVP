@@ -1,0 +1,15 @@
+status= ready
+schema_version= raqeeb.case.list.explicit.v2
+explicit_case_filter= True
+api_cases_count= 16
+bad_non_explicit_rows_in_api_cases= 0
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}
+{'case_id': 'case_id', 'source_alert_id': 'source_alert_id', 'status': 'status', 'assigned_to': 'assigned_to', 'explicit_case': True, 'evidence_count': 0, 'response_action_count': 0, 'updated_at': 'updated_at', 'title': 'title'}

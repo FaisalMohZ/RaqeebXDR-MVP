@@ -1,0 +1,1315 @@
+
+---- backend region for lead_reject_return lines 5089-5349 ----
+  5089	    alerts = _rxdr_f2c_alerts()
+  5090	    pending_ids = {r.get("alert_id") for r in _rxdr_f2c_current_pending_reviews()}
+  5091	
+  5092	    for a in alerts:
+  5093	        a["submitted_to_lead"] = a.get("alert_id") in pending_ids
+  5094	
+  5095	    if role == "soc_l1":
+  5096	        queue = alerts
+  5097	
+  5098	    elif role == "soc_l2":
+  5099	        queue = [
+  5100	            a for a in alerts
+  5101	            if a.get("status") == "escalated"
+  5102	            or str(a.get("assigned_to") or "").startswith("l2")
+  5103	        ]
+  5104	
+  5105	    elif role == "soc_lead":
+  5106	        queue = [
+  5107	            a for a in alerts
+  5108	            if a.get("submitted_to_lead")
+  5109	            or a.get("status") == "escalated"
+  5110	            or str(a.get("assigned_to") or "").startswith("l2")
+  5111	        ]
+  5112	
+  5113	    else:
+  5114	        queue = []
+  5115	
+  5116	    return queue
+  5117	
+  5118	def _rxdr_f2c_counts():
+  5119	    alerts = _rxdr_f2c_alerts()
+  5120	    pending = _rxdr_f2c_current_pending_reviews()
+  5121	    l2 = [
+  5122	        a for a in alerts
+  5123	        if a.get("status") == "escalated"
+  5124	        or str(a.get("assigned_to") or "").startswith("l2")
+  5125	    ]
+  5126	
+  5127	    return {
+  5128	        "total_alerts": len(alerts),
+  5129	        "l1_visible": len(alerts),
+  5130	        "l2_visible": len(l2),
+  5131	        "pending_lead_reviews": len(pending),
+  5132	        "pending_response_actions": len(_rxdr_f2c_pending_actions()),
+  5133	    }
+  5134	
+  5135	@app.get("/api/soc/role-workflow/queue")
+  5136	async def rxdr_f2c_role_workflow_queue(role: str = "soc_l1"):
+  5137	    role = role.strip().lower()
+  5138	
+  5139	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5140	        return {
+  5141	            "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5142	            "phase": "flight2c",
+  5143	            "status": "error",
+  5144	            "error": "invalid_role",
+  5145	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5146	        }
+  5147	
+  5148	    payload = {
+  5149	        "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5150	        "phase": "flight2c",
+  5151	        "status": "ready",
+  5152	        "generated_at": _rxdr_f2c_now(),
+  5153	        "role": role,
+  5154	        "counts": _rxdr_f2c_counts(),
+  5155	        "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"],
+  5156	        "allowed_statuses": ["new", "investigating", "resolved"],
+  5157	    }
+  5158	
+  5159	    if role == "soc_lead":
+  5160	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5161	        payload["pending_reviews"] = _rxdr_f2c_current_pending_reviews()
+  5162	        payload["pending_response_actions"] = _rxdr_f2c_pending_actions()
+  5163	        payload["actions"] = [
+  5164	            "lead_assign_l1",
+  5165	            "lead_assign_l2",
+  5166	            "lead_set_investigating",
+  5167	            "lead_approve_closure",
+  5168	            "lead_approve_false_positive",
+  5169	            "lead_reject_return"
+  5170	        ]
+  5171	    else:
+  5172	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5173	        payload["pending_reviews"] = []
+  5174	        payload["pending_response_actions"] = []
+  5175	        payload["actions"] = [
+  5176	            "set_investigating",
+  5177	            "submit_resolved",
+  5178	            "submit_false_positive"
+  5179	        ]
+  5180	        if role == "soc_l1":
+  5181	            payload["actions"].append("escalate_to_l2")
+  5182	
+  5183	    return payload
+  5184	
+  5185	@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+  5186	async def rxdr_f2c_role_workflow_action(alert_id: str, request: _rxdr_f2c_Request):
+  5187	    try:
+  5188	        payload = await request.json()
+  5189	    except Exception:
+  5190	        payload = {}
+  5191	
+  5192	    role = str(payload.get("role", "")).strip().lower()
+  5193	    action = str(payload.get("action", "")).strip().lower()
+  5194	    note = payload.get("note") or ""
+  5195	    reason = payload.get("reason") or "analyst_decision"
+  5196	    requested_by = payload.get("requested_by") or ("soc-lead-01" if role == "soc_lead" else "l1-analyst-01")
+  5197	    reviewed_by = payload.get("reviewed_by") or "soc-lead-01"
+  5198	    assignee = payload.get("assigned_to")
+  5199	
+  5200	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5201	        return {
+  5202	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5203	            "status": "error",
+  5204	            "error": "invalid_role",
+  5205	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5206	        }
+  5207	
+  5208	    if role in ["soc_l1", "soc_l2"] and _rxdr_f2c_has_pending(alert_id):
+  5209	        return {
+  5210	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5211	            "status": "blocked",
+  5212	            "alert_id": alert_id,
+  5213	            "reason": "submitted_to_soc_lead"
+  5214	        }
+  5215	
+  5216	    result = {
+  5217	        "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5218	        "phase": "flight2c",
+  5219	        "status": "accepted",
+  5220	        "alert_id": alert_id,
+  5221	        "role": role,
+  5222	        "action": action,
+  5223	        "created_at": _rxdr_f2c_now(),
+  5224	        "workflow": None,
+  5225	        "review": None,
+  5226	        "ml_feedback": None,
+  5227	        "suppression_candidate": None
+  5228	    }
+  5229	
+  5230	    if action == "set_investigating" and role in ["soc_l1", "soc_l2"]:
+  5231	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", None)
+  5232	
+  5233	    elif action == "escalate_to_l2" and role in ["soc_l1", "soc_lead"]:
+  5234	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5235	
+  5236	    elif action == "submit_resolved" and role in ["soc_l1", "soc_l2"]:
+  5237	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5238	        result["review"] = _rxdr_f1b_insert_review(
+  5239	            alert_id=alert_id,
+  5240	            case_id=payload.get("case_id"),
+  5241	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5242	            review_type="closure",
+  5243	            requested_by=requested_by,
+  5244	            reviewed_by=None,
+  5245	            review_status="pending_review",
+  5246	            decision="closure_requested",
+  5247	            label="true_positive_candidate",
+  5248	            reason=reason,
+  5249	            comment=note or "Submitted for SOC Lead closure review."
+  5250	        )
+  5251	
+  5252	    elif action == "submit_false_positive" and role in ["soc_l1", "soc_l2"]:
+  5253	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5254	        result["review"] = _rxdr_f1b_insert_review(
+  5255	            alert_id=alert_id,
+  5256	            case_id=payload.get("case_id"),
+  5257	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5258	            review_type="false_positive",
+  5259	            requested_by=requested_by,
+  5260	            reviewed_by=None,
+  5261	            review_status="pending_review",
+  5262	            decision="false_positive_recommended",
+  5263	            label="false_positive_candidate",
+  5264	            reason=reason,
+  5265	            comment=note or "Submitted as false positive candidate."
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,
+  5316	            comment=note or "SOC Lead approved false positive."
+  5317	        )
+  5318	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5319	            alert_id=alert_id,
+  5320	            analyst_label="false_positive",
+  5321	            source_review_id=result["review"]["review_id"],
+  5322	            approved_by=reviewed_by,
+  5323	            reason=reason,
+  5324	            comment=note or "False positive approved.",
+  5325	            case_id=payload.get("case_id"),
+  5326	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5327	        )
+  5328	        result["suppression_candidate"] = _rxdr_f1b_insert_suppression_candidate(
+  5329	            alert_id=alert_id,
+  5330	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5331	            reason=reason,
+  5332	            proposed_by=payload.get("requested_by") or "analyst",
+  5333	            approved_by=reviewed_by
+  5334	        )
+  5335	
+  5336	    elif action == "lead_reject_return" and role == "soc_lead":
+  5337	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee or "l1-analyst-01")
+  5338	        result["review"] = _rxdr_f1b_insert_review(
+  5339	            alert_id=alert_id,
+  5340	            case_id=payload.get("case_id"),
+  5341	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5342	            review_type=payload.get("review_type") or "closure",
+  5343	            requested_by=payload.get("requested_by") or "analyst",
+  5344	            reviewed_by=reviewed_by,
+  5345	            review_status="rejected",
+  5346	            decision="returned_to_investigation",
+  5347	            label="needs_more_investigation",
+  5348	            reason=reason,
+  5349	            comment=note or "Returned to analyst for more investigation."
+
+---- backend region for lead_assign_l1 lines 5084-5344 ----
+  5084	        ORDER BY created_at DESC
+  5085	        LIMIT 100
+  5086	    """, fetch=True) or []
+  5087	
+  5088	def _rxdr_f2c_filter_queue(role):
+  5089	    alerts = _rxdr_f2c_alerts()
+  5090	    pending_ids = {r.get("alert_id") for r in _rxdr_f2c_current_pending_reviews()}
+  5091	
+  5092	    for a in alerts:
+  5093	        a["submitted_to_lead"] = a.get("alert_id") in pending_ids
+  5094	
+  5095	    if role == "soc_l1":
+  5096	        queue = alerts
+  5097	
+  5098	    elif role == "soc_l2":
+  5099	        queue = [
+  5100	            a for a in alerts
+  5101	            if a.get("status") == "escalated"
+  5102	            or str(a.get("assigned_to") or "").startswith("l2")
+  5103	        ]
+  5104	
+  5105	    elif role == "soc_lead":
+  5106	        queue = [
+  5107	            a for a in alerts
+  5108	            if a.get("submitted_to_lead")
+  5109	            or a.get("status") == "escalated"
+  5110	            or str(a.get("assigned_to") or "").startswith("l2")
+  5111	        ]
+  5112	
+  5113	    else:
+  5114	        queue = []
+  5115	
+  5116	    return queue
+  5117	
+  5118	def _rxdr_f2c_counts():
+  5119	    alerts = _rxdr_f2c_alerts()
+  5120	    pending = _rxdr_f2c_current_pending_reviews()
+  5121	    l2 = [
+  5122	        a for a in alerts
+  5123	        if a.get("status") == "escalated"
+  5124	        or str(a.get("assigned_to") or "").startswith("l2")
+  5125	    ]
+  5126	
+  5127	    return {
+  5128	        "total_alerts": len(alerts),
+  5129	        "l1_visible": len(alerts),
+  5130	        "l2_visible": len(l2),
+  5131	        "pending_lead_reviews": len(pending),
+  5132	        "pending_response_actions": len(_rxdr_f2c_pending_actions()),
+  5133	    }
+  5134	
+  5135	@app.get("/api/soc/role-workflow/queue")
+  5136	async def rxdr_f2c_role_workflow_queue(role: str = "soc_l1"):
+  5137	    role = role.strip().lower()
+  5138	
+  5139	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5140	        return {
+  5141	            "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5142	            "phase": "flight2c",
+  5143	            "status": "error",
+  5144	            "error": "invalid_role",
+  5145	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5146	        }
+  5147	
+  5148	    payload = {
+  5149	        "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5150	        "phase": "flight2c",
+  5151	        "status": "ready",
+  5152	        "generated_at": _rxdr_f2c_now(),
+  5153	        "role": role,
+  5154	        "counts": _rxdr_f2c_counts(),
+  5155	        "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"],
+  5156	        "allowed_statuses": ["new", "investigating", "resolved"],
+  5157	    }
+  5158	
+  5159	    if role == "soc_lead":
+  5160	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5161	        payload["pending_reviews"] = _rxdr_f2c_current_pending_reviews()
+  5162	        payload["pending_response_actions"] = _rxdr_f2c_pending_actions()
+  5163	        payload["actions"] = [
+  5164	            "lead_assign_l1",
+  5165	            "lead_assign_l2",
+  5166	            "lead_set_investigating",
+  5167	            "lead_approve_closure",
+  5168	            "lead_approve_false_positive",
+  5169	            "lead_reject_return"
+  5170	        ]
+  5171	    else:
+  5172	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5173	        payload["pending_reviews"] = []
+  5174	        payload["pending_response_actions"] = []
+  5175	        payload["actions"] = [
+  5176	            "set_investigating",
+  5177	            "submit_resolved",
+  5178	            "submit_false_positive"
+  5179	        ]
+  5180	        if role == "soc_l1":
+  5181	            payload["actions"].append("escalate_to_l2")
+  5182	
+  5183	    return payload
+  5184	
+  5185	@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+  5186	async def rxdr_f2c_role_workflow_action(alert_id: str, request: _rxdr_f2c_Request):
+  5187	    try:
+  5188	        payload = await request.json()
+  5189	    except Exception:
+  5190	        payload = {}
+  5191	
+  5192	    role = str(payload.get("role", "")).strip().lower()
+  5193	    action = str(payload.get("action", "")).strip().lower()
+  5194	    note = payload.get("note") or ""
+  5195	    reason = payload.get("reason") or "analyst_decision"
+  5196	    requested_by = payload.get("requested_by") or ("soc-lead-01" if role == "soc_lead" else "l1-analyst-01")
+  5197	    reviewed_by = payload.get("reviewed_by") or "soc-lead-01"
+  5198	    assignee = payload.get("assigned_to")
+  5199	
+  5200	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5201	        return {
+  5202	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5203	            "status": "error",
+  5204	            "error": "invalid_role",
+  5205	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5206	        }
+  5207	
+  5208	    if role in ["soc_l1", "soc_l2"] and _rxdr_f2c_has_pending(alert_id):
+  5209	        return {
+  5210	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5211	            "status": "blocked",
+  5212	            "alert_id": alert_id,
+  5213	            "reason": "submitted_to_soc_lead"
+  5214	        }
+  5215	
+  5216	    result = {
+  5217	        "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5218	        "phase": "flight2c",
+  5219	        "status": "accepted",
+  5220	        "alert_id": alert_id,
+  5221	        "role": role,
+  5222	        "action": action,
+  5223	        "created_at": _rxdr_f2c_now(),
+  5224	        "workflow": None,
+  5225	        "review": None,
+  5226	        "ml_feedback": None,
+  5227	        "suppression_candidate": None
+  5228	    }
+  5229	
+  5230	    if action == "set_investigating" and role in ["soc_l1", "soc_l2"]:
+  5231	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", None)
+  5232	
+  5233	    elif action == "escalate_to_l2" and role in ["soc_l1", "soc_lead"]:
+  5234	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5235	
+  5236	    elif action == "submit_resolved" and role in ["soc_l1", "soc_l2"]:
+  5237	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5238	        result["review"] = _rxdr_f1b_insert_review(
+  5239	            alert_id=alert_id,
+  5240	            case_id=payload.get("case_id"),
+  5241	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5242	            review_type="closure",
+  5243	            requested_by=requested_by,
+  5244	            reviewed_by=None,
+  5245	            review_status="pending_review",
+  5246	            decision="closure_requested",
+  5247	            label="true_positive_candidate",
+  5248	            reason=reason,
+  5249	            comment=note or "Submitted for SOC Lead closure review."
+  5250	        )
+  5251	
+  5252	    elif action == "submit_false_positive" and role in ["soc_l1", "soc_l2"]:
+  5253	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5254	        result["review"] = _rxdr_f1b_insert_review(
+  5255	            alert_id=alert_id,
+  5256	            case_id=payload.get("case_id"),
+  5257	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5258	            review_type="false_positive",
+  5259	            requested_by=requested_by,
+  5260	            reviewed_by=None,
+  5261	            review_status="pending_review",
+  5262	            decision="false_positive_recommended",
+  5263	            label="false_positive_candidate",
+  5264	            reason=reason,
+  5265	            comment=note or "Submitted as false positive candidate."
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,
+  5316	            comment=note or "SOC Lead approved false positive."
+  5317	        )
+  5318	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5319	            alert_id=alert_id,
+  5320	            analyst_label="false_positive",
+  5321	            source_review_id=result["review"]["review_id"],
+  5322	            approved_by=reviewed_by,
+  5323	            reason=reason,
+  5324	            comment=note or "False positive approved.",
+  5325	            case_id=payload.get("case_id"),
+  5326	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5327	        )
+  5328	        result["suppression_candidate"] = _rxdr_f1b_insert_suppression_candidate(
+  5329	            alert_id=alert_id,
+  5330	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5331	            reason=reason,
+  5332	            proposed_by=payload.get("requested_by") or "analyst",
+  5333	            approved_by=reviewed_by
+  5334	        )
+  5335	
+  5336	    elif action == "lead_reject_return" and role == "soc_lead":
+  5337	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee or "l1-analyst-01")
+  5338	        result["review"] = _rxdr_f1b_insert_review(
+  5339	            alert_id=alert_id,
+  5340	            case_id=payload.get("case_id"),
+  5341	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5342	            review_type=payload.get("review_type") or "closure",
+  5343	            requested_by=payload.get("requested_by") or "analyst",
+  5344	            reviewed_by=reviewed_by,
+
+---- backend region for lead_assign_l2 lines 5085-5345 ----
+  5085	        LIMIT 100
+  5086	    """, fetch=True) or []
+  5087	
+  5088	def _rxdr_f2c_filter_queue(role):
+  5089	    alerts = _rxdr_f2c_alerts()
+  5090	    pending_ids = {r.get("alert_id") for r in _rxdr_f2c_current_pending_reviews()}
+  5091	
+  5092	    for a in alerts:
+  5093	        a["submitted_to_lead"] = a.get("alert_id") in pending_ids
+  5094	
+  5095	    if role == "soc_l1":
+  5096	        queue = alerts
+  5097	
+  5098	    elif role == "soc_l2":
+  5099	        queue = [
+  5100	            a for a in alerts
+  5101	            if a.get("status") == "escalated"
+  5102	            or str(a.get("assigned_to") or "").startswith("l2")
+  5103	        ]
+  5104	
+  5105	    elif role == "soc_lead":
+  5106	        queue = [
+  5107	            a for a in alerts
+  5108	            if a.get("submitted_to_lead")
+  5109	            or a.get("status") == "escalated"
+  5110	            or str(a.get("assigned_to") or "").startswith("l2")
+  5111	        ]
+  5112	
+  5113	    else:
+  5114	        queue = []
+  5115	
+  5116	    return queue
+  5117	
+  5118	def _rxdr_f2c_counts():
+  5119	    alerts = _rxdr_f2c_alerts()
+  5120	    pending = _rxdr_f2c_current_pending_reviews()
+  5121	    l2 = [
+  5122	        a for a in alerts
+  5123	        if a.get("status") == "escalated"
+  5124	        or str(a.get("assigned_to") or "").startswith("l2")
+  5125	    ]
+  5126	
+  5127	    return {
+  5128	        "total_alerts": len(alerts),
+  5129	        "l1_visible": len(alerts),
+  5130	        "l2_visible": len(l2),
+  5131	        "pending_lead_reviews": len(pending),
+  5132	        "pending_response_actions": len(_rxdr_f2c_pending_actions()),
+  5133	    }
+  5134	
+  5135	@app.get("/api/soc/role-workflow/queue")
+  5136	async def rxdr_f2c_role_workflow_queue(role: str = "soc_l1"):
+  5137	    role = role.strip().lower()
+  5138	
+  5139	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5140	        return {
+  5141	            "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5142	            "phase": "flight2c",
+  5143	            "status": "error",
+  5144	            "error": "invalid_role",
+  5145	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5146	        }
+  5147	
+  5148	    payload = {
+  5149	        "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5150	        "phase": "flight2c",
+  5151	        "status": "ready",
+  5152	        "generated_at": _rxdr_f2c_now(),
+  5153	        "role": role,
+  5154	        "counts": _rxdr_f2c_counts(),
+  5155	        "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"],
+  5156	        "allowed_statuses": ["new", "investigating", "resolved"],
+  5157	    }
+  5158	
+  5159	    if role == "soc_lead":
+  5160	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5161	        payload["pending_reviews"] = _rxdr_f2c_current_pending_reviews()
+  5162	        payload["pending_response_actions"] = _rxdr_f2c_pending_actions()
+  5163	        payload["actions"] = [
+  5164	            "lead_assign_l1",
+  5165	            "lead_assign_l2",
+  5166	            "lead_set_investigating",
+  5167	            "lead_approve_closure",
+  5168	            "lead_approve_false_positive",
+  5169	            "lead_reject_return"
+  5170	        ]
+  5171	    else:
+  5172	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5173	        payload["pending_reviews"] = []
+  5174	        payload["pending_response_actions"] = []
+  5175	        payload["actions"] = [
+  5176	            "set_investigating",
+  5177	            "submit_resolved",
+  5178	            "submit_false_positive"
+  5179	        ]
+  5180	        if role == "soc_l1":
+  5181	            payload["actions"].append("escalate_to_l2")
+  5182	
+  5183	    return payload
+  5184	
+  5185	@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+  5186	async def rxdr_f2c_role_workflow_action(alert_id: str, request: _rxdr_f2c_Request):
+  5187	    try:
+  5188	        payload = await request.json()
+  5189	    except Exception:
+  5190	        payload = {}
+  5191	
+  5192	    role = str(payload.get("role", "")).strip().lower()
+  5193	    action = str(payload.get("action", "")).strip().lower()
+  5194	    note = payload.get("note") or ""
+  5195	    reason = payload.get("reason") or "analyst_decision"
+  5196	    requested_by = payload.get("requested_by") or ("soc-lead-01" if role == "soc_lead" else "l1-analyst-01")
+  5197	    reviewed_by = payload.get("reviewed_by") or "soc-lead-01"
+  5198	    assignee = payload.get("assigned_to")
+  5199	
+  5200	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5201	        return {
+  5202	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5203	            "status": "error",
+  5204	            "error": "invalid_role",
+  5205	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5206	        }
+  5207	
+  5208	    if role in ["soc_l1", "soc_l2"] and _rxdr_f2c_has_pending(alert_id):
+  5209	        return {
+  5210	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5211	            "status": "blocked",
+  5212	            "alert_id": alert_id,
+  5213	            "reason": "submitted_to_soc_lead"
+  5214	        }
+  5215	
+  5216	    result = {
+  5217	        "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5218	        "phase": "flight2c",
+  5219	        "status": "accepted",
+  5220	        "alert_id": alert_id,
+  5221	        "role": role,
+  5222	        "action": action,
+  5223	        "created_at": _rxdr_f2c_now(),
+  5224	        "workflow": None,
+  5225	        "review": None,
+  5226	        "ml_feedback": None,
+  5227	        "suppression_candidate": None
+  5228	    }
+  5229	
+  5230	    if action == "set_investigating" and role in ["soc_l1", "soc_l2"]:
+  5231	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", None)
+  5232	
+  5233	    elif action == "escalate_to_l2" and role in ["soc_l1", "soc_lead"]:
+  5234	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5235	
+  5236	    elif action == "submit_resolved" and role in ["soc_l1", "soc_l2"]:
+  5237	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5238	        result["review"] = _rxdr_f1b_insert_review(
+  5239	            alert_id=alert_id,
+  5240	            case_id=payload.get("case_id"),
+  5241	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5242	            review_type="closure",
+  5243	            requested_by=requested_by,
+  5244	            reviewed_by=None,
+  5245	            review_status="pending_review",
+  5246	            decision="closure_requested",
+  5247	            label="true_positive_candidate",
+  5248	            reason=reason,
+  5249	            comment=note or "Submitted for SOC Lead closure review."
+  5250	        )
+  5251	
+  5252	    elif action == "submit_false_positive" and role in ["soc_l1", "soc_l2"]:
+  5253	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5254	        result["review"] = _rxdr_f1b_insert_review(
+  5255	            alert_id=alert_id,
+  5256	            case_id=payload.get("case_id"),
+  5257	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5258	            review_type="false_positive",
+  5259	            requested_by=requested_by,
+  5260	            reviewed_by=None,
+  5261	            review_status="pending_review",
+  5262	            decision="false_positive_recommended",
+  5263	            label="false_positive_candidate",
+  5264	            reason=reason,
+  5265	            comment=note or "Submitted as false positive candidate."
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,
+  5316	            comment=note or "SOC Lead approved false positive."
+  5317	        )
+  5318	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5319	            alert_id=alert_id,
+  5320	            analyst_label="false_positive",
+  5321	            source_review_id=result["review"]["review_id"],
+  5322	            approved_by=reviewed_by,
+  5323	            reason=reason,
+  5324	            comment=note or "False positive approved.",
+  5325	            case_id=payload.get("case_id"),
+  5326	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5327	        )
+  5328	        result["suppression_candidate"] = _rxdr_f1b_insert_suppression_candidate(
+  5329	            alert_id=alert_id,
+  5330	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5331	            reason=reason,
+  5332	            proposed_by=payload.get("requested_by") or "analyst",
+  5333	            approved_by=reviewed_by
+  5334	        )
+  5335	
+  5336	    elif action == "lead_reject_return" and role == "soc_lead":
+  5337	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee or "l1-analyst-01")
+  5338	        result["review"] = _rxdr_f1b_insert_review(
+  5339	            alert_id=alert_id,
+  5340	            case_id=payload.get("case_id"),
+  5341	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5342	            review_type=payload.get("review_type") or "closure",
+  5343	            requested_by=payload.get("requested_by") or "analyst",
+  5344	            reviewed_by=reviewed_by,
+  5345	            review_status="rejected",
+
+---- backend region for returned_to_investigation lines 5266-5526 ----
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,
+  5316	            comment=note or "SOC Lead approved false positive."
+  5317	        )
+  5318	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5319	            alert_id=alert_id,
+  5320	            analyst_label="false_positive",
+  5321	            source_review_id=result["review"]["review_id"],
+  5322	            approved_by=reviewed_by,
+  5323	            reason=reason,
+  5324	            comment=note or "False positive approved.",
+  5325	            case_id=payload.get("case_id"),
+  5326	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5327	        )
+  5328	        result["suppression_candidate"] = _rxdr_f1b_insert_suppression_candidate(
+  5329	            alert_id=alert_id,
+  5330	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5331	            reason=reason,
+  5332	            proposed_by=payload.get("requested_by") or "analyst",
+  5333	            approved_by=reviewed_by
+  5334	        )
+  5335	
+  5336	    elif action == "lead_reject_return" and role == "soc_lead":
+  5337	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee or "l1-analyst-01")
+  5338	        result["review"] = _rxdr_f1b_insert_review(
+  5339	            alert_id=alert_id,
+  5340	            case_id=payload.get("case_id"),
+  5341	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5342	            review_type=payload.get("review_type") or "closure",
+  5343	            requested_by=payload.get("requested_by") or "analyst",
+  5344	            reviewed_by=reviewed_by,
+  5345	            review_status="rejected",
+  5346	            decision="returned_to_investigation",
+  5347	            label="needs_more_investigation",
+  5348	            reason=reason,
+  5349	            comment=note or "Returned to analyst for more investigation."
+  5350	        )
+  5351	
+  5352	    else:
+  5353	        return {
+  5354	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5355	            "phase": "flight2c",
+  5356	            "status": "error",
+  5357	            "alert_id": alert_id,
+  5358	            "role": role,
+  5359	            "action": action,
+  5360	            "error": "action_not_allowed"
+  5361	        }
+  5362	
+  5363	    try:
+  5364	        _rxdr_f2a_index("sec-governance-000001", _rxdr_f2c_id("ROLEACT"), result)
+  5365	    except Exception:
+  5366	        pass
+  5367	
+  5368	    return result
+  5369	
+  5370	# ---------------------------------------------------------------------------
+  5371	# End RXDR Flight 2C Clean Role Workflow Pack
+  5372	# ---------------------------------------------------------------------------
+  5373	
+  5374	
+  5375	# ---------------------------------------------------------------------------
+  5376	# RXDR Case Governance Final Pack
+  5377	# Auto-case on SOC Lead submission, baseline evidence, resolved view,
+  5378	# selected-alert context, soft response-governance gating.
+  5379	# ---------------------------------------------------------------------------
+  5380	
+  5381	import re as _rxdr_case_re
+  5382	import uuid as _rxdr_case_uuid
+  5383	import json as _rxdr_case_json
+  5384	from datetime import datetime as _rxdr_case_datetime, timezone as _rxdr_case_timezone
+  5385	
+  5386	def _rxdr_case_now():
+  5387	    return _rxdr_case_datetime.now(_rxdr_case_timezone.utc).isoformat().replace("+00:00", "Z")
+  5388	
+  5389	def _rxdr_case_id(prefix):
+  5390	    return f"{prefix}-{_rxdr_case_uuid.uuid4().hex[:16]}"
+  5391	
+  5392	def _rxdr_case_pg(sql, params=None, fetch=False):
+  5393	    try:
+  5394	        return _rxdr_f1b_pg_exec(sql, params=params or [], fetch=fetch)
+  5395	    except Exception:
+  5396	        return [] if fetch else []
+  5397	
+  5398	def _rxdr_case_cols(table):
+  5399	    rows = _rxdr_case_pg(
+  5400	        """
+  5401	        SELECT column_name
+  5402	        FROM information_schema.columns
+  5403	        WHERE table_schema='public' AND table_name=%s
+  5404	        """,
+  5405	        [table],
+  5406	        fetch=True
+  5407	    )
+  5408	    return {r["column_name"] for r in rows or []}
+  5409	
+  5410	def _rxdr_case_insert_dynamic(table, values):
+  5411	    cols = _rxdr_case_cols(table)
+  5412	    usable = {k: v for k, v in values.items() if k in cols}
+  5413	    if not usable:
+  5414	        return False
+  5415	
+  5416	    names = list(usable.keys())
+  5417	    placeholders = ",".join(["%s"] * len(names))
+  5418	    sql = f"INSERT INTO {table} ({','.join(names)}) VALUES ({placeholders})"
+  5419	    _rxdr_case_pg(sql, [usable[n] for n in names], fetch=False)
+  5420	    return True
+  5421	
+  5422	def _rxdr_case_update_dynamic(table, key_col, key_val, values):
+  5423	    cols = _rxdr_case_cols(table)
+  5424	    usable = {k: v for k, v in values.items() if k in cols}
+  5425	    if not usable or key_col not in cols:
+  5426	        return False
+  5427	
+  5428	    assigns = ",".join([f"{k}=%s" for k in usable])
+  5429	    sql = f"UPDATE {table} SET {assigns} WHERE {key_col}=%s"
+  5430	    _rxdr_case_pg(sql, list(usable.values()) + [key_val], fetch=False)
+  5431	    return True
+  5432	
+  5433	def _rxdr_case_bootstrap():
+  5434	    try:
+  5435	        _rxdr_f1b_bootstrap_tables()
+  5436	    except Exception:
+  5437	        pass
+  5438	
+  5439	    _rxdr_case_pg("""
+  5440	    CREATE TABLE IF NOT EXISTS soc_lead_return_notes (
+  5441	        note_id TEXT PRIMARY KEY,
+  5442	        alert_id TEXT NOT NULL,
+  5443	        case_id TEXT,
+  5444	        returned_to TEXT NOT NULL,
+  5445	        returned_by TEXT NOT NULL,
+  5446	        reason TEXT,
+  5447	        comment TEXT,
+  5448	        created_at TIMESTAMPTZ NOT NULL
+  5449	    );
+  5450	    """)
+  5451	    _rxdr_case_pg("CREATE INDEX IF NOT EXISTS idx_soc_lead_return_notes_alert ON soc_lead_return_notes(alert_id);")
+  5452	
+  5453	def _rxdr_case_find_case(alert_id):
+  5454	    _rxdr_case_bootstrap()
+  5455	
+  5456	    rows = _rxdr_case_pg(
+  5457	        """
+  5458	        SELECT case_id
+  5459	        FROM case_alerts
+  5460	        WHERE alert_id=%s
+  5461	        ORDER BY created_at DESC NULLS LAST
+  5462	        LIMIT 1
+  5463	        """,
+  5464	        [alert_id],
+  5465	        fetch=True
+  5466	    )
+  5467	    if rows:
+  5468	        return rows[0]["case_id"]
+  5469	
+  5470	    rows = _rxdr_case_pg(
+  5471	        """
+  5472	        SELECT case_id
+  5473	        FROM case_workflow_state
+  5474	        WHERE source_alert_id=%s
+  5475	        ORDER BY created_at DESC NULLS LAST
+  5476	        LIMIT 1
+  5477	        """,
+  5478	        [alert_id],
+  5479	        fetch=True
+  5480	    )
+  5481	    if rows:
+  5482	        return rows[0]["case_id"]
+  5483	
+  5484	    return None
+  5485	
+  5486	def _rxdr_case_evidence_count(case_id):
+  5487	    rows = _rxdr_case_pg(
+  5488	        "SELECT COUNT(*)::int AS count FROM case_evidence WHERE case_id=%s",
+  5489	        [case_id],
+  5490	        fetch=True
+  5491	    )
+  5492	    return int(rows[0]["count"]) if rows else 0
+  5493	
+  5494	def _rxdr_case_latest_return_note(alert_id):
+  5495	    rows = _rxdr_case_pg(
+  5496	        """
+  5497	        SELECT note_id, alert_id, case_id, returned_to, returned_by, reason, comment, created_at
+  5498	        FROM soc_lead_return_notes
+  5499	        WHERE alert_id=%s
+  5500	        ORDER BY created_at DESC
+  5501	        LIMIT 1
+  5502	        """,
+  5503	        [alert_id],
+  5504	        fetch=True
+  5505	    )
+  5506	    return rows[0] if rows else None
+  5507	
+  5508	def _rxdr_case_get_workflow(alert_id):
+  5509	    rows = _rxdr_case_pg(
+  5510	        """
+  5511	        SELECT alert_id, status, assigned_to, updated_at, version
+  5512	        FROM alert_workflow_state
+  5513	        WHERE alert_id=%s
+  5514	        LIMIT 1
+  5515	        """,
+  5516	        [alert_id],
+  5517	        fetch=True
+  5518	    )
+  5519	    return rows[0] if rows else None
+  5520	
+  5521	def _rxdr_case_get_reviews(alert_id):
+  5522	    return _rxdr_case_pg(
+  5523	        """
+  5524	        SELECT review_id, alert_id, case_id, rule_id, review_type, review_status,
+  5525	               decision, label, requested_by, reviewed_by, reason, comment,
+  5526	               created_at, updated_at
+
+---- backend region for role-workflow lines 5055-5315 ----
+  5055	    return bool(rows and int(rows[0].get("count", 0)) > 0)
+  5056	
+  5057	def _rxdr_f2c_upsert_workflow(alert_id, status, assigned_to=None):
+  5058	    now = _rxdr_f2c_now()
+  5059	    _rxdr_f2c_pg("""
+  5060	        INSERT INTO alert_workflow_state(alert_id, status, assigned_to, updated_at, version)
+  5061	        VALUES (%s, %s, %s, %s, 1)
+  5062	        ON CONFLICT (alert_id)
+  5063	        DO UPDATE SET
+  5064	          status=EXCLUDED.status,
+  5065	          assigned_to=COALESCE(EXCLUDED.assigned_to, alert_workflow_state.assigned_to),
+  5066	          updated_at=EXCLUDED.updated_at,
+  5067	          version=COALESCE(alert_workflow_state.version, 0) + 1
+  5068	    """, [alert_id, status, assigned_to, now], fetch=False)
+  5069	
+  5070	    return {
+  5071	        "alert_id": alert_id,
+  5072	        "status": status,
+  5073	        "assigned_to": assigned_to,
+  5074	        "updated_at": now
+  5075	    }
+  5076	
+  5077	def _rxdr_f2c_pending_actions():
+  5078	    return _rxdr_f2c_pg("""
+  5079	        SELECT action_id, case_id, playbook_id, action_type, title,
+  5080	               status, requested_by, approved_by, approval_status,
+  5081	               created_at, updated_at
+  5082	        FROM response_actions
+  5083	        WHERE status='pending_approval' OR approval_status='pending'
+  5084	        ORDER BY created_at DESC
+  5085	        LIMIT 100
+  5086	    """, fetch=True) or []
+  5087	
+  5088	def _rxdr_f2c_filter_queue(role):
+  5089	    alerts = _rxdr_f2c_alerts()
+  5090	    pending_ids = {r.get("alert_id") for r in _rxdr_f2c_current_pending_reviews()}
+  5091	
+  5092	    for a in alerts:
+  5093	        a["submitted_to_lead"] = a.get("alert_id") in pending_ids
+  5094	
+  5095	    if role == "soc_l1":
+  5096	        queue = alerts
+  5097	
+  5098	    elif role == "soc_l2":
+  5099	        queue = [
+  5100	            a for a in alerts
+  5101	            if a.get("status") == "escalated"
+  5102	            or str(a.get("assigned_to") or "").startswith("l2")
+  5103	        ]
+  5104	
+  5105	    elif role == "soc_lead":
+  5106	        queue = [
+  5107	            a for a in alerts
+  5108	            if a.get("submitted_to_lead")
+  5109	            or a.get("status") == "escalated"
+  5110	            or str(a.get("assigned_to") or "").startswith("l2")
+  5111	        ]
+  5112	
+  5113	    else:
+  5114	        queue = []
+  5115	
+  5116	    return queue
+  5117	
+  5118	def _rxdr_f2c_counts():
+  5119	    alerts = _rxdr_f2c_alerts()
+  5120	    pending = _rxdr_f2c_current_pending_reviews()
+  5121	    l2 = [
+  5122	        a for a in alerts
+  5123	        if a.get("status") == "escalated"
+  5124	        or str(a.get("assigned_to") or "").startswith("l2")
+  5125	    ]
+  5126	
+  5127	    return {
+  5128	        "total_alerts": len(alerts),
+  5129	        "l1_visible": len(alerts),
+  5130	        "l2_visible": len(l2),
+  5131	        "pending_lead_reviews": len(pending),
+  5132	        "pending_response_actions": len(_rxdr_f2c_pending_actions()),
+  5133	    }
+  5134	
+  5135	@app.get("/api/soc/role-workflow/queue")
+  5136	async def rxdr_f2c_role_workflow_queue(role: str = "soc_l1"):
+  5137	    role = role.strip().lower()
+  5138	
+  5139	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5140	        return {
+  5141	            "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5142	            "phase": "flight2c",
+  5143	            "status": "error",
+  5144	            "error": "invalid_role",
+  5145	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5146	        }
+  5147	
+  5148	    payload = {
+  5149	        "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+  5150	        "phase": "flight2c",
+  5151	        "status": "ready",
+  5152	        "generated_at": _rxdr_f2c_now(),
+  5153	        "role": role,
+  5154	        "counts": _rxdr_f2c_counts(),
+  5155	        "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"],
+  5156	        "allowed_statuses": ["new", "investigating", "resolved"],
+  5157	    }
+  5158	
+  5159	    if role == "soc_lead":
+  5160	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5161	        payload["pending_reviews"] = _rxdr_f2c_current_pending_reviews()
+  5162	        payload["pending_response_actions"] = _rxdr_f2c_pending_actions()
+  5163	        payload["actions"] = [
+  5164	            "lead_assign_l1",
+  5165	            "lead_assign_l2",
+  5166	            "lead_set_investigating",
+  5167	            "lead_approve_closure",
+  5168	            "lead_approve_false_positive",
+  5169	            "lead_reject_return"
+  5170	        ]
+  5171	    else:
+  5172	        payload["queue"] = _rxdr_f2c_filter_queue(role)
+  5173	        payload["pending_reviews"] = []
+  5174	        payload["pending_response_actions"] = []
+  5175	        payload["actions"] = [
+  5176	            "set_investigating",
+  5177	            "submit_resolved",
+  5178	            "submit_false_positive"
+  5179	        ]
+  5180	        if role == "soc_l1":
+  5181	            payload["actions"].append("escalate_to_l2")
+  5182	
+  5183	    return payload
+  5184	
+  5185	@app.post("/api/soc/role-workflow/alerts/{alert_id}/action")
+  5186	async def rxdr_f2c_role_workflow_action(alert_id: str, request: _rxdr_f2c_Request):
+  5187	    try:
+  5188	        payload = await request.json()
+  5189	    except Exception:
+  5190	        payload = {}
+  5191	
+  5192	    role = str(payload.get("role", "")).strip().lower()
+  5193	    action = str(payload.get("action", "")).strip().lower()
+  5194	    note = payload.get("note") or ""
+  5195	    reason = payload.get("reason") or "analyst_decision"
+  5196	    requested_by = payload.get("requested_by") or ("soc-lead-01" if role == "soc_lead" else "l1-analyst-01")
+  5197	    reviewed_by = payload.get("reviewed_by") or "soc-lead-01"
+  5198	    assignee = payload.get("assigned_to")
+  5199	
+  5200	    if role not in ["soc_l1", "soc_l2", "soc_lead"]:
+  5201	        return {
+  5202	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5203	            "status": "error",
+  5204	            "error": "invalid_role",
+  5205	            "allowed_roles": ["soc_l1", "soc_l2", "soc_lead"]
+  5206	        }
+  5207	
+  5208	    if role in ["soc_l1", "soc_l2"] and _rxdr_f2c_has_pending(alert_id):
+  5209	        return {
+  5210	            "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5211	            "status": "blocked",
+  5212	            "alert_id": alert_id,
+  5213	            "reason": "submitted_to_soc_lead"
+  5214	        }
+  5215	
+  5216	    result = {
+  5217	        "schema_version": "raqeeb.soc.role_workflow.action.v1",
+  5218	        "phase": "flight2c",
+  5219	        "status": "accepted",
+  5220	        "alert_id": alert_id,
+  5221	        "role": role,
+  5222	        "action": action,
+  5223	        "created_at": _rxdr_f2c_now(),
+  5224	        "workflow": None,
+  5225	        "review": None,
+  5226	        "ml_feedback": None,
+  5227	        "suppression_candidate": None
+  5228	    }
+  5229	
+  5230	    if action == "set_investigating" and role in ["soc_l1", "soc_l2"]:
+  5231	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", None)
+  5232	
+  5233	    elif action == "escalate_to_l2" and role in ["soc_l1", "soc_lead"]:
+  5234	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5235	
+  5236	    elif action == "submit_resolved" and role in ["soc_l1", "soc_l2"]:
+  5237	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5238	        result["review"] = _rxdr_f1b_insert_review(
+  5239	            alert_id=alert_id,
+  5240	            case_id=payload.get("case_id"),
+  5241	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5242	            review_type="closure",
+  5243	            requested_by=requested_by,
+  5244	            reviewed_by=None,
+  5245	            review_status="pending_review",
+  5246	            decision="closure_requested",
+  5247	            label="true_positive_candidate",
+  5248	            reason=reason,
+  5249	            comment=note or "Submitted for SOC Lead closure review."
+  5250	        )
+  5251	
+  5252	    elif action == "submit_false_positive" and role in ["soc_l1", "soc_l2"]:
+  5253	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", None)
+  5254	        result["review"] = _rxdr_f1b_insert_review(
+  5255	            alert_id=alert_id,
+  5256	            case_id=payload.get("case_id"),
+  5257	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5258	            review_type="false_positive",
+  5259	            requested_by=requested_by,
+  5260	            reviewed_by=None,
+  5261	            review_status="pending_review",
+  5262	            decision="false_positive_recommended",
+  5263	            label="false_positive_candidate",
+  5264	            reason=reason,
+  5265	            comment=note or "Submitted as false positive candidate."
+  5266	        )
+  5267	
+  5268	    elif action == "lead_assign_l1" and role == "soc_lead":
+  5269	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "assigned", assignee or "l1-analyst-01")
+  5270	
+  5271	    elif action == "lead_assign_l2" and role == "soc_lead":
+  5272	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "escalated", assignee or "l2-analyst-01")
+  5273	
+  5274	    elif action == "lead_set_investigating" and role == "soc_lead":
+  5275	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "investigating", assignee)
+  5276	
+  5277	    elif action == "lead_approve_closure" and role == "soc_lead":
+  5278	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5279	        result["review"] = _rxdr_f1b_insert_review(
+  5280	            alert_id=alert_id,
+  5281	            case_id=payload.get("case_id"),
+  5282	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5283	            review_type="closure",
+  5284	            requested_by=payload.get("requested_by") or "analyst",
+  5285	            reviewed_by=reviewed_by,
+  5286	            review_status="approved",
+  5287	            decision="closure_approved",
+  5288	            label="true_positive",
+  5289	            reason=reason,
+  5290	            comment=note or "SOC Lead approved closure."
+  5291	        )
+  5292	        result["ml_feedback"] = _rxdr_f1b_insert_ml_feedback(
+  5293	            alert_id=alert_id,
+  5294	            analyst_label="true_positive",
+  5295	            source_review_id=result["review"]["review_id"],
+  5296	            approved_by=reviewed_by,
+  5297	            reason=reason,
+  5298	            comment=note or "True positive approved.",
+  5299	            case_id=payload.get("case_id"),
+  5300	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001"
+  5301	        )
+  5302	
+  5303	    elif action == "lead_approve_false_positive" and role == "soc_lead":
+  5304	        result["workflow"] = _rxdr_f2c_upsert_workflow(alert_id, "resolved", assignee)
+  5305	        result["review"] = _rxdr_f1b_insert_review(
+  5306	            alert_id=alert_id,
+  5307	            case_id=payload.get("case_id"),
+  5308	            rule_id=payload.get("rule_id") or "RXDR-RULE-0001",
+  5309	            review_type="false_positive",
+  5310	            requested_by=payload.get("requested_by") or "analyst",
+  5311	            reviewed_by=reviewed_by,
+  5312	            review_status="approved",
+  5313	            decision="false_positive_approved",
+  5314	            label="false_positive",
+  5315	            reason=reason,

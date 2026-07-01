@@ -1,0 +1,234 @@
+206:      text-transform: uppercase;
+274:      text-transform: uppercase;
+418:        <button data-view="cases">Case & Evidence</button>
+488:          <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
+563:      <section class="view" id="view-cases">
+566:          <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+572:            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+573:            <div id="cases-table">Loading...</div>
+578:            <div id="selected-case-box" class="notice">No case selected.</div>
+580:              <select id="case-status">
+586:              <button id="set-case-status">Set Case Status</button>
+588:            <textarea id="case-note" placeholder="Add case note"></textarea>
+589:            <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+590:            <input id="evidence-title" placeholder="Evidence title">
+591:            <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+592:            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+605:            <div class="muted small">Select a case, select a playbook, then request a governed response action.</div>
+609:                <select id="response-case"></select>
+619:            <div id="playbooks-box" class="muted small">Loading playbooks and cases...</div>
+643:          <p>Threat-intel matches, model card, XAI index evidence, tuning recommendations, and suppressions.</p>
+726:      cases: [],
+728:      selectedAlertId: null,
+789:      return item && (item.display_id || item.case_id || item.action_id) ? "clickable" : "";
+793:      return item.display_id || item.case_id || item.action_id || item.id || "";
+918:      const [soc, cases, actions, compliance, lifecycle, connectors, tuning, suppressions] = await Promise.all([
+920:        safe("/api/cases?limit=10", { count: null, cases: [] }),
+932:      const activeCases = (cases.cases || []).filter(c => !["closed", "resolved"].includes(String(c.status).toLowerCase())).length;
+939:        ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
+959:        ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+998:      state.selectedAlertId = displayId;
+1013:      const id = state.selectedAlertId;
+1030:          state.selectedAlertId ||
+1032:          localStorage.getItem("rxdr.main.selectedAlert") ||
+1037:          ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix6ResolvedAlertId)}`).catch(() => ({}))
+1040:        const rxdrFix6CaseContext = rxdrFix6SelectedContext.case_context || {};
+1042:        const rxdrFix6Case = rxdrFix6CaseContext.case || {};
+1050:          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1113:          Boolean(rxdrFix6CaseContext.case_exists) ||
+1114:          Boolean(rxdrFix6CaseContext.case_id) ||
+1115:          Boolean(rxdrFix6Case.case_id) ||
+1116:          Boolean(rxdrFix6Workflow.case_id);
+1214:            has_case: rxdrFix6HasCase,
+1226:      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1228:        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1231:        await selectAlert(state.selectedAlertId);
+1241:        const data = await get("/api/cases?limit=25");
+1242:        state.cases = data.cases || [];
+1243:        setHtml("cases-table", table(state.cases, [
+1244:          { label: "Case", value: c => c.case_id },
+1249:          { label: "Evidence", value: c => c.evidence_count ?? 0 }
+1250:        ], "No cases returned."));
+1252:        document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+1256:        setHtml("cases-table", errorBox("Cases", error));
+1260:    async function selectCase(caseId) {
+1261:      state.selectedCaseId = caseId;
+1263:        const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+1264:        setHtml("selected-case-box", kv([
+1265:          ["Case", caseId],
+1266:          ["Status", data.status || data.case?.status || ""],
+1267:          ["Assigned", data.assigned_to || data.case?.assigned_to || ""],
+1268:          ["Severity", data.severity || data.case?.severity || ""],
+1269:          ["Title", data.title || data.case?.title || ""]
+1271:        toast(`Selected case ${caseId}`);
+1273:        setHtml("selected-case-box", errorBox("Case detail", error));
+1307:          text-transform: uppercase;
+1459:      const cases = state.responseCases || [];
+1460:      if (!cases.length) return `<option value="">No cases found</option>`;
+1462:      return cases.map(c => {
+1463:        const id = c.case_id || c.id || "";
+1483:      const caseId = state.selectedResponseCaseId || "";
+1484:      return actions.filter(a => !caseId || a.case_id === caseId);
+1503:          <td>${esc(a.case_id || "")}</td>
+1535:              ${rows.length ? rows.map(a => rxdrResponseRow(a, terminal)).join("") : `<tr><td colspan="8">No actions in this state for selected case.</td></tr>`}
+1564:            <b>Select or create an active response action for the selected case.</b>
+1584:      if (rxdrResponseExecuted(action)) meaning = "Executed. Action is retained as audit evidence.";
+1585:      if (rxdrResponseRejected(action)) meaning = "Rejected. Case remains open; add evidence and request a new action if needed.";
+1590:          <div class="rxdr-rg-native-card"><span>Case</span><b>${esc(action.case_id || "")}</b></div>
+1619:      const caseSelect = document.getElementById("response-case");
+1620:      if (caseSelect) {
+1621:        caseSelect.innerHTML = rxdrResponseCaseOptions();
+1622:        caseSelect.value = selectedCaseId;
+1623:        caseSelect.onchange = () => {
+1624:          state.selectedResponseCaseId = caseSelect.value || "";
+1627:          localStorage.setItem("rxdr.response.case", state.selectedResponseCaseId);
+1661:              <b>${latestExecuted ? esc(latestExecuted.action_id + " / " + latestExecuted.playbook_id) : "No executed action for selected case."}</b>
+1665:              <b>${latestRejected ? esc(latestRejected.action_id + " / " + latestRejected.playbook_id) : "No rejected action for selected case."}</b>
+1690:      const caseId = state.selectedResponseCaseId || "";
+1693:      if (!caseId) return toast("Select a case first", "bad");
+1697:        a.case_id === caseId &&
+1705:        toast("Existing action for this case and playbook selected instead of creating duplicate", "warn");
+1714:        const result = await post(`/api/cases/${encodeURIComponent(caseId)}/response-actions`, {
+1740:      const [cases, playbooks, actions] = await Promise.all([
+1741:        safe("/api/cases?limit=200", { cases: [] }),
+1746:      state.responseCases = cases.cases || [];
+1751:        localStorage.getItem("rxdr.response.case") ||
+1756:        state.selectedResponseCaseId = state.responseCases[0].case_id || state.responseCases[0].id || "";
+1757:        if (state.selectedResponseCaseId) localStorage.setItem("rxdr.response.case", state.selectedResponseCaseId);
+1969:      if (view === "cases") return loadCases();
+2027:        state.selectedAlertId = alertId;
+2031:          localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2065:      document.getElementById("create-case-from-alert").addEventListener("click", async () => {
+2066:        if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+2068:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(state.selectedAlertId)}`, {
+2069:            title: `Investigation for ${state.selectedAlertId}`,
+2077:          if (result.case_id) await selectCase(result.case_id);
+2080:          setHtml("selected-case-box", errorBox("Create case", error));
+2084:      document.getElementById("set-case-status").addEventListener("click", async () => {
+2085:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2087:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/status`, {
+2088:            status: document.getElementById("case-status").value,
+2095:          setHtml("selected-case-box", errorBox("Case status", error));
+2099:      document.getElementById("add-case-note").addEventListener("click", async () => {
+2100:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2102:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/notes`, {
+2103:            note: document.getElementById("case-note").value,
+2110:          setHtml("selected-case-box", errorBox("Case note", error));
+2114:      document.getElementById("add-evidence").addEventListener("click", async () => {
+2115:        if (!state.selectedCaseId) return toast("Select a case first", "bad");
+2117:          await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/evidence`, {
+2118:            title: document.getElementById("evidence-title").value || "Dashboard evidence metadata",
+2119:            description: document.getElementById("evidence-description").value || "Evidence metadata added from dashboard",
+2120:            evidence_type: "dashboard_note",
+2121:            source_uri: `dashboard://case/${state.selectedCaseId}`,
+2128:          setHtml("selected-case-box", errorBox("Add evidence", error));
+2219:  var selectedAlert = localStorage.getItem("rxdr.buyer.alert") || "";
+2357:        text-transform: uppercase;
+2397:        text-transform: uppercase;
+2497:  function syncOriginalSelection(alertId) {
+2500:    selectedAlert = alertId;
+2507:    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2509:    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2510:    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2511:    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+2994:function selectedAlertObject() {
+3000:        if (rs[i].alert_id === selectedAlert) return rs[i];
+3007:      if (q[j].alert_id === selectedAlert) return q[j];
+3052:      var rowClass = (alertId === selectedAlert ? "selected " : "") +
+3079:      var rowClass = alertId === selectedAlert ? "selected" : "";
+3104:        var selectedId = String(selectedAlert || localStorage.getItem("rxdr.buyer.alert") || "").trim();
+3121:          var snap = JSON.parse(localStorage.getItem("rxdr.selected.alert.workflow_snapshot") || "{}");
+3169:          <div class="rxdr-sub">This alert can be selected for investigation context, evidence review, and audit trail, but workflow mutation is disabled in this view.</div>
+3303:          <div style="margin-top:8px;color:#fef3c7;word-break:break-word;">${esc(selectedAlert || "No alert selected")}</div>
+3358:      if (selectedAlert) {
+3363:            if (r.alert_id === selectedAlert) exists = true;
+3367:            if (a.alert_id === selectedAlert) exists = true;
+3372:          selectedAlert = "";
+3391:    selectedAlert = "";
+3400:    selectedAlert = alertId || "";
+3403:    localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3408:    // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+3413:        return id === selectedAlert;
+3416:      if (selectedAlert) {
+3417:        selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3420:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3424:    syncOriginalSelection(selectedAlert);
+3430:      var row = selectedAlertObject ? selectedAlertObject() : null;
+3435:      var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3502:      selectedAlert ||
+3505:      localStorage.getItem("rxdr.main.selectedAlert") ||
+3513:    selectedAlert = alertBefore;
+3514:    syncOriginalSelection(alertBefore);
+3584:        selectedAlert = "";
+3588:        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+3596:      selectedAlert = alertBefore;
+3597:      syncOriginalSelection(alertBefore);
+3610:          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3730:<script id="rxdr-case-governance-final-ui">
+3764:  function selectedAlert() {
+3767:           localStorage.getItem("rxdr.main.selectedAlert") ||
+3773:    if (document.getElementById("rxdr-case-gov-style")) return;
+3776:    style.id = "rxdr-case-gov-style";
+3778:      .rxdr-case-gov-panel {
+3786:      .rxdr-case-gov-panel h3 {
+3790:      .rxdr-case-gov-grid {
+3796:      .rxdr-case-gov-card {
+3802:      .rxdr-case-gov-card span {
+3806:        text-transform: uppercase;
+3808:      .rxdr-case-gov-card b {
+3812:      .rxdr-case-gov-badge {
+3821:      .rxdr-case-gov-warning {
+3825:      .rxdr-case-gov-panel table {
+3830:      .rxdr-case-gov-panel th,
+3831:      .rxdr-case-gov-panel td {
+3836:      .rxdr-case-gov-panel th {
+3839:        text-transform: uppercase;
+3853:    panel.className = "rxdr-case-gov-panel";
+3871:    var alertId = selectedAlert();
+3878:        <div class="rxdr-case-gov-card rxdr-case-gov-warning">
+3886:      var ctx = await getJson(apiBase() + "/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId));
+3887:      var c = ctx.case_context || {};
+3888:      var rg = ctx.response_governance || {};
+3891:      var evidenceRows = (c.evidence || []).slice(0, 5).map(function (e) {
+3894:            <td>${esc(e.evidence_id || "")}</td>
+3895:            <td>${esc(e.evidence_type || e.title || "evidence")}</td>
+3903:        return `<span class="rxdr-case-gov-badge">${esc(p.title)}</span>`;
+3909:        <div class="rxdr-case-gov-grid">
+3910:          <div class="rxdr-case-gov-card"><span>Case</span><b>${esc(c.case_id || "No case linked")}</b></div>
+3911:          <div class="rxdr-case-gov-card"><span>Case Status</span><b>${esc((c.case && c.case.status) || c.status || "none")}</b></div>
+3912:          <div class="rxdr-case-gov-card"><span>Evidence</span><b>${esc(c.evidence_count || 0)}</b></div>
+3913:          <div class="rxdr-case-gov-card"><span>Response</span><b>${esc(rg.status || "unknown")}</b></div>
+3917:          <div class="rxdr-case-gov-card rxdr-case-gov-warning">
+3926:          rg.case_exists
+3928:            : `<div class="rxdr-case-gov-card rxdr-case-gov-warning" style="margin-top:8px;">${esc(rg.message || "Create or link a case to request a response action.")}</div>`
+3932:          evidenceRows
+3933:            ? `<div style="margin-top:10px;"><b>Latest Evidence</b><table><thead><tr><th>ID</th><th>Type</th><th>By</th><th>Created</th></tr></thead><tbody>${evidenceRows}</tbody></table></div>`
+3956:      panel.className = "rxdr-case-gov-panel";
+3968:            <td>${esc(r.case_id || "")}</td>
+3977:        <div class="rxdr-case-gov-grid">
+3978:          <div class="rxdr-case-gov-card"><span>Total Resolved</span><b>${esc(data.total_resolved || 0)}</b></div>
+3979:          <div class="rxdr-case-gov-card"><span>True Positive</span><b>${esc(data.true_positive_approved || 0)}</b></div>
+3980:          <div class="rxdr-case-gov-card"><span>False Positive</span><b>${esc(data.false_positive_approved || 0)}</b></div>
+3981:          <div class="rxdr-case-gov-card"><span>View</span><b>Audit</b></div>
+4073:  function selectedAlertId() {
+4077:      localStorage.getItem("rxdr.main.selectedAlert") ||
+4079:      localStorage.getItem("rxdr.final.selectedAlert") ||
+4086:      const raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+4130:    const cc = ctx.case_context || {};
+4132:    const c = cc.case || {};
+4172:    const cc = ctx.case_context || {};
+4174:    const c = cc.case || {};
+4198:    const alertId = selectedAlertId();
+4228:      const ctx = await getJson("/api/selected-alert/context?alert_id=" + encodeURIComponent(alertId));
+4230:      const cc = ctx.case_context || {};
+4231:      const c = cc.case || {};
+4234:      const evidence = cc.evidence || [];
+4241:        evidence[0] && evidence[0].created_by,
+4257:        ["Linked Case", first([cc.case_id, c.case_id], "no case linked")],
+4260:        ["Evidence Count", cc.evidence_count ?? evidence.length ?? 0]
+4353:      localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4355:      localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4356:      localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4357:      localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4404:        localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(row));
+4468:      localStorage.getItem("rxdr.main.selectedAlert") ||

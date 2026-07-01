@@ -1,0 +1,25 @@
+        "raw_endpoint_topic": RAW_ENDPOINT_TOPIC,
+        "scenario_count": scenario_count,
+        "endpoint_simulator": endpoint_health,
+        "scenarios": scenario_data.get("scenarios", []) if isinstance(scenario_data, dict) else [],
+        "pipeline_status": pipeline,
+    }
+
+
+@app.post("/api/demo/reset")
+def phase10_demo_reset(payload: dict[str, Any]) -> dict[str, Any]:
+    demo_run_id = str(payload.get("demo_run_id", "")).strip()
+
+    if not demo_run_id:
+        raise HTTPException(status_code=400, detail="demo_run_id is required")
+
+    results = _phase10_delete_demo_docs(demo_run_id)
+    deleted_total = sum(int(item.get("deleted", 0)) for item in results)
+
+    return {
+        "schema_version": PHASE10_DEMO_RESET_SCHEMA_VERSION,
+        "phase": "phase10",
+        "status": "completed",
+        "timestamp": _phase10_now(),
+        "demo_run_id": demo_run_id,
+        "deleted_total": deleted_total,

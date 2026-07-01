@@ -1,0 +1,14 @@
+PASS	Run Brute Force
+PASS	Run Data Staging
+PASS	Run Full Demo
+PASS	Reset Demo Data
+PASS	Assign to Current Analyst
+PASS	Set Investigating
+PASS	Add Note
+PASS	Create Case
+PASS	Add Evidence
+PASS	Approve
+PASS	Reject
+PASS	Execute
+PASS	Run Compliance Evaluation
+PASS	Generate Lifecycle Snapshot

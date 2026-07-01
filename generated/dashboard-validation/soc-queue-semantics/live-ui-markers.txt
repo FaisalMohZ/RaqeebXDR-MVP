@@ -1,0 +1,2 @@
+2834:    var table = workflowTableHtml();
+3988:<!-- RXDR FIX 18 Native Render Filtered Table -->

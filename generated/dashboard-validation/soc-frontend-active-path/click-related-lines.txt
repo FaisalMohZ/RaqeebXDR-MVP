@@ -1,0 +1,111 @@
+390:  #rxdr-buyer-soc-workbench tr[data-buyer-alert] {
+1002:          row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+1265:          row.addEventListener("click", () => selectCase(row.dataset.rowId));
+1690:        el.addEventListener("click", event => {
+1990:        btn.addEventListener("click", () => setView(btn.dataset.view));
+1993:      document.getElementById("refresh-current").addEventListener("click", () => loadView(state.view));
+1996:      document.getElementById("demo-refresh").addEventListener("click", loadDemo);
+1997:      document.getElementById("demo-reset").addEventListener("click", () => {
+2014:      document.getElementById("demo-run-full").addEventListener("click", () => runDemoAction("Run full demo", "/api/demo/run-full", {}));
+2015:      document.getElementById("demo-bruteforce").addEventListener("click", () => runDemoAction("Run brute force scenario", "/api/demo/run-scenario", {
+2019:      document.getElementById("demo-staging").addEventListener("click", () => runDemoAction("Run data staging scenario", "/api/demo/run-scenario", {
+2026:      document.addEventListener("click", async (event) => {
+2027:        if (event.target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, textarea, input, select")) {
+2055:document.getElementById("assign-alert").addEventListener("click", () => workflowPost("assign", {
+2060:      document.getElementById("set-investigating").addEventListener("click", () => workflowPost("status", {
+2065:      document.getElementById("set-alert-status").addEventListener("click", () => workflowPost("status", {
+2070:      document.getElementById("add-alert-note").addEventListener("click", () => workflowPost("notes", {
+2077:      document.getElementById("create-case-from-alert").addEventListener("click", async () => {
+2096:      document.getElementById("set-case-status").addEventListener("click", async () => {
+2111:      document.getElementById("add-case-note").addEventListener("click", async () => {
+2126:      document.getElementById("add-evidence").addEventListener("click", async () => {
+2145:      if (createResponseButton) createResponseButton.addEventListener("click", createResponseActionFromCase);
+2148:      if (approveResponseButton) approveResponseButton.addEventListener("click", () => responsePost("approve"));
+2151:      if (rejectResponseButton) rejectResponseButton.addEventListener("click", () => responsePost("reject"));
+2154:      if (executeResponseButton) executeResponseButton.addEventListener("click", () => responsePost("execute"));
+2156:      document.getElementById("run-compliance").addEventListener("click", async () => {
+2167:      document.getElementById("run-lifecycle").addEventListener("click", async () => {
+2673:            <button class="${view === "pending_review" ? "active" : ""}" data-buyer-view="pending_review">Pending Review</button>
+2674:            <button class="${view === "open_work" ? "active" : ""}" data-buyer-view="open_work">Open Analyst Work</button>
+2675:            <button class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed Archive</button>
+2676:            <button class="${view === "all" ? "active" : ""}" data-buyer-view="all">All SOC Alerts</button>
+2683:          <button class="${view === "active" ? "active" : ""}" data-buyer-view="active">Active</button>
+2684:          <button class="${view === "submitted" ? "active" : ""}" data-buyer-view="submitted">Submitted</button>
+2685:          <button class="${view === "closed" ? "active" : ""}" data-buyer-view="closed">Closed</button>
+2686:          <button class="${view === "all" ? "active" : ""}" data-buyer-view="all">All</button>
+2775:        <tr class="${rowClass}" data-buyer-alert="${esc(a.alert_id)}">
+2776:          <td><button data-buyer-select="${esc(a.alert_id)}">${esc(a.alert_id)}</button></td>
+2794:        <tr class="${rowClass}" data-buyer-alert="${esc(r.alert_id)}" data-buyer-review="${esc(r.review_type)}">
+2795:          <td><button data-buyer-select="${esc(r.alert_id)}" data-buyer-review="${esc(r.review_type)}">${esc(r.alert_id)}</button></td>
+2818:        <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+2819:        <button data-buyer-action="escalate_to_l2">Escalate to L2</button>
+2820:        <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+2821:        <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+2827:        <button class="primary" data-buyer-action="set_investigating">Investigate</button>
+2828:        <button class="green" data-buyer-action="submit_resolved">Submit Resolved</button>
+2829:        <button class="warn" data-buyer-action="submit_false_positive">Submit False Positive</button>
+2837:      ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+2838:      : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+2841:      <button data-buyer-action="lead_assign_l1">Assign L1</button>
+2842:      <button data-buyer-action="lead_assign_l2">Assign L2</button>
+2844:      <button class="danger" data-buyer-action="lead_reject_return">Return to Analyst</button>
+2869:          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+2870:          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+2871:          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+3140:  document.addEventListener("click", function (ev) {
+3143:    var rxdrFix11ActionButton = ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action]");
+3150:      var rxdrFix11Action = rxdrFix11ActionButton.getAttribute("data-buyer-action");
+3156:    var actionBtn = ev.target.closest("[data-buyer-action]");
+3163:      var action = actionBtn.getAttribute("data-buyer-action");
+3168:    var viewBtn = ev.target.closest("[data-buyer-view]");
+3172:      rxdrRoleView = viewBtn.getAttribute("data-buyer-view") || (role === "soc_lead" ? "pending_review" : "active");
+3178:    var roleBtn = ev.target.closest("[data-buyer-role]");
+3180:      setRole(roleBtn.getAttribute("data-buyer-role"));
+3190:    var selectBtn = ev.target.closest("[data-buyer-select]");
+3193:        selectBtn.getAttribute("data-buyer-select"),
+3199:    var row = ev.target.closest("[data-buyer-alert]");
+3202:        row.getAttribute("data-buyer-alert"),
+3208:    var actionBtn = ev.target.closest("[data-buyer-action]");
+3210:      runAction(actionBtn.getAttribute("data-buyer-action"));
+3508:  document.addEventListener("click", function () {
+3799:  document.addEventListener("click", function (ev) {
+3803:    if (ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action], button, input, textarea, select")) {
+3931:    if (target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, input, textarea, select")) {
+3952:  document.addEventListener("click", function (ev) {
+4232:          return '<tr data-buyer-alert="' + esc(id) + '">' +
+4233:            '<td><button type="button" data-buyer-select="' + esc(id) + '">' + esc(id) + '</button></td>' +
+4255:          return '<tr data-buyer-alert="' + esc(id) + '" data-buyer-review="' + esc(reviewType) + '">' +
+4256:            '<td><button type="button" data-buyer-select="' + esc(id) + '" data-buyer-review="' + esc(reviewType) + '">' + esc(id) + '</button></td>' +
+4296:        n.querySelector("[data-buyer-role]")
+4383:    panel.querySelectorAll("[data-buyer-view]").forEach(function (b) {
+4384:      if (b.getAttribute("data-buyer-view") === view) b.classList.add("active");
+4438:  document.addEventListener("click", function (ev) {
+4440:      ? ev.target.closest("[data-buyer-view]")
+4448:    var view = btn.getAttribute("data-buyer-view") || "";
+4454:  document.addEventListener("click", function (ev) {
+4456:      ? ev.target.closest("[data-buyer-role]")
+4464:  document.addEventListener("click", function (ev) {
+4477:    return apply(viewName, document.querySelector("[data-buyer-view]"));
+4498:    var id = row.getAttribute("data-buyer-alert") || "";
+4501:    var btn = row.querySelector("[data-buyer-select]");
+4502:    if (btn) return btn.getAttribute("data-buyer-select") || btn.innerText || "";
+4529:  document.addEventListener("click", function (ev) {
+4536:    if (target.closest("[data-buyer-view]")) return;
+4537:    if (target.closest("[data-buyer-role]")) return;
+4539:    if (target.closest("[data-buyer-action]")) return;
+4542:    var row = target.closest("#rxdr-buyer-soc-workbench [data-buyer-alert]");
+4552:    var clickedSelect = target.closest("[data-buyer-select]");
+4554:      var btn = row.querySelector("[data-buyer-select]");
+4640:    var btn = target.closest("[data-buyer-select]");
+4642:      return btn.getAttribute("data-buyer-select") || btn.innerText || "";
+4645:    var row = target.closest("[data-buyer-alert]");
+4647:      return row.getAttribute("data-buyer-alert") || "";
+4659:    panel.querySelectorAll("tr[data-buyer-alert]").forEach(function (row) {
+4660:      var id = row.getAttribute("data-buyer-alert") || "";
+4724:  document.addEventListener("click", function (ev) {
+4729:    if (target.closest("[data-buyer-view]")) return;
+4730:    if (target.closest("[data-buyer-role]")) return;
+4732:    if (target.closest("[data-buyer-action]")) return;
+4735:    var row = target.closest("#rxdr-buyer-soc-workbench [data-buyer-alert]");
+4747:  document.addEventListener("click", function (ev) {
+4752:    var viewBtn = target.closest("#rxdr-buyer-soc-workbench [data-buyer-view]");

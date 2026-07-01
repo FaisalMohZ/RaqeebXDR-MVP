@@ -1,0 +1,5 @@
+served_old_activity_panel_count=0
+served_old_inline_activity_count=0
+served_final_summary_count=1
+served_view_case_details_count=2
+served_show_all_notes_evidence_count=0

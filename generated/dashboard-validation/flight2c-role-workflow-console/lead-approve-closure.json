@@ -1,0 +1,56 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.action.v1",
+    "phase": "flight2c",
+    "status": "accepted",
+    "alert_id": "RXDR-ALERT-40713796",
+    "role": "soc_lead",
+    "action": "lead_approve_closure",
+    "created_at": "2026-06-25T18:28:40.830737Z",
+    "workflow": {
+        "alert_id": "RXDR-ALERT-40713796",
+        "status": "resolved",
+        "assigned_to": null,
+        "updated_at": "2026-06-25T18:28:40.830753Z"
+    },
+    "review": {
+        "schema_version": "raqeeb.governance.review.v1",
+        "review_id": "REV-98bfc4b6478f48db",
+        "alert_id": "RXDR-ALERT-40713796",
+        "case_id": null,
+        "rule_id": "RXDR-RULE-0001",
+        "review_type": "closure",
+        "requested_by": "analyst",
+        "reviewed_by": "soc-lead-01",
+        "review_status": "approved",
+        "decision": "closure_approved",
+        "label": "true_positive",
+        "reason": "validated_true_positive",
+        "comment": "SOC Lead approved closure as true positive.",
+        "created_at": "2026-06-25T18:28:40.862834Z",
+        "updated_at": "2026-06-25T18:28:40.862834Z",
+        "opensearch": {
+            "indexed": true,
+            "status": 201
+        }
+    },
+    "ml_feedback": {
+        "schema_version": "raqeeb.ml.feedback.v1",
+        "feedback_id": "MLFB-c331769c8b3e4087",
+        "alert_id": "RXDR-ALERT-40713796",
+        "case_id": null,
+        "rule_id": "RXDR-RULE-0001",
+        "source_review_id": "REV-98bfc4b6478f48db",
+        "analyst_label": "true_positive",
+        "approved_by": "soc-lead-01",
+        "reason": "validated_true_positive",
+        "comment": "SOC Lead approved closure as true positive.",
+        "status": "approved",
+        "created_at": "2026-06-25T18:28:40.906082Z",
+        "training_use": "eligible_for_retraining_queue",
+        "opensearch": {
+            "indexed": true,
+            "status": 201
+        }
+    },
+    "suppression_candidate": null
+}

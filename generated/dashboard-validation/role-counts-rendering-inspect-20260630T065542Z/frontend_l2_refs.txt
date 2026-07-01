@@ -1,0 +1,76 @@
+1025:        // The SOC queue may carry stale alert.status. The selected-alert context is authoritative.
+1218:            selected_soc_queue_snapshot: rxdrFix7QueueSnapshot
+2119:        if (event.target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, textarea, input, select")) {
+2332:  var rxdrRoleView = localStorage.getItem("rxdr.buyer.view." + role) || (role === "soc_lead" ? "pending_review" : "active");
+2335:  var lastData = null;
+2367:      if ((hs[i].innerText || "").trim().toLowerCase() === "soc analyst queue") return true;
+2375:      if ((hs[i].innerText || "").trim().toLowerCase() === "soc analyst queue") return hs[i];
+2381:    if (r === "soc_l2") return "SOC L2";
+2694:      return (lastData && Array.isArray(lastData.queue)) ? lastData.queue : [];
+2698:      return (lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : [];
+2711:      if (!rxdrRoleView) {
+2712:        rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+2714:      return rxdrRoleView;
+2773:    return String((a && (((a.routing || {}).recommended_queue) || a.queue || a.resolved_by_role)) || "").trim();
+2846:           q === "soc_l2" ||
+2851:    return rxdr19UniqueRows((lastData && Array.isArray(lastData.queue)) ? lastData.queue : []);
+2855:    return rxdr19UniqueRows((lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : []);
+2859:    if (!rxdrRoleView) {
+2860:      rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+2865:    if (role === "soc_l1" && rxdrRoleView === "escalated") {
+2866:      rxdrRoleView = "active";
+2870:    return rxdrRoleView;
+2935:      if (role === "soc_l2" && returnedAssignee.indexOf("l2-") === 0) return "Actionable";
+2948:    if (role === "soc_l2") {
+2949:      if (q === "soc_l2" && assignee.indexOf("l2-") === 0) return "Actionable";
+3073:    rxdrRoleView = viewName || (role === "soc_lead" ? "pending_review" : "active");
+3074:    localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+3093:      label = view === "escalated" ? "Escalated to SOC L2" : "";
+3097:      <table><thead><tr><th>Alert</th><th>Severity</th><th>Risk</th><th>Status</th><th>Assigned</th><th>Queue</th><th>Action State</th></tr></thead><tbody>${queueRows(rxdr19QueueData())}</tbody></table>`;
+3109:    if (!lastData) return null;
+3112:      var rs = lastData.pending_reviews || [];
+3119:    var q = lastData.queue || [];
+3126:  function queueRows(q) {
+3135:    // This state is SOC Lead-owned and must not appear in SOC L1/SOC L2 Active.
+3215:    // Resolve the selected alert from lastData so the action panel uses the same row as the table.
+3221:        if (lastData && Array.isArray(lastData.pending_reviews)) rows = rows.concat(lastData.pending_reviews);
+3222:        if (lastData && Array.isArray(lastData.queue)) rows = rows.concat(lastData.queue);
+3223:        if (lastData && Array.isArray(lastData.alerts)) rows = rows.concat(lastData.alerts);
+3224:        if (lastData && Array.isArray(lastData.items)) rows = rows.concat(lastData.items);
+3355:    if (role === "soc_l2") {
+3386:                role === "soc_l2" ? "SOC L2 Escalation Queue" :
+3395:          <div class="rxdr-sub">Single role-aware SOC queue. Selecting a row also synchronizes the original dashboard state for Investigation, Case, and Evidence sections.</div>
+3398:          <button class="${role === "soc_l1" ? "active" : ""}" data-buyer-role="soc_l1">SOC L1</button>
+3399:          <button class="${role === "soc_l2" ? "active" : ""}" data-buyer-role="soc_l2">SOC L2</button>
+3400:          <button class="${role === "soc_lead" ? "active" : ""}" data-buyer-role="soc_lead">SOC Lead</button>
+3405:      ${countsHtml(lastData ? lastData.counts : {})}
+3411:          ${lastData ? table : "<p>Loading role queue...</p>"}
+3435:      lastData = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role));
+3437:      // RXDR FIX 14B lead supervisory merged queue
+3441:          const rxdrFix14bL1 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l1").catch(() => ({}));
+3442:          const rxdrFix14bL2 = await getJson(apiBase() + "/api/soc/role-workflow/queue?role=soc_l2").catch(() => ({}));
+3445:            .concat(Array.isArray(rxdrFix14bL1.queue) ? rxdrFix14bL1.queue : [])
+3446:            .concat(Array.isArray(rxdrFix14bL2.queue) ? rxdrFix14bL2.queue : []);
+3458:          lastData.queue = rxdrFix14bMerged;
+3459:          lastData.supervisory_queue_source = {
+3460:            l1_count: Array.isArray(rxdrFix14bL1.queue) ? rxdrFix14bL1.queue.length : 0,
+3461:            l2_count: Array.isArray(rxdrFix14bL2.queue) ? rxdrFix14bL2.queue.length : 0,
+3465:          lastData.queue = Array.isArray(lastData.queue) ? lastData.queue : [];
+3466:          lastData.supervisory_queue_error = String(e);
+3476:          (lastData.pending_reviews || []).forEach(function (r) {
+3480:          (lastData.queue || []).forEach(function (a) {
+3504:    rxdrRoleView = localStorage.getItem("rxdr.buyer.view." + role) || (role === "soc_lead" ? "pending_review" : "active");
+3521:    // Store the exact row selected from the SOC role workflow queue.
+3524:      var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+3641:      role === "soc_l2" ? "l2-analyst-01" :
+3653:      requested_by: role === "soc_l2" ? "l2-analyst-01" : "l1-analyst-01",
+3707:      // Reload queue once, then keep the same alert selected.
+3714:        var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+3776:      rxdrRoleView = viewBtn.getAttribute("data-buyer-view") || (role === "soc_lead" ? "pending_review" : "active");
+3777:      localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+3782:    var roleBtn = ev.target.closest("[data-buyer-role]");
+3784:      setRole(roleBtn.getAttribute("data-buyer-role"));
+4276:    // For intermediate states, prefer the selected SOC queue row.
+4385:        selected_soc_queue_snapshot: snap,
+4500:      const url = apiBase() + "/api/soc/role-workflow/queue?role=" + encodeURIComponent(role);
+4535:    if (target.closest("[data-buyer-action], [data-buyer-role], [data-buyer-refresh], button, input, textarea, select")) {

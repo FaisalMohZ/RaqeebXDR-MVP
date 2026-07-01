@@ -1,0 +1,1880 @@
+
+--- function rxdrCaseIsOpen: NOT_FOUND ---
+
+--- PATTERN 'function rxdrCasesReadSelectedAlertId' match 1 around line 1273 (1233-1393) ---
+1233:         return result;
+1234:       } catch (error) {
+1235:         toast(`${action} failed`, "bad");
+1236:         setHtml("selected-alert-box", errorBox(`Alert ${action}`, error));
+1237:       }
+1238:     }
+1239: 
+1240:     function rxdrCasesNormalizeAlertId(value) {
+1241:       if (value === null || value === undefined) return "";
+1242: 
+1243:       if (typeof value === "object") {
+1244:         return String(
+1245:           value.alert_id ||
+1246:           value.display_id ||
+1247:           value._id ||
+1248:           value.id ||
+1249:           value.__rxdr_selected_alert_id ||
+1250:           ""
+1251:         ).trim();
+1252:       }
+1253: 
+1254:       let text = String(value || "").trim();
+1255: 
+1256:       if (!text || text === "undefined" || text === "null" || text === "[object Object]") {
+1257:         return "";
+1258:       }
+1259: 
+1260:       try {
+1261:         const parsed = JSON.parse(text);
+1262:         if (parsed && typeof parsed === "object") {
+1263:           return rxdrCasesNormalizeAlertId(parsed);
+1264:         }
+1265:       } catch (e) {}
+1266: 
+1267:       const match = text.match(/RXDR-ALERT-[A-Z0-9]+/i);
+1268:       if (match) return match[0].toUpperCase();
+1269: 
+1270:       return text;
+1271:     }
+1272: 
+1273:     function rxdrCasesReadSelectedAlertId() {
+1274:       const candidates = [];
+1275: 
+1276:       try {
+1277:         if (window.state) {
+1278:           candidates.push(window.state.selectedAlertId);
+1279:           candidates.push(window.state.selectedAlert);
+1280:           candidates.push(window.state.currentAlert);
+1281:           candidates.push(window.state.alert);
+1282:         }
+1283:       } catch (e) {}
+1284: 
+1285:       try {
+1286:         if (typeof selectedAlert !== "undefined") {
+1287:           candidates.push(selectedAlert);
+1288:         }
+1289:       } catch (e) {}
+1290: 
+1291:       try {
+1292:         if (typeof selectedAlertId !== "undefined") {
+1293:           candidates.push(selectedAlertId);
+1294:         }
+1295:       } catch (e) {}
+1296: 
+1297:       [
+1298:         "rxdr.main.selectedAlert",
+1299:         "rxdr.final.selectedAlert",
+1300:         "rxdr.f1a.reliable.selectedAlert",
+1301:         "rxdr.ciso.selectedAlert",
+1302:         "rxdr.buyer.alert",
+1303:         "rxdr.selectedAlert",
+1304:         "selectedAlertId",
+1305:         "rxdr.case.selectedAlert",
+1306:         "rxdr.soc.selectedAlert"
+1307:       ].forEach(key => {
+1308:         try {
+1309:           candidates.push(localStorage.getItem(key));
+1310:         } catch (e) {}
+1311:       });
+1312: 
+1313:       for (const candidate of candidates) {
+1314:         const alertId = rxdrCasesNormalizeAlertId(candidate);
+1315:         if (alertId && /^RXDR-ALERT-/i.test(alertId)) {
+1316:           try {
+1317:             localStorage.setItem("rxdr.main.selectedAlert", alertId);
+1318:             localStorage.setItem("rxdr.final.selectedAlert", alertId);
+1319:             localStorage.setItem("rxdr.case.selectedAlert", alertId);
+1320:             localStorage.setItem("rxdr.soc.selectedAlert", alertId);
+1321:           } catch (e) {}
+1322: 
+1323:           try {
+1324:             if (window.state) window.state.selectedAlertId = alertId;
+1325:           } catch (e) {}
+1326: 
+1327:           return alertId;
+1328:         }
+1329:       }
+1330: 
+1331:       return "";
+1332:     }
+1333: 
+1334:     function rxdrCasesSetSelectedCaseOnly(caseId) {
+1335:       // CASE-ONLY state propagation.
+1336:       // Safe for Response Governance. Does not mutate selected alert.
+1337:       caseId = String(caseId || "").trim();
+1338:       if (!caseId) return;
+1339: 
+1340:       state.selectedCaseId = caseId;
+1341:       state.selectedResponseCaseId = caseId;
+1342: 
+1343:       try {
+1344:         localStorage.setItem("rxdr.response.case", caseId);
+1345:       } catch (e) {}
+1346:     }
+1347: 
+1348: 
+1349:     function rxdrCaseLinkedCaseDisplayValue(value) {
+1350:       if (value === null || value === undefined || value === "") return "";
+1351: 
+1352:       if (Array.isArray(value)) {
+1353:         const ids = value
+1354:           .map(v => rxdrCaseLinkedCaseDisplayValue(v))
+1355:           .filter(Boolean);
+1356: 
+1357:         if (!ids.length) return "";
+1358:         if (ids.length === 1) return ids[0];
+1359:         return `${ids.length} cases linked: ${ids.join(", ")}`;
+1360:       }
+1361: 
+1362:       if (typeof value === "object") {
+1363:         const direct = value.case_id || value.id || value.caseId || value.case || value.linked_case_id;
+1364:         if (direct && typeof direct !== "object") return String(direct);
+1365: 
+1366:         if (value.case && typeof value.case === "object") {
+1367:           return rxdrCaseLinkedCaseDisplayValue(value.case);
+1368:         }
+1369: 
+1370:         if (value.linked_case && typeof value.linked_case === "object") {
+1371:           return rxdrCaseLinkedCaseDisplayValue(value.linked_case);
+1372:         }
+1373: 
+1374:         if (value.cases && Array.isArray(value.cases)) {
+1375:           return rxdrCaseLinkedCaseDisplayValue(value.cases);
+1376:         }
+1377: 
+1378:         return "";
+1379:       }
+1380: 
+1381:       const text = String(value).trim();
+1382:       if (!text || text === "[object Object]" || text === "undefined" || text === "null") return "";
+1383:       return text;
+1384:     }
+1385: 
+1386:     async function rxdrCasesForSelectedAlert(alertId) {
+1387:       alertId = String(alertId || "").trim();
+1388:       if (!alertId) return [];
+1389: 
+1390:       try {
+1391:         const data = await get("/api/cases?limit=200");
+1392:         const rows = data.cases || data.items || data.data || [];
+1393: 
+
+--- PATTERN 'function rxdrCasesNormalizeAlertId' match 1 around line 1240 (1200-1360) ---
+1200:           ["MITRE", alert.mitre?.technique || "not loaded"],
+1201:           ["Workflow Status", rxdrFix4WorkflowStatus],
+1202:           ["Assigned To", rxdrFix4AssignedTo]
+1203:         ]));
+1204:         setText("investigation-raw", JSON.stringify({
+1205:           alert,
+1206:           workflow,
+1207:           authoritative_selected_alert_context: rxdrFix4SelectedContext,
+1208:           effective_workflow_decision: {
+1209:             displayed_workflow_status: rxdrFix4WorkflowStatus,
+1210:             displayed_assigned_to: rxdrFix4AssignedTo,
+1211:             raw_workflow_status: rxdrFix6RawWorkflowStatus,
+1212:             raw_assigned_to: rxdrFix6RawAssignedTo,
+1213:             context_status: rxdrFix6ContextStatus,
+1214:             context_assigned_to: rxdrFix6ContextAssignedTo,
+1215:             has_case: rxdrFix6HasCase,
+1216:             has_pending_lead_review: rxdrFix6HasPendingLeadReview,
+1217:             has_approved_lead_review: rxdrFix6HasApprovedLeadReview,
+1218:             selected_soc_queue_snapshot: rxdrFix7QueueSnapshot
+1219:           }
+1220:         }, null, 2));
+1221:       } catch (error) {
+1222:         setHtml("investigation-context", errorBox("Investigation", error));
+1223:       }
+1224:     }
+1225: 
+1226:     async function workflowPost(action, body) {
+1227:       if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+1228:       try {
+1229:         const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+1230:         toast(`Alert ${action} completed`);
+1231:         await loadSoc();
+1232:         await selectAlert(state.selectedAlertId);
+1233:         return result;
+1234:       } catch (error) {
+1235:         toast(`${action} failed`, "bad");
+1236:         setHtml("selected-alert-box", errorBox(`Alert ${action}`, error));
+1237:       }
+1238:     }
+1239: 
+1240:     function rxdrCasesNormalizeAlertId(value) {
+1241:       if (value === null || value === undefined) return "";
+1242: 
+1243:       if (typeof value === "object") {
+1244:         return String(
+1245:           value.alert_id ||
+1246:           value.display_id ||
+1247:           value._id ||
+1248:           value.id ||
+1249:           value.__rxdr_selected_alert_id ||
+1250:           ""
+1251:         ).trim();
+1252:       }
+1253: 
+1254:       let text = String(value || "").trim();
+1255: 
+1256:       if (!text || text === "undefined" || text === "null" || text === "[object Object]") {
+1257:         return "";
+1258:       }
+1259: 
+1260:       try {
+1261:         const parsed = JSON.parse(text);
+1262:         if (parsed && typeof parsed === "object") {
+1263:           return rxdrCasesNormalizeAlertId(parsed);
+1264:         }
+1265:       } catch (e) {}
+1266: 
+1267:       const match = text.match(/RXDR-ALERT-[A-Z0-9]+/i);
+1268:       if (match) return match[0].toUpperCase();
+1269: 
+1270:       return text;
+1271:     }
+1272: 
+1273:     function rxdrCasesReadSelectedAlertId() {
+1274:       const candidates = [];
+1275: 
+1276:       try {
+1277:         if (window.state) {
+1278:           candidates.push(window.state.selectedAlertId);
+1279:           candidates.push(window.state.selectedAlert);
+1280:           candidates.push(window.state.currentAlert);
+1281:           candidates.push(window.state.alert);
+1282:         }
+1283:       } catch (e) {}
+1284: 
+1285:       try {
+1286:         if (typeof selectedAlert !== "undefined") {
+1287:           candidates.push(selectedAlert);
+1288:         }
+1289:       } catch (e) {}
+1290: 
+1291:       try {
+1292:         if (typeof selectedAlertId !== "undefined") {
+1293:           candidates.push(selectedAlertId);
+1294:         }
+1295:       } catch (e) {}
+1296: 
+1297:       [
+1298:         "rxdr.main.selectedAlert",
+1299:         "rxdr.final.selectedAlert",
+1300:         "rxdr.f1a.reliable.selectedAlert",
+1301:         "rxdr.ciso.selectedAlert",
+1302:         "rxdr.buyer.alert",
+1303:         "rxdr.selectedAlert",
+1304:         "selectedAlertId",
+1305:         "rxdr.case.selectedAlert",
+1306:         "rxdr.soc.selectedAlert"
+1307:       ].forEach(key => {
+1308:         try {
+1309:           candidates.push(localStorage.getItem(key));
+1310:         } catch (e) {}
+1311:       });
+1312: 
+1313:       for (const candidate of candidates) {
+1314:         const alertId = rxdrCasesNormalizeAlertId(candidate);
+1315:         if (alertId && /^RXDR-ALERT-/i.test(alertId)) {
+1316:           try {
+1317:             localStorage.setItem("rxdr.main.selectedAlert", alertId);
+1318:             localStorage.setItem("rxdr.final.selectedAlert", alertId);
+1319:             localStorage.setItem("rxdr.case.selectedAlert", alertId);
+1320:             localStorage.setItem("rxdr.soc.selectedAlert", alertId);
+1321:           } catch (e) {}
+1322: 
+1323:           try {
+1324:             if (window.state) window.state.selectedAlertId = alertId;
+1325:           } catch (e) {}
+1326: 
+1327:           return alertId;
+1328:         }
+1329:       }
+1330: 
+1331:       return "";
+1332:     }
+1333: 
+1334:     function rxdrCasesSetSelectedCaseOnly(caseId) {
+1335:       // CASE-ONLY state propagation.
+1336:       // Safe for Response Governance. Does not mutate selected alert.
+1337:       caseId = String(caseId || "").trim();
+1338:       if (!caseId) return;
+1339: 
+1340:       state.selectedCaseId = caseId;
+1341:       state.selectedResponseCaseId = caseId;
+1342: 
+1343:       try {
+1344:         localStorage.setItem("rxdr.response.case", caseId);
+1345:       } catch (e) {}
+1346:     }
+1347: 
+1348: 
+1349:     function rxdrCaseLinkedCaseDisplayValue(value) {
+1350:       if (value === null || value === undefined || value === "") return "";
+1351: 
+1352:       if (Array.isArray(value)) {
+1353:         const ids = value
+1354:           .map(v => rxdrCaseLinkedCaseDisplayValue(v))
+1355:           .filter(Boolean);
+1356: 
+1357:         if (!ids.length) return "";
+1358:         if (ids.length === 1) return ids[0];
+1359:         return `${ids.length} cases linked: ${ids.join(", ")}`;
+1360:       }
+
+--- PATTERN 'async function rxdrCasesRenderReadonlySelectedAlert' match 1 around line 1472 (1432-1592) ---
+1432:         "evidence-title",
+1433:         "evidence-description",
+1434:         "add-evidence"
+1435:       ];
+1436: 
+1437:       ids.forEach(id => {
+1438:         const el = document.getElementById(id);
+1439:         if (!el) return;
+1440:         el.style.display = visible ? "" : "none";
+1441:       });
+1442:     }
+1443: 
+1444:     async function rxdrCasesResolveSelectedAlertOwner(alertId) {
+1445:       const fallback = {
+1446:         assigned_to: "l1-analyst-01",
+1447:         requested_by: "l1-analyst-01",
+1448:         owner_role: "soc_l1"
+1449:       };
+1450: 
+1451:       alertId = String(alertId || "").trim();
+1452:       if (!alertId) return fallback;
+1453: 
+1454:       try {
+1455:         const ctx = await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(alertId)}`);
+1456:         const blob = JSON.stringify(ctx || {}).toLowerCase();
+1457: 
+1458:         if (blob.includes("l2-analyst") || blob.includes("soc_l2")) {
+1459:           return {
+1460:             assigned_to: "l2-analyst-01",
+1461:             requested_by: "l2-analyst-01",
+1462:             owner_role: "soc_l2"
+1463:           };
+1464:         }
+1465: 
+1466:         return fallback;
+1467:       } catch (e) {
+1468:         return fallback;
+1469:       }
+1470:     }
+1471: 
+1472:     async function rxdrCasesRenderReadonlySelectedAlert() {
+1473:       const box = document.getElementById("case-readonly-selected-alert");
+1474:       if (!box) return null;
+1475: 
+1476:       const alertId = rxdrCasesReadSelectedAlertId();
+1477: 
+1478:       if (!alertId) {
+1479:         box.innerHTML = `
+1480:           <div style="font-weight:700;margin-bottom:6px;">Selected Alert</div>
+1481:           <div class="muted">No alert selected. Select an alert first.</div>
+1482:         `;
+1483:         return null;
+1484:       }
+1485: 
+1486:       const existingCases = await rxdrCasesForSelectedAlert(alertId);
+1487:       const openCases = existingCases.filter(rxdrCaseIsOpen);
+1488:       const createDisabled = openCases.length > 0;
+1489: 
+1490:       const existingHtml = existingCases.length
+1491:         ? `
+1492:           <div style="margin-top:10px;">
+1493:             <div style="font-weight:700;color:#dbeafe;margin-bottom:6px;">Existing cases for this alert: ${existingCases.length}</div>
+1494:             <div style="display:grid;gap:6px;">
+1495:               ${existingCases.map(c => `
+1496:                 <button
+1497:                   type="button"
+1498:                   data-rxdr-open-existing-case="${esc(c.case_id || c.id || "")}"
+1499:                   style="text-align:left;background:rgba(30,41,59,0.75);border:1px solid rgba(59,130,246,0.35);border-radius:8px;padding:8px;color:#dbeafe;cursor:pointer;"
+1500:                 >
+1501:                   <div style="font-weight:800;color:#fde68a;">${esc(c.case_id || c.id || "")}</div>
+1502:                   <div style="font-size:13px;color:#cbd5e1;">SOC Alert Case</div>
+1503:                   <div style="font-size:12px;color:#93a4b8;">
+1504:                     case_status=${esc(c.case_status || c.status || "")}
+1505:                     assigned_to=${esc(c.assigned_to || "")}
+1506:                   </div>
+1507:                 </button>
+1508:               `).join("")}
+1509:             </div>
+1510:           </div>
+1511:         `
+1512:         : `<div style="margin-top:10px;color:#93a4b8;">Existing cases for this alert: 0</div>`;
+1513: 
+1514:       box.innerHTML = `
+1515:         <div style="font-weight:700;margin-bottom:6px;">Selected Alert</div>
+1516:         <div style="color:#fde68a;font-weight:800;word-break:break-word;">${esc(alertId)}</div>
+1517:         ${existingHtml}
+1518:         <div style="margin-top:12px;">
+1519:           <button
+1520:             id="rxdr-create-case-model-btn"
+1521:             ${createDisabled ? "disabled" : ""}
+1522:             style="background:${createDisabled ? "#475569" : "#2563eb"};color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:${createDisabled ? "not-allowed" : "pointer"};opacity:${createDisabled ? "0.65" : "1"};"
+1523:           >
+1524:             ${createDisabled ? "Open case already exists" : "Create Case from Selected Alert"}
+1525:           </button>
+1526:         </div>
+1527:         <div id="rxdr-create-case-model-status" style="margin-top:8px;color:#93a4b8;">
+1528:           ${createDisabled ? "Close the existing case before creating another case for this alert." : ""}
+1529:         </div>
+1530:       `;
+1531: 
+1532:       box.querySelectorAll("[data-rxdr-open-existing-case]").forEach(btn => {
+1533:         btn.addEventListener("click", async () => {
+1534:           const caseId = btn.getAttribute("data-rxdr-open-existing-case");
+1535:           if (caseId) await selectCase(caseId);
+1536:         });
+1537:       });
+1538: 
+1539:       const createBtn = document.getElementById("rxdr-create-case-model-btn");
+1540:       if (createBtn && !createDisabled) {
+1541:         createBtn.addEventListener("click", async () => {
+1542:           await rxdrCreateCaseForSelectedAlertModel(alertId);
+1543:         });
+1544:       }
+1545: 
+1546:       return {
+1547:         alert_id: alertId,
+1548:         existing_case_count: existingCases.length,
+1549:         open_case_count: openCases.length,
+1550:         cases: existingCases
+1551:       };
+1552:     }
+1553: 
+1554:     async function rxdrCreateCaseForSelectedAlertModel(alertId) {
+1555:       const statusBox = document.getElementById("rxdr-create-case-model-status");
+1556:       try {
+1557:         const existingCases = await rxdrCasesForSelectedAlert(alertId);
+1558:         const openCases = existingCases.filter(rxdrCaseIsOpen);
+1559: 
+1560:         if (openCases.length) {
+1561:           if (statusBox) statusBox.textContent = "Open case already exists. Select it from the list above.";
+1562:           await selectCase(openCases[0].case_id || openCases[0].id);
+1563:           return;
+1564:         }
+1565: 
+1566:         const owner = await rxdrCasesResolveSelectedAlertOwner(alertId);
+1567: 
+1568:         if (statusBox) statusBox.textContent = "Creating case...";
+1569: 
+1570:         const result = await post(`/api/cases/from-alert/${encodeURIComponent(alertId)}`, {
+1571:           title: "SOC Alert Case",
+1572:           priority: "medium",
+1573:           severity: "medium",
+1574:           assigned_to: owner.assigned_to,
+1575:           requested_by: owner.requested_by,
+1576:           actor: owner.requested_by,
+1577:           created_by: owner.requested_by,
+1578:           owner_role: owner.owner_role,
+1579:           reason: "explicit_case_creation_from_case_evidence"
+1580:         });
+1581: 
+1582:         const caseId = result.case_id || result.case?.case_id || "";
+1583: 
+1584:         if (caseId) {
+1585:           rxdrCasesSetSelectedCaseOnly(caseId);
+1586:           await loadCases();
+1587:           await selectCase(caseId);
+1588:         } else {
+1589:           await loadCases();
+1590:         }
+1591: 
+1592:         if (statusBox) statusBox.textContent = caseId ? `Case ready: ${caseId}` : "Case ready";
+
+--- PATTERN 'async function loadCases' match 1 around line 1599 (1559-1719) ---
+1559: 
+1560:         if (openCases.length) {
+1561:           if (statusBox) statusBox.textContent = "Open case already exists. Select it from the list above.";
+1562:           await selectCase(openCases[0].case_id || openCases[0].id);
+1563:           return;
+1564:         }
+1565: 
+1566:         const owner = await rxdrCasesResolveSelectedAlertOwner(alertId);
+1567: 
+1568:         if (statusBox) statusBox.textContent = "Creating case...";
+1569: 
+1570:         const result = await post(`/api/cases/from-alert/${encodeURIComponent(alertId)}`, {
+1571:           title: "SOC Alert Case",
+1572:           priority: "medium",
+1573:           severity: "medium",
+1574:           assigned_to: owner.assigned_to,
+1575:           requested_by: owner.requested_by,
+1576:           actor: owner.requested_by,
+1577:           created_by: owner.requested_by,
+1578:           owner_role: owner.owner_role,
+1579:           reason: "explicit_case_creation_from_case_evidence"
+1580:         });
+1581: 
+1582:         const caseId = result.case_id || result.case?.case_id || "";
+1583: 
+1584:         if (caseId) {
+1585:           rxdrCasesSetSelectedCaseOnly(caseId);
+1586:           await loadCases();
+1587:           await selectCase(caseId);
+1588:         } else {
+1589:           await loadCases();
+1590:         }
+1591: 
+1592:         if (statusBox) statusBox.textContent = caseId ? `Case ready: ${caseId}` : "Case ready";
+1593:       } catch (error) {
+1594:         if (statusBox) statusBox.textContent = `Create case failed: ${error.message || error}`;
+1595:         toast("Case creation failed", "bad");
+1596:       }
+1597:     }
+1598: 
+1599:     async function loadCases() {
+1600:       try {
+1601:         await rxdrCasesRenderReadonlySelectedAlert();
+1602: 
+1603:         if (!state.selectedCaseId) {
+1604:           rxdrCasesSetCaseControlsVisible(false);
+1605:           setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1606:         }
+1607: 
+1608:         const data = await get("/api/cases?limit=25");
+1609:         state.cases = data.cases || [];
+1610:         setHtml("cases-table", table(state.cases, [
+1611:           { label: "Case", value: c => c.case_id },
+1612:           { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+1613:           { label: "Priority", value: c => c.priority || c.severity || "" },
+1614:           { label: "Title", value: c => rxdrCaseDisplayTitle(c) },
+1615:           { label: "Alert", value: c => c.source_alert_id || "" },
+1616:           { label: "Evidence", value: c => c.evidence_count ?? 0 }
+1617:         ], "No cases returned."));
+1618: 
+1619:         document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+1620:           row.addEventListener("click", () => selectCase(row.dataset.rowId));
+1621:         });
+1622:       } catch (error) {
+1623:         setHtml("cases-table", errorBox("Cases", error));
+1624:       }
+1625:     }
+1626: 
+1627:     async function selectCase(caseId) {
+1628:       caseId = String(caseId || "").trim();
+1629:       if (!caseId || caseId === "case_id" || caseId === "[object Object]") {
+1630:         state.selectedCaseId = null;
+1631:         rxdrCasesSetCaseControlsVisible(false);
+1632:         setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1633:         return;
+1634:       }
+1635: 
+1636:       state.selectedCaseId = caseId;
+1637:       rxdrCasesSetSelectedCaseOnly(caseId);
+1638:       rxdrCasesSetCaseControlsVisible(true);
+1639: 
+1640:       try {
+1641:         const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+1642:         const c = data.case || data || {};
+1643: 
+1644:         setHtml("selected-case-box", kv([
+1645:           ["Case", rxdrCaseText(c.case_id || data.case_id || caseId)],
+1646:           ["Title", "SOC Alert Case"],
+1647:           ["Case Status", rxdrCaseText(c.case_status || c.status || data.case_status || data.status || "")],
+1648:           ["Assigned To", rxdrCaseText(c.assigned_to || data.assigned_to || "")],
+1649:           ["Requested By", rxdrCaseText(c.requested_by || data.requested_by || c.assigned_to || data.assigned_to || "")],
+1650:           ["Source Alert", rxdrCaseText(c.source_alert_id || data.source_alert_id || "")],
+1651:           ["Severity", rxdrCaseText(c.severity || data.severity || "")],
+1652:           ["Priority", rxdrCaseText(c.priority || data.priority || "")],
+1653:           ["Evidence Count", c.evidence_count ?? data.evidence_count ?? (data.evidence || []).length ?? 0]
+1654:         ]));
+1655: 
+1656:         toast(`Selected case ${caseId}`);
+1657:       } catch (error) {
+1658:         rxdrCasesSetCaseControlsVisible(false);
+1659:         setHtml("selected-case-box", errorBox("Case detail", error));
+1660:       }
+1661:     }
+1662: 
+1663:     function rxdrResponseEnsureStyle() {
+1664:       if (document.getElementById("rxdr-native-response-style")) return;
+1665: 
+1666:       const style = document.createElement("style");
+1667:       style.id = "rxdr-native-response-style";
+1668:       style.textContent = `
+1669:         .rxdr-rg-native-board {
+1670:           padding: 12px;
+1671:           border: 1px solid var(--border, #26364d);
+1672:           border-radius: 14px;
+1673:           background: rgba(11, 25, 44, .72);
+1674:         }
+1675: 
+1676:         .rxdr-rg-native-cards {
+1677:           display: grid;
+1678:           grid-template-columns: repeat(5, minmax(120px, 1fr));
+1679:           gap: 8px;
+1680:           margin: 10px 0 12px 0;
+1681:         }
+1682: 
+1683:         .rxdr-rg-native-card {
+1684:           border: 1px solid var(--border, #26364d);
+1685:           border-radius: 12px;
+1686:           padding: 9px;
+1687:           background: rgba(15, 32, 55, .86);
+1688:         }
+1689: 
+1690:         .rxdr-rg-native-card span {
+1691:           display: block;
+1692:           font-size: 10px;
+1693:           text-transform: uppercase;
+1694:           opacity: .72;
+1695:         }
+1696: 
+1697:         .rxdr-rg-native-card b {
+1698:           display: block;
+1699:           margin-top: 4px;
+1700:           word-break: break-word;
+1701:         }
+1702: 
+1703:         .rxdr-rg-native-controls {
+1704:           display: grid;
+1705:           grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
+1706:           gap: 8px;
+1707:           align-items: end;
+1708:           margin: 10px 0 14px 0;
+1709:         }
+1710: 
+1711:         .rxdr-rg-native-controls label {
+1712:           display: block;
+1713:           font-size: 11px;
+1714:           font-weight: 800;
+1715:           opacity: .75;
+1716:           margin-bottom: 4px;
+1717:         }
+1718: 
+1719:         .rxdr-rg-native-controls select {
+
+--- PATTERN 'async function selectCase' match 1 around line 1627 (1587-1747) ---
+1587:           await selectCase(caseId);
+1588:         } else {
+1589:           await loadCases();
+1590:         }
+1591: 
+1592:         if (statusBox) statusBox.textContent = caseId ? `Case ready: ${caseId}` : "Case ready";
+1593:       } catch (error) {
+1594:         if (statusBox) statusBox.textContent = `Create case failed: ${error.message || error}`;
+1595:         toast("Case creation failed", "bad");
+1596:       }
+1597:     }
+1598: 
+1599:     async function loadCases() {
+1600:       try {
+1601:         await rxdrCasesRenderReadonlySelectedAlert();
+1602: 
+1603:         if (!state.selectedCaseId) {
+1604:           rxdrCasesSetCaseControlsVisible(false);
+1605:           setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1606:         }
+1607: 
+1608:         const data = await get("/api/cases?limit=25");
+1609:         state.cases = data.cases || [];
+1610:         setHtml("cases-table", table(state.cases, [
+1611:           { label: "Case", value: c => c.case_id },
+1612:           { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+1613:           { label: "Priority", value: c => c.priority || c.severity || "" },
+1614:           { label: "Title", value: c => rxdrCaseDisplayTitle(c) },
+1615:           { label: "Alert", value: c => c.source_alert_id || "" },
+1616:           { label: "Evidence", value: c => c.evidence_count ?? 0 }
+1617:         ], "No cases returned."));
+1618: 
+1619:         document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+1620:           row.addEventListener("click", () => selectCase(row.dataset.rowId));
+1621:         });
+1622:       } catch (error) {
+1623:         setHtml("cases-table", errorBox("Cases", error));
+1624:       }
+1625:     }
+1626: 
+1627:     async function selectCase(caseId) {
+1628:       caseId = String(caseId || "").trim();
+1629:       if (!caseId || caseId === "case_id" || caseId === "[object Object]") {
+1630:         state.selectedCaseId = null;
+1631:         rxdrCasesSetCaseControlsVisible(false);
+1632:         setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1633:         return;
+1634:       }
+1635: 
+1636:       state.selectedCaseId = caseId;
+1637:       rxdrCasesSetSelectedCaseOnly(caseId);
+1638:       rxdrCasesSetCaseControlsVisible(true);
+1639: 
+1640:       try {
+1641:         const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+1642:         const c = data.case || data || {};
+1643: 
+1644:         setHtml("selected-case-box", kv([
+1645:           ["Case", rxdrCaseText(c.case_id || data.case_id || caseId)],
+1646:           ["Title", "SOC Alert Case"],
+1647:           ["Case Status", rxdrCaseText(c.case_status || c.status || data.case_status || data.status || "")],
+1648:           ["Assigned To", rxdrCaseText(c.assigned_to || data.assigned_to || "")],
+1649:           ["Requested By", rxdrCaseText(c.requested_by || data.requested_by || c.assigned_to || data.assigned_to || "")],
+1650:           ["Source Alert", rxdrCaseText(c.source_alert_id || data.source_alert_id || "")],
+1651:           ["Severity", rxdrCaseText(c.severity || data.severity || "")],
+1652:           ["Priority", rxdrCaseText(c.priority || data.priority || "")],
+1653:           ["Evidence Count", c.evidence_count ?? data.evidence_count ?? (data.evidence || []).length ?? 0]
+1654:         ]));
+1655: 
+1656:         toast(`Selected case ${caseId}`);
+1657:       } catch (error) {
+1658:         rxdrCasesSetCaseControlsVisible(false);
+1659:         setHtml("selected-case-box", errorBox("Case detail", error));
+1660:       }
+1661:     }
+1662: 
+1663:     function rxdrResponseEnsureStyle() {
+1664:       if (document.getElementById("rxdr-native-response-style")) return;
+1665: 
+1666:       const style = document.createElement("style");
+1667:       style.id = "rxdr-native-response-style";
+1668:       style.textContent = `
+1669:         .rxdr-rg-native-board {
+1670:           padding: 12px;
+1671:           border: 1px solid var(--border, #26364d);
+1672:           border-radius: 14px;
+1673:           background: rgba(11, 25, 44, .72);
+1674:         }
+1675: 
+1676:         .rxdr-rg-native-cards {
+1677:           display: grid;
+1678:           grid-template-columns: repeat(5, minmax(120px, 1fr));
+1679:           gap: 8px;
+1680:           margin: 10px 0 12px 0;
+1681:         }
+1682: 
+1683:         .rxdr-rg-native-card {
+1684:           border: 1px solid var(--border, #26364d);
+1685:           border-radius: 12px;
+1686:           padding: 9px;
+1687:           background: rgba(15, 32, 55, .86);
+1688:         }
+1689: 
+1690:         .rxdr-rg-native-card span {
+1691:           display: block;
+1692:           font-size: 10px;
+1693:           text-transform: uppercase;
+1694:           opacity: .72;
+1695:         }
+1696: 
+1697:         .rxdr-rg-native-card b {
+1698:           display: block;
+1699:           margin-top: 4px;
+1700:           word-break: break-word;
+1701:         }
+1702: 
+1703:         .rxdr-rg-native-controls {
+1704:           display: grid;
+1705:           grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
+1706:           gap: 8px;
+1707:           align-items: end;
+1708:           margin: 10px 0 14px 0;
+1709:         }
+1710: 
+1711:         .rxdr-rg-native-controls label {
+1712:           display: block;
+1713:           font-size: 11px;
+1714:           font-weight: 800;
+1715:           opacity: .75;
+1716:           margin-bottom: 4px;
+1717:         }
+1718: 
+1719:         .rxdr-rg-native-controls select {
+1720:           width: 100%;
+1721:           min-height: 36px;
+1722:         }
+1723: 
+1724:         .rxdr-rg-native-section-title {
+1725:           display: flex;
+1726:           justify-content: space-between;
+1727:           align-items: center;
+1728:           font-weight: 900;
+1729:           margin: 14px 0 8px 0;
+1730:         }
+1731: 
+1732:         .rxdr-rg-native-table table {
+1733:           width: 100%;
+1734:         }
+1735: 
+1736:         .rxdr-rg-native-table tr.rxdr-selected {
+1737:           outline: 2px solid #93c5fd;
+1738:           background: rgba(37, 99, 235, .18);
+1739:         }
+1740: 
+1741:         .rxdr-rg-native-table tr.rxdr-terminal {
+1742:           opacity: .52;
+1743:           filter: grayscale(.25);
+1744:         }
+1745: 
+1746:         .rxdr-rg-native-table tr.rxdr-terminal.rxdr-selected {
+1747:           opacity: .80;
+
+--- PATTERN 'function rxdrCasesSetCaseControlsVisible' match 1 around line 1426 (1386-1546) ---
+1386:     async function rxdrCasesForSelectedAlert(alertId) {
+1387:       alertId = String(alertId || "").trim();
+1388:       if (!alertId) return [];
+1389: 
+1390:       try {
+1391:         const data = await get("/api/cases?limit=200");
+1392:         const rows = data.cases || data.items || data.data || [];
+1393: 
+1394:         return rows.filter(c => {
+1395:           const source = String(c.source_alert_id || c.alert_id || "").trim();
+1396:           return source === alertId;
+1397:         });
+1398:       } catch (e) {
+1399:         return [];
+1400:       }
+1401:     }
+1402: 
+1403:     function rxdrCaseDisplayTitle(c) {
+1404:       return "SOC Alert Case";
+1405:     }
+1406: 
+1407:     function rxdrCaseText(v) {
+1408:       if (v === null || v === undefined) return "";
+1409:       if (typeof v === "object") {
+1410:         return String(v.case_id || v.id || v.alert_id || v.source_alert_id || "");
+1411:       }
+1412:       const text = String(v).trim();
+1413:       if (text === "[object Object]" || text === "undefined" || text === "null") return "";
+1414:       return text;
+1415:     }
+1416: 
+1417: 
+1418:     function rxdrCaseValue(v) {
+1419:       if (v === null || v === undefined) return "";
+1420:       if (typeof v === "object") {
+1421:         return String(v.case_id || v.id || v.alert_id || v.source_alert_id || "");
+1422:       }
+1423:       return String(v);
+1424:     }
+1425: 
+1426:     function rxdrCasesSetCaseControlsVisible(visible) {
+1427:       const ids = [
+1428:         "case-status",
+1429:         "set-case-status",
+1430:         "case-note",
+1431:         "add-case-note",
+1432:         "evidence-title",
+1433:         "evidence-description",
+1434:         "add-evidence"
+1435:       ];
+1436: 
+1437:       ids.forEach(id => {
+1438:         const el = document.getElementById(id);
+1439:         if (!el) return;
+1440:         el.style.display = visible ? "" : "none";
+1441:       });
+1442:     }
+1443: 
+1444:     async function rxdrCasesResolveSelectedAlertOwner(alertId) {
+1445:       const fallback = {
+1446:         assigned_to: "l1-analyst-01",
+1447:         requested_by: "l1-analyst-01",
+1448:         owner_role: "soc_l1"
+1449:       };
+1450: 
+1451:       alertId = String(alertId || "").trim();
+1452:       if (!alertId) return fallback;
+1453: 
+1454:       try {
+1455:         const ctx = await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(alertId)}`);
+1456:         const blob = JSON.stringify(ctx || {}).toLowerCase();
+1457: 
+1458:         if (blob.includes("l2-analyst") || blob.includes("soc_l2")) {
+1459:           return {
+1460:             assigned_to: "l2-analyst-01",
+1461:             requested_by: "l2-analyst-01",
+1462:             owner_role: "soc_l2"
+1463:           };
+1464:         }
+1465: 
+1466:         return fallback;
+1467:       } catch (e) {
+1468:         return fallback;
+1469:       }
+1470:     }
+1471: 
+1472:     async function rxdrCasesRenderReadonlySelectedAlert() {
+1473:       const box = document.getElementById("case-readonly-selected-alert");
+1474:       if (!box) return null;
+1475: 
+1476:       const alertId = rxdrCasesReadSelectedAlertId();
+1477: 
+1478:       if (!alertId) {
+1479:         box.innerHTML = `
+1480:           <div style="font-weight:700;margin-bottom:6px;">Selected Alert</div>
+1481:           <div class="muted">No alert selected. Select an alert first.</div>
+1482:         `;
+1483:         return null;
+1484:       }
+1485: 
+1486:       const existingCases = await rxdrCasesForSelectedAlert(alertId);
+1487:       const openCases = existingCases.filter(rxdrCaseIsOpen);
+1488:       const createDisabled = openCases.length > 0;
+1489: 
+1490:       const existingHtml = existingCases.length
+1491:         ? `
+1492:           <div style="margin-top:10px;">
+1493:             <div style="font-weight:700;color:#dbeafe;margin-bottom:6px;">Existing cases for this alert: ${existingCases.length}</div>
+1494:             <div style="display:grid;gap:6px;">
+1495:               ${existingCases.map(c => `
+1496:                 <button
+1497:                   type="button"
+1498:                   data-rxdr-open-existing-case="${esc(c.case_id || c.id || "")}"
+1499:                   style="text-align:left;background:rgba(30,41,59,0.75);border:1px solid rgba(59,130,246,0.35);border-radius:8px;padding:8px;color:#dbeafe;cursor:pointer;"
+1500:                 >
+1501:                   <div style="font-weight:800;color:#fde68a;">${esc(c.case_id || c.id || "")}</div>
+1502:                   <div style="font-size:13px;color:#cbd5e1;">SOC Alert Case</div>
+1503:                   <div style="font-size:12px;color:#93a4b8;">
+1504:                     case_status=${esc(c.case_status || c.status || "")}
+1505:                     assigned_to=${esc(c.assigned_to || "")}
+1506:                   </div>
+1507:                 </button>
+1508:               `).join("")}
+1509:             </div>
+1510:           </div>
+1511:         `
+1512:         : `<div style="margin-top:10px;color:#93a4b8;">Existing cases for this alert: 0</div>`;
+1513: 
+1514:       box.innerHTML = `
+1515:         <div style="font-weight:700;margin-bottom:6px;">Selected Alert</div>
+1516:         <div style="color:#fde68a;font-weight:800;word-break:break-word;">${esc(alertId)}</div>
+1517:         ${existingHtml}
+1518:         <div style="margin-top:12px;">
+1519:           <button
+1520:             id="rxdr-create-case-model-btn"
+1521:             ${createDisabled ? "disabled" : ""}
+1522:             style="background:${createDisabled ? "#475569" : "#2563eb"};color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:${createDisabled ? "not-allowed" : "pointer"};opacity:${createDisabled ? "0.65" : "1"};"
+1523:           >
+1524:             ${createDisabled ? "Open case already exists" : "Create Case from Selected Alert"}
+1525:           </button>
+1526:         </div>
+1527:         <div id="rxdr-create-case-model-status" style="margin-top:8px;color:#93a4b8;">
+1528:           ${createDisabled ? "Close the existing case before creating another case for this alert." : ""}
+1529:         </div>
+1530:       `;
+1531: 
+1532:       box.querySelectorAll("[data-rxdr-open-existing-case]").forEach(btn => {
+1533:         btn.addEventListener("click", async () => {
+1534:           const caseId = btn.getAttribute("data-rxdr-open-existing-case");
+1535:           if (caseId) await selectCase(caseId);
+1536:         });
+1537:       });
+1538: 
+1539:       const createBtn = document.getElementById("rxdr-create-case-model-btn");
+1540:       if (createBtn && !createDisabled) {
+1541:         createBtn.addEventListener("click", async () => {
+1542:           await rxdrCreateCaseForSelectedAlertModel(alertId);
+1543:         });
+1544:       }
+1545: 
+1546:       return {
+
+--- PATTERN 'async function rxdrCreateCaseForSelectedAlertModel' match 1 around line 1554 (1514-1674) ---
+1514:       box.innerHTML = `
+1515:         <div style="font-weight:700;margin-bottom:6px;">Selected Alert</div>
+1516:         <div style="color:#fde68a;font-weight:800;word-break:break-word;">${esc(alertId)}</div>
+1517:         ${existingHtml}
+1518:         <div style="margin-top:12px;">
+1519:           <button
+1520:             id="rxdr-create-case-model-btn"
+1521:             ${createDisabled ? "disabled" : ""}
+1522:             style="background:${createDisabled ? "#475569" : "#2563eb"};color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:${createDisabled ? "not-allowed" : "pointer"};opacity:${createDisabled ? "0.65" : "1"};"
+1523:           >
+1524:             ${createDisabled ? "Open case already exists" : "Create Case from Selected Alert"}
+1525:           </button>
+1526:         </div>
+1527:         <div id="rxdr-create-case-model-status" style="margin-top:8px;color:#93a4b8;">
+1528:           ${createDisabled ? "Close the existing case before creating another case for this alert." : ""}
+1529:         </div>
+1530:       `;
+1531: 
+1532:       box.querySelectorAll("[data-rxdr-open-existing-case]").forEach(btn => {
+1533:         btn.addEventListener("click", async () => {
+1534:           const caseId = btn.getAttribute("data-rxdr-open-existing-case");
+1535:           if (caseId) await selectCase(caseId);
+1536:         });
+1537:       });
+1538: 
+1539:       const createBtn = document.getElementById("rxdr-create-case-model-btn");
+1540:       if (createBtn && !createDisabled) {
+1541:         createBtn.addEventListener("click", async () => {
+1542:           await rxdrCreateCaseForSelectedAlertModel(alertId);
+1543:         });
+1544:       }
+1545: 
+1546:       return {
+1547:         alert_id: alertId,
+1548:         existing_case_count: existingCases.length,
+1549:         open_case_count: openCases.length,
+1550:         cases: existingCases
+1551:       };
+1552:     }
+1553: 
+1554:     async function rxdrCreateCaseForSelectedAlertModel(alertId) {
+1555:       const statusBox = document.getElementById("rxdr-create-case-model-status");
+1556:       try {
+1557:         const existingCases = await rxdrCasesForSelectedAlert(alertId);
+1558:         const openCases = existingCases.filter(rxdrCaseIsOpen);
+1559: 
+1560:         if (openCases.length) {
+1561:           if (statusBox) statusBox.textContent = "Open case already exists. Select it from the list above.";
+1562:           await selectCase(openCases[0].case_id || openCases[0].id);
+1563:           return;
+1564:         }
+1565: 
+1566:         const owner = await rxdrCasesResolveSelectedAlertOwner(alertId);
+1567: 
+1568:         if (statusBox) statusBox.textContent = "Creating case...";
+1569: 
+1570:         const result = await post(`/api/cases/from-alert/${encodeURIComponent(alertId)}`, {
+1571:           title: "SOC Alert Case",
+1572:           priority: "medium",
+1573:           severity: "medium",
+1574:           assigned_to: owner.assigned_to,
+1575:           requested_by: owner.requested_by,
+1576:           actor: owner.requested_by,
+1577:           created_by: owner.requested_by,
+1578:           owner_role: owner.owner_role,
+1579:           reason: "explicit_case_creation_from_case_evidence"
+1580:         });
+1581: 
+1582:         const caseId = result.case_id || result.case?.case_id || "";
+1583: 
+1584:         if (caseId) {
+1585:           rxdrCasesSetSelectedCaseOnly(caseId);
+1586:           await loadCases();
+1587:           await selectCase(caseId);
+1588:         } else {
+1589:           await loadCases();
+1590:         }
+1591: 
+1592:         if (statusBox) statusBox.textContent = caseId ? `Case ready: ${caseId}` : "Case ready";
+1593:       } catch (error) {
+1594:         if (statusBox) statusBox.textContent = `Create case failed: ${error.message || error}`;
+1595:         toast("Case creation failed", "bad");
+1596:       }
+1597:     }
+1598: 
+1599:     async function loadCases() {
+1600:       try {
+1601:         await rxdrCasesRenderReadonlySelectedAlert();
+1602: 
+1603:         if (!state.selectedCaseId) {
+1604:           rxdrCasesSetCaseControlsVisible(false);
+1605:           setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1606:         }
+1607: 
+1608:         const data = await get("/api/cases?limit=25");
+1609:         state.cases = data.cases || [];
+1610:         setHtml("cases-table", table(state.cases, [
+1611:           { label: "Case", value: c => c.case_id },
+1612:           { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+1613:           { label: "Priority", value: c => c.priority || c.severity || "" },
+1614:           { label: "Title", value: c => rxdrCaseDisplayTitle(c) },
+1615:           { label: "Alert", value: c => c.source_alert_id || "" },
+1616:           { label: "Evidence", value: c => c.evidence_count ?? 0 }
+1617:         ], "No cases returned."));
+1618: 
+1619:         document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+1620:           row.addEventListener("click", () => selectCase(row.dataset.rowId));
+1621:         });
+1622:       } catch (error) {
+1623:         setHtml("cases-table", errorBox("Cases", error));
+1624:       }
+1625:     }
+1626: 
+1627:     async function selectCase(caseId) {
+1628:       caseId = String(caseId || "").trim();
+1629:       if (!caseId || caseId === "case_id" || caseId === "[object Object]") {
+1630:         state.selectedCaseId = null;
+1631:         rxdrCasesSetCaseControlsVisible(false);
+1632:         setHtml("selected-case-box", emptyBox("No case selected. Select a case from the table below to view case details."));
+1633:         return;
+1634:       }
+1635: 
+1636:       state.selectedCaseId = caseId;
+1637:       rxdrCasesSetSelectedCaseOnly(caseId);
+1638:       rxdrCasesSetCaseControlsVisible(true);
+1639: 
+1640:       try {
+1641:         const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+1642:         const c = data.case || data || {};
+1643: 
+1644:         setHtml("selected-case-box", kv([
+1645:           ["Case", rxdrCaseText(c.case_id || data.case_id || caseId)],
+1646:           ["Title", "SOC Alert Case"],
+1647:           ["Case Status", rxdrCaseText(c.case_status || c.status || data.case_status || data.status || "")],
+1648:           ["Assigned To", rxdrCaseText(c.assigned_to || data.assigned_to || "")],
+1649:           ["Requested By", rxdrCaseText(c.requested_by || data.requested_by || c.assigned_to || data.assigned_to || "")],
+1650:           ["Source Alert", rxdrCaseText(c.source_alert_id || data.source_alert_id || "")],
+1651:           ["Severity", rxdrCaseText(c.severity || data.severity || "")],
+1652:           ["Priority", rxdrCaseText(c.priority || data.priority || "")],
+1653:           ["Evidence Count", c.evidence_count ?? data.evidence_count ?? (data.evidence || []).length ?? 0]
+1654:         ]));
+1655: 
+1656:         toast(`Selected case ${caseId}`);
+1657:       } catch (error) {
+1658:         rxdrCasesSetCaseControlsVisible(false);
+1659:         setHtml("selected-case-box", errorBox("Case detail", error));
+1660:       }
+1661:     }
+1662: 
+1663:     function rxdrResponseEnsureStyle() {
+1664:       if (document.getElementById("rxdr-native-response-style")) return;
+1665: 
+1666:       const style = document.createElement("style");
+1667:       style.id = "rxdr-native-response-style";
+1668:       style.textContent = `
+1669:         .rxdr-rg-native-board {
+1670:           padding: 12px;
+1671:           border: 1px solid var(--border, #26364d);
+1672:           border-radius: 14px;
+1673:           background: rgba(11, 25, 44, .72);
+1674:         }
+
+--- PATTERN 'RXDR CASE EVIDENCE SELECTED ALERT SYNC START' match 1 around line 5018 (4978-5060) ---
+4978: 
+4979: 
+4980: 
+4981: 
+4982: 
+4983: 
+4984: </body>
+4985: </html>
+4986: 
+4987: <!-- RXDR FIX 7 Workbench Row Snapshot -->
+4988: 
+4989: 
+4990: 
+4991: <!-- RXDR FIX 11 Button Stability -->
+4992: 
+4993: <!-- RXDR FIX 13E SOC Role Summary Filters -->
+4994: 
+4995: <!-- RXDR FIX 14B Functional SOC Filters -->
+4996: 
+4997: <!-- RXDR FIX 16D DOM API SOC Filters -->
+4998: 
+4999: <!-- RXDR FIX 16E DOM API SOC Filters -->
+5000: 
+5001: <!-- RXDR FIX 16F Native Table SOC Filters -->
+5002: 
+5003: <!-- RXDR FIX 16G Selection Stability -->
+5004: 
+5005: <!-- RXDR FIX 16H Preserve Filter After Selection -->
+5006: 
+5007: <!-- RXDR FIX 18 Native Render Filtered Table -->
+5008: 
+5009: <!-- RXDR FIX 19A Simplified SOC Workflow Buckets -->
+5010: 
+5011: <!-- RXDR FIX 20B SOC Lead Action Gating -->
+5012: 
+5013: <!-- RXDR FIX 20A-2 JSON Safe and Authoritative Status -->
+5014: 
+5015: <!-- RXDR FIX 20A-4 Clear Stale Lock -->
+5016: 
+5017: <script>
+5018: /* RXDR CASE EVIDENCE SELECTED ALERT SYNC START */
+5019: (function () {
+5020:   if (window.__rxdrCaseEvidenceSelectedAlertSyncV1) return;
+5021:   window.__rxdrCaseEvidenceSelectedAlertSyncV1 = true;
+5022: 
+5023:   function isCaseEvidenceNav(el) {
+5024:     if (!el) return false;
+5025:     var text = String(el.textContent || "").trim();
+5026:     var view = String(el.getAttribute && (el.getAttribute("data-view") || el.getAttribute("href") || "") || "");
+5027:     return /Case\s*&\s*Evidence/i.test(text) || /case/i.test(view);
+5028:   }
+5029: 
+5030:   document.addEventListener("click", function (event) {
+5031:     var el = event.target;
+5032:     while (el && el !== document.body) {
+5033:       if (isCaseEvidenceNav(el)) {
+5034:         setTimeout(function () {
+5035:           try {
+5036:             if (typeof rxdrCasesReadSelectedAlertId === "function") {
+5037:               var alertId = rxdrCasesReadSelectedAlertId();
+5038:               if (alertId) {
+5039:                 localStorage.setItem("rxdr.case.selectedAlert", alertId);
+5040:               }
+5041:             }
+5042: 
+5043:             if (typeof loadCases === "function") {
+5044:               loadCases();
+5045:             } else if (typeof rxdrCasesRenderReadonlySelectedAlert === "function") {
+5046:               rxdrCasesRenderReadonlySelectedAlert();
+5047:             }
+5048:           } catch (e) {
+5049:             console.warn("RXDR Case & Evidence selected alert sync failed", e);
+5050:           }
+5051:         }, 80);
+5052:         return;
+5053:       }
+5054:       el = el.parentElement;
+5055:     }
+5056:   }, true);
+5057: })();
+5058: /* RXDR CASE EVIDENCE SELECTED ALERT SYNC END */
+5059: </script>
+5060: 
+
+--- PATTERN 'function selectAlert' match 1 around line 998 (958-1118) ---
+958:       setHtml("executive-summary", kv([
+959:         ["Alerts", soc.count ?? soc._error ?? "Unavailable"],
+960:         ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+961:         ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
+962:         ["Compliance evaluations", compliance.count ?? compliance._error ?? "Unavailable"],
+963:         ["Lifecycle indices", lifecycle.count ?? lifecycle._error ?? "Unavailable"],
+964:         ["Tuning recommendations", tuningCount],
+965:         ["Suppression rules", suppressionCount]
+966:       ]));
+967: 
+968:       setHtml("executive-alerts", table(alerts.slice(0, 5), [
+969:         { label: "Alert", value: a => a.display_id },
+970:         { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+971:         { label: "Rule", value: a => a.rule_name },
+972:         { label: "Risk", value: a => a.risk_score ?? "" }
+973:       ], "No alerts returned."));
+974:     }
+975: 
+976:     async function loadSoc() {
+977:       try {
+978:         const data = await get("/api/soc/workbench?limit=25");
+979:         state.alerts = data.alerts || [];
+980:         setHtml("soc-table", table(state.alerts, [
+981:           { label: "Alert", value: a => a.display_id },
+982:           { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+983:           { label: "Risk", value: a => a.risk_score ?? "" },
+984:           { label: "Rule", value: a => a.rule_name },
+985:           { label: "MITRE", value: a => a.mitre?.technique || "" },
+986:           { label: "Workflow", value: a => a.workflow?.status || a.status || "" },
+987:           { label: "Assigned", value: a => a.workflow?.assigned_to || "unassigned" }
+988:         ], "No alerts returned."));
+989: 
+990:         document.querySelectorAll("#soc-table tr.clickable").forEach(row => {
+991:           row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+992:         });
+993:       } catch (error) {
+994:         setHtml("soc-table", errorBox("SOC Workbench", error));
+995:       }
+996:     }
+997: 
+998:     async function selectAlert(displayId) {
+999:       state.selectedAlertId = displayId;
+1000:       const alert = state.alerts.find(a => a.display_id === displayId) || {};
+1001:       setHtml("selected-alert-box", kv([
+1002:         ["Selected Alert", displayId],
+1003:         ["Rule", alert.rule_name || ""],
+1004:         ["Severity", alert.severity || ""],
+1005:         ["MITRE", alert.mitre?.technique || ""],
+1006:         ["Workflow", alert.workflow?.status || alert.status || ""],
+1007:         ["Assigned", alert.workflow?.assigned_to || "unassigned"]
+1008:       ]));
+1009:       toast(`Selected alert ${displayId}`);
+1010:       await loadInvestigation();
+1011:     }
+1012: 
+1013:     async function loadInvestigation() {
+1014:       const id = state.selectedAlertId;
+1015:       if (!id) {
+1016:         setHtml("investigation-context", emptyBox("Select an alert from SOC Analyst Queue first."));
+1017:         setText("investigation-raw", "No alert selected.");
+1018:         return;
+1019:       }
+1020: 
+1021:       const alert = state.alerts.find(a => a.display_id === id) || {};
+1022:       try {
+1023:         const workflow = await safe(`/api/workflow/alerts/${encodeURIComponent(id)}`, {});
+1024:         // RXDR FIX 4 visible authoritative workflow
+1025:         // The SOC queue may carry stale alert.status. The selected-alert context is authoritative.
+1026:         // RXDR FIX 6 investigation effective workflow status
+1027:         const rxdrFix6ResolvedAlertId =
+1028:           alert?.display_id ||
+1029:           alert?.alert_id ||
+1030:           alert?._id ||
+1031:           state.selectedAlertId ||
+1032:           localStorage.getItem("rxdr.selected.alert") ||
+1033:           localStorage.getItem("rxdr.main.selectedAlert") ||
+1034:           localStorage.getItem("rxdr.buyer.alert") ||
+1035:           "";
+1036: 
+1037:         const rxdrFix6SelectedContext = rxdrFix6ResolvedAlertId
+1038:           ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix6ResolvedAlertId)}`).catch(() => ({}))
+1039:           : {};
+1040: 
+1041:         const rxdrFix6CaseContext = rxdrFix6SelectedContext.case_context || {};
+1042:         const rxdrFix6Workflow = rxdrFix6CaseContext.workflow || {};
+1043:         const rxdrFix6Case = rxdrFix6CaseContext.case || {};
+1044:         const rxdrFix6Reviews = rxdrFix6CaseContext.reviews || [];
+1045: 
+1046:         // RXDR FIX 7:
+1047:         // Snapshot from the selected SOC Role Workflow row. This is the fastest source
+1048:         // for intermediate workflow states such as investigating and escalated_to_l2.
+1049:         let rxdrFix7QueueSnapshot = {};
+1050:         try {
+1051:           const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+1052:           rxdrFix7QueueSnapshot = rawSnap ? JSON.parse(rawSnap) : {};
+1053:           const snapId =
+1054:             rxdrFix7QueueSnapshot.__rxdr_selected_alert_id ||
+1055:             rxdrFix7QueueSnapshot.alert_id ||
+1056:             rxdrFix7QueueSnapshot.display_id ||
+1057:             rxdrFix7QueueSnapshot._id ||
+1058:             rxdrFix7QueueSnapshot.id ||
+1059:             "";
+1060: 
+1061:           if (snapId !== rxdrFix6ResolvedAlertId) {
+1062:             rxdrFix7QueueSnapshot = {};
+1063:           }
+1064:         } catch (e) {
+1065:           rxdrFix7QueueSnapshot = {};
+1066:         }
+1067: 
+1068:         function rxdrFix6Norm(v) {
+1069:           return String(v || "").trim().toLowerCase();
+1070:         }
+1071: 
+1072:         function rxdrFix6FirstNonEmpty(values) {
+1073:           for (const v of values) {
+1074:             if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+1075:           }
+1076:           return "";
+1077:         }
+1078: 
+1079:         const rxdrFix6RawWorkflowStatus = rxdrFix6FirstNonEmpty([
+1080:           rxdrFix7QueueSnapshot.workflow_status,
+1081:           rxdrFix7QueueSnapshot.status,
+1082:           rxdrFix7QueueSnapshot.authoritative_workflow?.status,
+1083:           workflow.status,
+1084:           workflow.workflow?.status,
+1085:           alert.workflow?.status,
+1086:           alert.status,
+1087:           alert.source?.status
+1088:         ]);
+1089: 
+1090:         const rxdrFix6RawAssignedTo = rxdrFix6FirstNonEmpty([
+1091:           rxdrFix7QueueSnapshot.assigned_to,
+1092:           rxdrFix7QueueSnapshot.assigned,
+1093:           rxdrFix7QueueSnapshot.assignee,
+1094:           rxdrFix7QueueSnapshot.authoritative_workflow?.assigned_to,
+1095:           workflow.assigned_to,
+1096:           workflow.workflow?.assigned_to,
+1097:           alert.workflow?.assigned_to,
+1098:           alert.assigned_to,
+1099:           alert.assigned,
+1100:           alert.assignee
+1101:         ]);
+1102: 
+1103:         const rxdrFix6ContextStatus = rxdrFix6FirstNonEmpty([
+1104:           rxdrFix6Workflow.status,
+1105:           rxdrFix6Case.status
+1106:         ]);
+1107: 
+1108:         const rxdrFix6ContextAssignedTo = rxdrFix6FirstNonEmpty([
+1109:           rxdrFix6Workflow.assigned_to,
+1110:           rxdrFix6Case.assigned_to
+1111:         ]);
+1112: 
+1113:         const rxdrFix6HasCase =
+1114:           Boolean(rxdrFix6CaseContext.case_exists) ||
+1115:           Boolean(rxdrFix6CaseContext.case_id) ||
+1116:           Boolean(rxdrFix6Case.case_id) ||
+1117:           Boolean(rxdrFix6Workflow.case_id);
+1118: 
+
+--- PATTERN 'function selectAlert' match 2 around line 3772 (3732-3892) ---
+3732:         var exists = false;
+3733: 
+3734:         if (role === "soc_lead") {
+3735:           (lastData.pending_reviews || []).forEach(function (r) {
+3736:             if (r.alert_id === selectedAlert) exists = true;
+3737:           });
+3738:         } else {
+3739:           (lastData.queue || []).forEach(function (a) {
+3740:             if (a.alert_id === selectedAlert) exists = true;
+3741:           });
+3742:         }
+3743: 
+3744:         if (!exists) {
+3745:           selectedAlert = "";
+3746:           selectedReviewType = "";
+3747:           localStorage.removeItem("rxdr.buyer.alert");
+3748:           localStorage.removeItem("rxdr.buyer.reviewType");
+3749:         }
+3750:       }
+3751: 
+3752:       render();
+3753:     } catch (e) {
+3754:       var panel = ensurePanel();
+3755:       if (panel) panel.innerHTML = `<b style="color:#fca5a5;">SOC Role Workflow failed to load</b><pre>${esc(String(e))}</pre>`;
+3756:     } finally {
+3757:       loading = false;
+3758:     }
+3759:   }
+3760: 
+3761:   function setRole(r) {
+3762:     role = r;
+3763:     rxdrRoleView = localStorage.getItem("rxdr.buyer.view." + role) || (role === "soc_lead" ? "pending_review" : "active");
+3764:     selectedAlert = "";
+3765:     selectedReviewType = "";
+3766:     localStorage.setItem("rxdr.buyer.role", role);
+3767:     localStorage.removeItem("rxdr.buyer.alert");
+3768:     localStorage.removeItem("rxdr.buyer.reviewType");
+3769:     loadRole();
+3770:   }
+3771: 
+3772:   function selectAlert(alertId, reviewType) {
+3773:     selectedAlert = alertId || "";
+3774:     selectedReviewType = reviewType || "";
+3775: 
+3776:     localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3777:     localStorage.setItem("rxdr.buyer.reviewType", selectedReviewType);
+3778: 
+3779:     // RXDR FIX 7:
+3780:     // Store the exact row selected from the SOC role workflow queue.
+3781:     // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+3782:     try {
+3783:       var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+3784:       var selectedRow = q.find(function (a) {
+3785:         var id = a.alert_id || a.display_id || a._id || a.id || "";
+3786:         return id === selectedAlert;
+3787:       }) || {};
+3788: 
+3789:       if (selectedAlert) {
+3790:         selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3791:         selectedRow.__rxdr_selected_role = role;
+3792:         selectedRow.__rxdr_selected_at = new Date().toISOString();
+3793:         localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3794:       }
+3795:     } catch (e) {}
+3796: 
+3797:     syncOriginalSelection(selectedAlert);
+3798:     render();
+3799:   }
+3800: 
+3801:   function rxdr22SelectedRowForAction() {
+3802:     try {
+3803:       var row = selectedAlertObject ? selectedAlertObject() : null;
+3804:       if (row && Object.keys(row).length) return row;
+3805:     } catch (e) {}
+3806: 
+3807:     try {
+3808:       var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3809:       if (raw) {
+3810:         var snap = JSON.parse(raw);
+3811:         if (snap && Object.keys(snap).length) return snap;
+3812:       }
+3813:     } catch (e) {}
+3814: 
+3815:     return {};
+3816:   }
+3817: 
+3818:   function rxdr22AssignedToForAction(action, fallbackActor) {
+3819:     var row = rxdr22SelectedRowForAction();
+3820:     var requestedBy = String(
+3821:       row.requested_by ||
+3822:       row.submitted_by ||
+3823:       row.analyst ||
+3824:       row.assigned_to ||
+3825:       row.assigned ||
+3826:       row.assignee ||
+3827:       ""
+3828:     ).toLowerCase();
+3829: 
+3830:     if (action === "lead_reject_return") {
+3831:       return requestedBy.indexOf("l2") >= 0 ? "l2-analyst-01" : "l1-analyst-01";
+3832:     }
+3833: 
+3834:     if (action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2") {
+3835:       return "l2-analyst-01";
+3836:     }
+3837: 
+3838:     if (action.indexOf("l1") >= 0 || action === "lead_assign_l1") {
+3839:       return "l1-analyst-01";
+3840:     }
+3841: 
+3842:     return fallbackActor;
+3843:   }
+3844: 
+3845:   function rxdr22ReturnToAnalystForLeadAction(fallback) {
+3846:     var row = rxdr22SelectedRowForAction() || {};
+3847: 
+3848:     var candidates = [
+3849:       row.requested_by,
+3850:       row.submitted_by,
+3851:       row.analyst,
+3852:       row.assigned_to,
+3853:       row.assigned,
+3854:       row.assignee
+3855:     ];
+3856: 
+3857:     for (var i = 0; i < candidates.length; i++) {
+3858:       var v = String(candidates[i] || "").trim().toLowerCase();
+3859:       if (v.indexOf("l2-") === 0) return "l2-analyst-01";
+3860:       if (v.indexOf("l1-") === 0) return "l1-analyst-01";
+3861:     }
+3862: 
+3863:     return fallback || "l1-analyst-01";
+3864:   }
+3865: 
+3866: 
+3867:   function rxdr22OriginalSubmitterForLeadAction(fallback) {
+3868:     var row = rxdr22SelectedRowForAction ? (rxdr22SelectedRowForAction() || {}) : {};
+3869: 
+3870:     var candidates = [
+3871:       row.requested_by,
+3872:       row.submitted_by,
+3873:       row.analyst,
+3874:       row.assigned_to,
+3875:       row.assigned,
+3876:       row.assignee
+3877:     ];
+3878: 
+3879:     for (var i = 0; i < candidates.length; i++) {
+3880:       var v = String(candidates[i] || "").trim().toLowerCase();
+3881:       if (v.indexOf("l2-") === 0) return "l2-analyst-01";
+3882:       if (v.indexOf("l1-") === 0) return "l1-analyst-01";
+3883:     }
+3884: 
+3885:     return fallback || "l1-analyst-01";
+3886:   }
+3887: 
+3888:   async function runAction(action) {
+3889:     // RXDR FIX 11:
+3890:     // Stable action runner. No full button-set disable, no full panel dim.
+3891:     // It prevents double-submit with a JS lock only, then refreshes once.
+3892:     if (window.rxdrRoleActionInFlight) {
+
+--- PATTERN 'selectedAlert = alertId' match 1 around line 2873 (2833-2993) ---
+2833:         }
+2834:         #rxdr-buyer-soc-workbench .rxdr-counts {
+2835:           grid-template-columns: repeat(2, minmax(110px, 1fr));
+2836:         }
+2837:       }
+2838:     `;
+2839:     document.head.appendChild(style);
+2840:   }
+2841: 
+2842:   function findSmallBlockContaining(a, b) {
+2843:     var all = Array.prototype.slice.call(document.querySelectorAll("section, aside, article, div"));
+2844:     var candidates = all.filter(function (el) {
+2845:       if (el.closest("#rxdr-buyer-soc-workbench")) return false;
+2846:       if (el === document.body) return false;
+2847:       var t = el.innerText || "";
+2848:       if (t.indexOf(a) < 0) return false;
+2849:       if (b && t.indexOf(b) < 0) return false;
+2850:       return true;
+2851:     });
+2852: 
+2853:     candidates.sort(function (x, y) {
+2854:       return (x.innerText || "").length - (y.innerText || "").length;
+2855:     });
+2856: 
+2857:     return candidates[0] || null;
+2858:   }
+2859: 
+2860:   function hideOldSocCards() {
+2861:     if (!isSocQueuePage()) return;
+2862: 
+2863:     var alertBlock = findSmallBlockContaining("ALERT QUEUE", "SEVERITY");
+2864:     var workflowBlock = findSmallBlockContaining("SELECTED ALERT WORKFLOW", "Assign to Current Analyst");
+2865: 
+2866:     if (alertBlock) alertBlock.classList.add("rxdr-buyer-hide-old-soc");
+2867:     if (workflowBlock) workflowBlock.classList.add("rxdr-buyer-hide-old-soc");
+2868:   }
+2869: 
+2870:   function syncOriginalSelection(alertId) {
+2871:     if (!alertId) return;
+2872: 
+2873:     selectedAlert = alertId;
+2874: 
+2875:     // RXDR FIX 7:
+2876:     // Do not click hidden old rows. That caused stale re-renders and slow/bouncy UI.
+2877:     // The native selected-alert bridge and localStorage are enough to keep Investigation/Case sections aligned.
+2878:     localStorage.setItem("rxdr.buyer.alert", alertId);
+2879:     localStorage.setItem("rxdr.selected.alert", alertId);
+2880:     localStorage.setItem("rxdr.main.selectedAlert", alertId);
+2881:     localStorage.setItem("rxdr.safe.main.alert", alertId);
+2882:     localStorage.setItem("rxdr.final.selectedAlert", alertId);
+2883:     localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+2884:     localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+2885:   }
+2886: 
+2887:   function ensurePanel() {
+2888:     if (!isSocQueuePage()) return null;
+2889: 
+2890:     installStyle();
+2891: 
+2892:     var panel = document.getElementById("rxdr-buyer-soc-workbench");
+2893:     if (panel) return panel;
+2894: 
+2895:     panel = document.createElement("div");
+2896:     panel.id = "rxdr-buyer-soc-workbench";
+2897: 
+2898:     var h = findSocHeading();
+2899:     if (h && h.parentNode) {
+2900:       var after = h;
+2901:       if (h.nextElementSibling && /select|assign|investigate/i.test(h.nextElementSibling.innerText || "")) {
+2902:         after = h.nextElementSibling;
+2903:       }
+2904:       after.parentNode.insertBefore(panel, after.nextSibling);
+2905:     } else {
+2906:       document.body.prepend(panel);
+2907:     }
+2908: 
+2909:     return panel;
+2910:   }
+2911: 
+2912:     function rxdrStatusOf(a) {
+2913:       return String(
+2914:         (a && (a.workflow_status || a.status || (a.authoritative_workflow && a.authoritative_workflow.status))) ||
+2915:         ""
+2916:       ).trim().toLowerCase();
+2917:     }
+2918: 
+2919:     function rxdrIsClosed(a) {
+2920:       var st = rxdrStatusOf(a);
+2921:       var raw = String((a && (a.raw_status || (a.authoritative_workflow && a.authoritative_workflow.raw_status))) || "").trim().toLowerCase();
+2922:       var decision = String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+2923: 
+2924:       return st === "resolved" ||
+2925:              st === "false_positive" ||
+2926:              st === "closed" ||
+2927:              st === "closed_approved" ||
+2928:              st === "closed_false_positive" ||
+2929:              st === "archived_duplicate" ||
+2930:              raw === "resolved" ||
+2931:              raw === "false_positive" ||
+2932:              decision === "approved" ||
+2933:              decision === "closure_approved" ||
+2934:              decision === "false_positive_approved";
+2935:     }
+2936: 
+2937:     function rxdrIsSubmitted(a) {
+2938:       var st = rxdrStatusOf(a);
+2939:       return Boolean(a && a.submitted_to_lead) ||
+2940:              st === "pending_lead_review" ||
+2941:              st === "pending_review" ||
+2942:              st === "submitted" ||
+2943:              st === "submitted_to_lead" ||
+2944:              st === "closure_requested" ||
+2945:              st === "false_positive_requested";
+2946:     }
+2947: 
+2948:     function rxdrIsOpenWork(a) {
+2949:       return !rxdrIsClosed(a) && !rxdrIsSubmitted(a);
+2950:     }
+2951: 
+2952:     function rxdrQueueData() {
+2953:       return (lastData && Array.isArray(lastData.queue)) ? lastData.queue : [];
+2954:     }
+2955: 
+2956:     function rxdrReviewData() {
+2957:       return (lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : [];
+2958:     }
+2959: 
+2960:     function rxdrUniqueAlertCount(items) {
+2961:       var seen = {};
+2962:       (items || []).forEach(function (x) {
+2963:         var id = x.alert_id || x.display_id || x._id || x.id || "";
+2964:         if (id) seen[id] = true;
+2965:       });
+2966:       return Object.keys(seen).length;
+2967:     }
+2968: 
+2969:     function rxdrCurrentView() {
+2970:       if (!rxdrRoleView) {
+2971:         rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+2972:       }
+2973:       return rxdrRoleView;
+2974:     }
+2975: 
+2976:     function rxdrFilterQueue(q) {
+2977:       q = q || [];
+2978:       var view = rxdrCurrentView();
+2979: 
+2980:       if (view === "all") return q;
+2981:       if (view === "closed") return q.filter(rxdrIsClosed);
+2982:       if (view === "submitted" || view === "pending_review") return q.filter(rxdrIsSubmitted);
+2983:       if (view === "open_work" || view === "active") return q.filter(rxdrIsOpenWork);
+2984: 
+2985:       return q.filter(function (a) {
+2986:         return !rxdrIsClosed(a);
+2987:       });
+2988:     }
+2989: 
+2990:     
+2991:   // RXDR FIX 19A canonical SOC workflow helpers START
+2992:   function rxdr19AlertId(a) {
+2993:     return String((a && (a.alert_id || a.display_id || a._id || a.id)) || "").trim();
+
+--- PATTERN 'selectedAlert = alertId' match 2 around line 3773 (3733-3893) ---
+3733: 
+3734:         if (role === "soc_lead") {
+3735:           (lastData.pending_reviews || []).forEach(function (r) {
+3736:             if (r.alert_id === selectedAlert) exists = true;
+3737:           });
+3738:         } else {
+3739:           (lastData.queue || []).forEach(function (a) {
+3740:             if (a.alert_id === selectedAlert) exists = true;
+3741:           });
+3742:         }
+3743: 
+3744:         if (!exists) {
+3745:           selectedAlert = "";
+3746:           selectedReviewType = "";
+3747:           localStorage.removeItem("rxdr.buyer.alert");
+3748:           localStorage.removeItem("rxdr.buyer.reviewType");
+3749:         }
+3750:       }
+3751: 
+3752:       render();
+3753:     } catch (e) {
+3754:       var panel = ensurePanel();
+3755:       if (panel) panel.innerHTML = `<b style="color:#fca5a5;">SOC Role Workflow failed to load</b><pre>${esc(String(e))}</pre>`;
+3756:     } finally {
+3757:       loading = false;
+3758:     }
+3759:   }
+3760: 
+3761:   function setRole(r) {
+3762:     role = r;
+3763:     rxdrRoleView = localStorage.getItem("rxdr.buyer.view." + role) || (role === "soc_lead" ? "pending_review" : "active");
+3764:     selectedAlert = "";
+3765:     selectedReviewType = "";
+3766:     localStorage.setItem("rxdr.buyer.role", role);
+3767:     localStorage.removeItem("rxdr.buyer.alert");
+3768:     localStorage.removeItem("rxdr.buyer.reviewType");
+3769:     loadRole();
+3770:   }
+3771: 
+3772:   function selectAlert(alertId, reviewType) {
+3773:     selectedAlert = alertId || "";
+3774:     selectedReviewType = reviewType || "";
+3775: 
+3776:     localStorage.setItem("rxdr.buyer.alert", selectedAlert);
+3777:     localStorage.setItem("rxdr.buyer.reviewType", selectedReviewType);
+3778: 
+3779:     // RXDR FIX 7:
+3780:     // Store the exact row selected from the SOC role workflow queue.
+3781:     // Investigation Workbench can now show investigating/escalated states without waiting for case context.
+3782:     try {
+3783:       var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+3784:       var selectedRow = q.find(function (a) {
+3785:         var id = a.alert_id || a.display_id || a._id || a.id || "";
+3786:         return id === selectedAlert;
+3787:       }) || {};
+3788: 
+3789:       if (selectedAlert) {
+3790:         selectedRow.__rxdr_selected_alert_id = selectedAlert;
+3791:         selectedRow.__rxdr_selected_role = role;
+3792:         selectedRow.__rxdr_selected_at = new Date().toISOString();
+3793:         localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+3794:       }
+3795:     } catch (e) {}
+3796: 
+3797:     syncOriginalSelection(selectedAlert);
+3798:     render();
+3799:   }
+3800: 
+3801:   function rxdr22SelectedRowForAction() {
+3802:     try {
+3803:       var row = selectedAlertObject ? selectedAlertObject() : null;
+3804:       if (row && Object.keys(row).length) return row;
+3805:     } catch (e) {}
+3806: 
+3807:     try {
+3808:       var raw = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+3809:       if (raw) {
+3810:         var snap = JSON.parse(raw);
+3811:         if (snap && Object.keys(snap).length) return snap;
+3812:       }
+3813:     } catch (e) {}
+3814: 
+3815:     return {};
+3816:   }
+3817: 
+3818:   function rxdr22AssignedToForAction(action, fallbackActor) {
+3819:     var row = rxdr22SelectedRowForAction();
+3820:     var requestedBy = String(
+3821:       row.requested_by ||
+3822:       row.submitted_by ||
+3823:       row.analyst ||
+3824:       row.assigned_to ||
+3825:       row.assigned ||
+3826:       row.assignee ||
+3827:       ""
+3828:     ).toLowerCase();
+3829: 
+3830:     if (action === "lead_reject_return") {
+3831:       return requestedBy.indexOf("l2") >= 0 ? "l2-analyst-01" : "l1-analyst-01";
+3832:     }
+3833: 
+3834:     if (action.indexOf("l2") >= 0 || action === "escalate_to_l2" || action === "lead_assign_l2") {
+3835:       return "l2-analyst-01";
+3836:     }
+3837: 
+3838:     if (action.indexOf("l1") >= 0 || action === "lead_assign_l1") {
+3839:       return "l1-analyst-01";
+3840:     }
+3841: 
+3842:     return fallbackActor;
+3843:   }
+3844: 
+3845:   function rxdr22ReturnToAnalystForLeadAction(fallback) {
+3846:     var row = rxdr22SelectedRowForAction() || {};
+3847: 
+3848:     var candidates = [
+3849:       row.requested_by,
+3850:       row.submitted_by,
+3851:       row.analyst,
+3852:       row.assigned_to,
+3853:       row.assigned,
+3854:       row.assignee
+3855:     ];
+3856: 
+3857:     for (var i = 0; i < candidates.length; i++) {
+3858:       var v = String(candidates[i] || "").trim().toLowerCase();
+3859:       if (v.indexOf("l2-") === 0) return "l2-analyst-01";
+3860:       if (v.indexOf("l1-") === 0) return "l1-analyst-01";
+3861:     }
+3862: 
+3863:     return fallback || "l1-analyst-01";
+3864:   }
+3865: 
+3866: 
+3867:   function rxdr22OriginalSubmitterForLeadAction(fallback) {
+3868:     var row = rxdr22SelectedRowForAction ? (rxdr22SelectedRowForAction() || {}) : {};
+3869: 
+3870:     var candidates = [
+3871:       row.requested_by,
+3872:       row.submitted_by,
+3873:       row.analyst,
+3874:       row.assigned_to,
+3875:       row.assigned,
+3876:       row.assignee
+3877:     ];
+3878: 
+3879:     for (var i = 0; i < candidates.length; i++) {
+3880:       var v = String(candidates[i] || "").trim().toLowerCase();
+3881:       if (v.indexOf("l2-") === 0) return "l2-analyst-01";
+3882:       if (v.indexOf("l1-") === 0) return "l1-analyst-01";
+3883:     }
+3884: 
+3885:     return fallback || "l1-analyst-01";
+3886:   }
+3887: 
+3888:   async function runAction(action) {
+3889:     // RXDR FIX 11:
+3890:     // Stable action runner. No full button-set disable, no full panel dim.
+3891:     // It prevents double-submit with a JS lock only, then refreshes once.
+3892:     if (window.rxdrRoleActionInFlight) {
+3893:       return;

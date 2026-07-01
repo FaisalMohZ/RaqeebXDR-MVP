@@ -1,0 +1,25 @@
+
+ROLE soc_l1
+queue_count= 60
+pending_reviews_count= 0
+global_sort_marker= {'status': 'applied', 'rule': 'latest_timestamp_desc'}
+soc_lead_final_sort_marker= {'status': 'applied', 'rule': 'latest_event_at_desc', 'scope': ['queue', 'pending_reviews', 'closed_archive']}
+sort_inversions= 0
+
+ROLE soc_l2
+queue_count= 14
+pending_reviews_count= 0
+global_sort_marker= {'status': 'applied', 'rule': 'latest_timestamp_desc'}
+soc_lead_final_sort_marker= {'status': 'applied', 'rule': 'latest_event_at_desc', 'scope': ['queue', 'pending_reviews', 'closed_archive']}
+sort_inversions= 0
+
+ROLE soc_lead
+queue_count= 37
+pending_reviews_count= 5
+global_sort_marker= {'status': 'applied', 'rule': 'latest_timestamp_desc'}
+soc_lead_final_sort_marker= {'status': 'applied', 'rule': 'latest_event_at_desc', 'scope': ['queue', 'pending_reviews', 'closed_archive']}
+sort_inversions= 0
+
+bad_l2_owned_rows_in_soc_l1= 0
+bad_l1_owned_rows_in_soc_l2= 0
+total_sort_inversions= 0

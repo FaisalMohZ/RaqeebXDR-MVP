@@ -1,0 +1,5 @@
+ui_lines=5074
+rxdrCaseIsOpen_function_count=1
+rxdrCaseIsOpen_refs=3
+old_clean_mode_count=0
+old_hard_clean_count=0

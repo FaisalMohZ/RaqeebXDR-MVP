@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-activity-integrated-cleanup-20260701T043535Z
+checkpoint_ui=generated/stable-checkpoints/index.CASE_ACTIVITY_INLINE_SUMMARY.20260701T043535Z.html
+status=PASS

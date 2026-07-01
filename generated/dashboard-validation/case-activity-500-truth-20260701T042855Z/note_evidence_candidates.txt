@@ -1,0 +1,36 @@
+       table_name       |  column_name  |        data_type         
+------------------------+---------------+--------------------------
+ case_evidence          | evidence_id   | text
+ case_evidence          | case_id       | text
+ case_evidence          | evidence_type | text
+ case_evidence          | title         | text
+ case_evidence          | description   | text
+ case_evidence          | source_uri    | text
+ case_evidence          | sha256        | text
+ case_evidence          | collected_by  | text
+ case_evidence          | collected_at  | timestamp with time zone
+ case_evidence_registry | evidence_id   | text
+ case_evidence_registry | case_id       | text
+ case_evidence_registry | alert_id      | text
+ case_evidence_registry | evidence_type | text
+ case_evidence_registry | title         | text
+ case_evidence_registry | description   | text
+ case_evidence_registry | created_by    | text
+ case_evidence_registry | created_at    | timestamp with time zone
+ ml_feedback_queue      | comment       | text
+ soc_lead_return_notes  | note_id       | text
+ soc_lead_return_notes  | alert_id      | text
+ soc_lead_return_notes  | case_id       | text
+ soc_lead_return_notes  | returned_to   | text
+ soc_lead_return_notes  | returned_by   | text
+ soc_lead_return_notes  | reason        | text
+ soc_lead_return_notes  | comment       | text
+ soc_lead_return_notes  | created_at    | timestamp with time zone
+ soc_lead_reviews       | comment       | text
+ workflow_notes         | note_id       | text
+ workflow_notes         | target_id     | text
+ workflow_notes         | author        | text
+ workflow_notes         | note          | text
+ workflow_notes         | created_at    | timestamp with time zone
+(32 rows)
+

@@ -1,0 +1,80 @@
+--- port 8081 ---
+{
+    "service": "layer1-normalizer",
+    "phase": "phase02",
+    "status": "healthy",
+    "raw_seen": 0,
+    "normalized_written": 0,
+    "dlq_written": 0,
+    "last_error": null
+}
+--- port 8082 ---
+{
+    "service": "layer2-enrichment",
+    "phase": "phase03",
+    "status": "healthy",
+    "normalized_seen": 0,
+    "enriched_written": 0,
+    "indexed_events": 0,
+    "last_error": null
+}
+--- port 8083 ---
+{
+    "service": "layer2-threat-intel",
+    "phase": "phase03",
+    "status": "healthy",
+    "enriched_seen": 0,
+    "matches_written": 0,
+    "last_error": null
+}
+--- port 8084 ---
+{
+    "service": "layer3-detection",
+    "phase": "phase04",
+    "status": "healthy",
+    "enriched_seen": 0,
+    "detections_written": 0,
+    "alerts_written": 0,
+    "last_error": null
+}
+--- port 8085 ---
+{
+    "service": "layer3-risk",
+    "phase": "phase04",
+    "status": "healthy",
+    "alerts_seen": 0,
+    "risk_written": 0,
+    "last_error": null
+}
+--- port 8086 ---
+{
+    "schema_version": "raqeeb.xai.service_health.v1",
+    "service": "layer3-xai",
+    "phase": "phase05",
+    "status": "healthy",
+    "input_topic": "ml.findings",
+    "opensearch_index": "sec-xai-000001",
+    "ml_findings_seen": 0,
+    "explanations_written": 0,
+    "last_explanation_id": null,
+    "last_finding_id": null,
+    "last_error": null
+}
+--- port 8087 ---
+{
+    "schema_version": "raqeeb.ml.service_health.v1",
+    "service": "layer3-ml",
+    "phase": "phase05",
+    "status": "healthy",
+    "model_loaded": true,
+    "model_name": "raqeeb_isolation_forest",
+    "model_version": "0.5.0-iforest",
+    "input_topic": "enriched.security",
+    "output_topic": "ml.findings",
+    "opensearch_index": "sec-ml-000001",
+    "enriched_seen": 0,
+    "findings_written": 0,
+    "findings_published": 0,
+    "last_finding_id": null,
+    "last_error": null
+}

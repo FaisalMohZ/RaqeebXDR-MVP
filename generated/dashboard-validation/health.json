@@ -1,0 +1,6 @@
+{
+    "service": "dashboard-api",
+    "status": "healthy",
+    "phase": "phase01",
+    "schema_version": "raqeeb.health.v1"
+}

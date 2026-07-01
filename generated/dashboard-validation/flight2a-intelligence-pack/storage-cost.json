@@ -1,0 +1,163 @@
+{
+    "schema_version": "raqeeb.storage.cost_optimization.summary.v1",
+    "phase": "flight2a",
+    "status": "ready",
+    "generated_at": "2026-06-24T06:25:54.505258Z",
+    "security_index_count": 23,
+    "total_docs": 378,
+    "total_store_bytes": 1062781,
+    "hot_days": 30,
+    "warm_days": 180,
+    "cold_days": 365,
+    "tiers": {
+        "hot": "OpenSearch recent searchable data for active SOC triage.",
+        "warm": "Lower-cost searchable data for investigations and compliance lookback.",
+        "cold": "MinIO/S3-style object archive for long-term retention and evidence packages."
+    },
+    "recommendations": [
+        "Keep alerts, cases, evidence, governance, compliance, and ML feedback longer than noisy raw telemetry.",
+        "Move verbose events from hot to warm after the active investigation period.",
+        "Use suppression and false-positive feedback to reduce future alert volume.",
+        "Use lifecycle snapshots to defend retention cost decisions to a CISO."
+    ],
+    "indices": [
+        {
+            "index": "sec-xai-000001",
+            "docs": 23,
+            "store_bytes": 102787,
+            "retention_class": "hot_to_warm_candidate"
+        },
+        {
+            "index": "sec-detections-000001",
+            "docs": 21,
+            "store_bytes": 103166,
+            "retention_class": "hot_to_warm_candidate"
+        },
+        {
+            "index": "sec-actions-000001",
+            "docs": 11,
+            "store_bytes": 7695,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-alerts-000001",
+            "docs": 21,
+            "store_bytes": 63290,
+            "retention_class": "governance_long_retention"
+        },
+        {
+            "index": "sec-cases-000001",
+            "docs": 7,
+            "store_bytes": 17366,
+            "retention_class": "governance_long_retention"
+        },
+        {
+            "index": "sec-suppressed-000001",
+            "docs": 0,
+            "store_bytes": 208,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-lifecycle-000001",
+            "docs": 5,
+            "store_bytes": 31243,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-audit-000001",
+            "docs": 103,
+            "store_bytes": 66972,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-reports-000001",
+            "docs": 0,
+            "store_bytes": 208,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-source-health-000001",
+            "docs": 1,
+            "store_bytes": 7614,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-ti-matches-000001",
+            "docs": 21,
+            "store_bytes": 83095,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-ml-feedback-000001",
+            "docs": 4,
+            "store_bytes": 11781,
+            "retention_class": "governance_long_retention"
+        },
+        {
+            "index": "sec-risk-000001",
+            "docs": 21,
+            "store_bytes": 122342,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-approvals-000001",
+            "docs": 10,
+            "store_bytes": 22658,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-dlq-000001",
+            "docs": 36,
+            "store_bytes": 68781,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-events-000001",
+            "docs": 24,
+            "store_bytes": 117254,
+            "retention_class": "hot_to_warm_candidate"
+        },
+        {
+            "index": "sec-workflow-000001",
+            "docs": 0,
+            "store_bytes": 208,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-governance-000001",
+            "docs": 33,
+            "store_bytes": 57362,
+            "retention_class": "governance_long_retention"
+        },
+        {
+            "index": "sec-evidence-000001",
+            "docs": 6,
+            "store_bytes": 22125,
+            "retention_class": "governance_long_retention"
+        },
+        {
+            "index": "sec-compliance-000001",
+            "docs": 5,
+            "store_bytes": 36038,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-ml-000001",
+            "docs": 24,
+            "store_bytes": 109751,
+            "retention_class": "hot_to_warm_candidate"
+        },
+        {
+            "index": "sec-suppressions-000001",
+            "docs": 2,
+            "store_bytes": 10629,
+            "retention_class": "standard_security_index"
+        },
+        {
+            "index": "sec-nlp-000001",
+            "docs": 0,
+            "store_bytes": 208,
+            "retention_class": "standard_security_index"
+        }
+    ]
+}

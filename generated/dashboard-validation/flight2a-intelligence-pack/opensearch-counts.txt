@@ -1,0 +1,50 @@
+--- sec-reports-000001 ---
+{
+    "count": 8,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-ml-feedback-000001 ---
+{
+    "count": 5,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-suppressions-000001 ---
+{
+    "count": 2,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-xai-000001 ---
+{
+    "count": 23,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}
+--- sec-ml-000001 ---
+{
+    "count": 24,
+    "_shards": {
+        "total": 1,
+        "successful": 1,
+        "skipped": 0,
+        "failed": 0
+    }
+}

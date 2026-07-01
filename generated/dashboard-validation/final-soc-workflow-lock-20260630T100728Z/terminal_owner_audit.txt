@@ -1,0 +1,5 @@
+ bad_l2_terminal_owner_rows 
+----------------------------
+                          0
+(1 row)
+

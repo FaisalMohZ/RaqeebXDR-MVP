@@ -1,0 +1,5 @@
+        case_id        |   source_alert_id   |       status        |  assigned_to  |          updated_at           | version 
+-----------------------+---------------------+---------------------+---------------+-------------------------------+---------
+ CASE-a4d1470545504046 | RXDR-ALERT-1131FDCF | pending_lead_review | l1-analyst-01 | 2026-06-28 03:11:36.405624+00 |       1
+(1 row)
+

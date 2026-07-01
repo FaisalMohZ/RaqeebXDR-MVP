@@ -1,0 +1,68 @@
+{
+    "schema_version": "raqeeb.case.list.v1",
+    "phase": "phase07",
+    "service": "dashboard-api",
+    "count": 4,
+    "cases": [
+        {
+            "case_id": "CASE-0909f28a4a639bab",
+            "status": "open",
+            "assigned_to": "l1-analyst-01",
+            "severity": "high",
+            "title": "Investigation for RXDR-ALERT-AA963AAA",
+            "priority": "high",
+            "source_alert_id": "RXDR-ALERT-AA963AAA",
+            "created_at": "2026-06-23T06:41:37.604370Z",
+            "updated_at": "2026-06-23T06:44:01.246432Z",
+            "version": 2,
+            "alert_count": 1,
+            "evidence_count": 1,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-67f09f7b25d13efc",
+            "status": "open",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "title": "phase12-core-dashboard-validation-20260623T050538Z validation case",
+            "priority": "high",
+            "source_alert_id": "RXDR-ALERT-3D59C194",
+            "created_at": "2026-06-21T04:30:12.284137Z",
+            "updated_at": "2026-06-23T06:43:16.959708Z",
+            "version": 5,
+            "alert_count": 1,
+            "evidence_count": 2,
+            "note_count": 2
+        },
+        {
+            "case_id": "CASE-4247daea5f574f56",
+            "status": "open",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "title": "2",
+            "priority": "high",
+            "source_alert_id": "RXDR-ALERT-90C20A8C",
+            "created_at": "2026-06-22T11:14:48.600649Z",
+            "updated_at": "2026-06-22T11:31:00.795680Z",
+            "version": 7,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        },
+        {
+            "case_id": "CASE-44944bbe77c9a47f",
+            "status": "open",
+            "assigned_to": "soc-lead-01",
+            "severity": "high",
+            "title": "new2",
+            "priority": "low",
+            "source_alert_id": "RXDR-ALERT-DD16171A",
+            "created_at": "2026-06-22T11:25:56.954640Z",
+            "updated_at": "2026-06-22T11:25:56.954640Z",
+            "version": 1,
+            "alert_count": 1,
+            "evidence_count": 0,
+            "note_count": 0
+        }
+    ]
+}

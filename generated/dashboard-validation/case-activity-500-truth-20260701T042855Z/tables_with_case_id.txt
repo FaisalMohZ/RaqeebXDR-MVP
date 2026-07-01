@@ -1,0 +1,14 @@
+       table_name       | column_name | data_type 
+------------------------+-------------+-----------
+ case_alerts            | case_id     | text
+ case_evidence          | case_id     | text
+ case_evidence_registry | case_id     | text
+ case_workflow_state    | case_id     | text
+ ml_feedback_queue      | case_id     | text
+ response_actions       | case_id     | text
+ response_approvals     | case_id     | text
+ response_governance    | case_id     | text
+ soc_lead_return_notes  | case_id     | text
+ soc_lead_reviews       | case_id     | text
+(10 rows)
+

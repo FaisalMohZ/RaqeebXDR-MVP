@@ -1,0 +1,1462 @@
+
+---- function syncOriginalSelection line=2497 ----
+        margin: 8px 0;
+      }
+
+      #rxdr-buyer-result {
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 150px;
+        overflow: auto;
+        background: #050d19;
+        border: 1px solid #244b7b;
+        border-radius: 10px;
+        padding: 9px;
+        margin-top: 8px;
+        font-size: 11px;
+      }
+
+      .rxdr-buyer-hide-old-soc {
+        display: none !important;
+      }
+
+      @media (max-width: 1200px) {
+        #rxdr-buyer-soc-workbench .rxdr-layout {
+          grid-template-columns: 1fr;
+        }
+        #rxdr-buyer-soc-workbench .rxdr-counts {
+          grid-template-columns: repeat(2, minmax(110px, 1fr));
+        }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function findSmallBlockContaining(a, b) {
+    var all = Array.prototype.slice.call(document.querySelectorAll("section, aside, article, div"));
+    var candidates = all.filter(function (el) {
+      if (el.closest("#rxdr-buyer-soc-workbench")) return false;
+      if (el === document.body) return false;
+      var t = el.innerText || "";
+      if (t.indexOf(a) < 0) return false;
+      if (b && t.indexOf(b) < 0) return false;
+      return true;
+    });
+
+    candidates.sort(function (x, y) {
+      return (x.innerText || "").length - (y.innerText || "").length;
+    });
+
+    return candidates[0] || null;
+  }
+
+  function hideOldSocCards() {
+    if (!isSocQueuePage()) return;
+
+    var alertBlock = findSmallBlockContaining("ALERT QUEUE", "SEVERITY");
+    var workflowBlock = findSmallBlockContaining("SELECTED ALERT WORKFLOW", "Assign to Current Analyst");
+
+    if (alertBlock) alertBlock.classList.add("rxdr-buyer-hide-old-soc");
+    if (workflowBlock) workflowBlock.classList.add("rxdr-buyer-hide-old-soc");
+  }
+
+  function syncOriginalSelection(alertId) {
+    if (!alertId) return;
+
+    selectedAlert = alertId;
+
+    // RXDR FIX 7:
+    // Do not click hidden old rows. That caused stale re-renders and slow/bouncy UI.
+    // The native selected-alert bridge and localStorage are enough to keep Investigation/Case sections aligned.
+    localStorage.setItem("rxdr.buyer.alert", alertId);
+    localStorage.setItem("rxdr.selected.alert", alertId);
+    localStorage.setItem("rxdr.main.selectedAlert", alertId);
+    localStorage.setItem("rxdr.safe.main.alert", alertId);
+    localStorage.setItem("rxdr.final.selectedAlert", alertId);
+    localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+    localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+  }
+
+  function ensurePanel() {
+    if (!isSocQueuePage()) return null;
+
+    installStyle();
+
+    var panel = document.getElementById("rxdr-buyer-soc-workbench");
+    if (panel) return panel;
+
+    panel = document.createElement("div");
+    panel.id = "rxdr-buyer-soc-workbench";
+
+    var h = findSocHeading();
+    if (h && h.parentNode) {
+      var after = h;
+      if (h.nextElementSibling && /select|assign|investigate/i.test(h.nextElementSibling.innerText || "")) {
+        after = h.nextElementSibling;
+      }
+      after.parentNode.insertBefore(panel, after.nextSibling);
+    } else {
+      document.body.prepend(panel);
+    }
+
+    return panel;
+  }
+
+    function rxdrStatusOf(a) {
+      return String(
+        (a && (a.workflow_status || a.status || (a.authoritative_workflow && a.authoritative_workflow.status))) ||
+        ""
+      ).trim().toLowerCase();
+    }
+
+    function rxdrIsClosed(a) {
+      var st = rxdrStatusOf(a);
+      var raw = String((a && (a.raw_status || (a.authoritative_workflow && a.authoritative_workflow.raw_status))) || "").trim().toLowerCase();
+      var decision = String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+
+      return st === "resolved" ||
+             st === "false_positive" ||
+             st === "closed" ||
+             st === "closed_approved" ||
+             st === "closed_false_positive" ||
+             st === "archived_duplicate" ||
+             raw === "resolved" ||
+             raw === "false_positive" ||
+             decision === "approved" ||
+             decision === "closure_approved" ||
+             decision === "false_positive_approved";
+    }
+
+    function rxdrIsSubmitted(a) {
+      var st = rxdrStatusOf(a);
+      return Boolean(a && a.submitted_to_lead) ||
+             st === "pending_lead_review" ||
+             st === "pending_review" ||
+             st === "submitted" ||
+             st === "submitted_to_lead" ||
+             st === "closure_requested" ||
+             st === "false_positive_requested";
+    }
+
+    function rxdrIsOpenWork(a) {
+      return !rxdrIsClosed(a) && !rxdrIsSubmitted(a);
+    }
+
+    function rxdrQueueData() {
+      return (lastData && Array.isArray(lastData.queue)) ? lastData.queue : [];
+    }
+
+    function rxdrReviewData() {
+      return (lastData && Array.isArray(lastData.pending_reviews)) ? lastData.pending_reviews : [];
+    }
+
+    function rxdrUniqueAlertCount(items) {
+      var seen = {};
+      (items || []).forEach(function (x) {
+        var id = x.alert_id || x.display_id || x._id || x.id || "";
+        if (id) seen[id] = true;
+      });
+      return Object.keys(seen).length;
+    }
+
+    function rxdrCurrentView() {
+      if (!rxdrRoleView) {
+        rxdrRoleView = role === "soc_lead" ? "pending_review" : "active";
+      }
+      return rxdrRoleView;
+    }
+
+    function rxdrFilterQueue(q) {
+      q = q || [];
+      var view = rxdrCurrentView();
+
+      if (view === "all") return q;
+      if (view === "closed") return q.filter(rxdrIsClosed);
+      if (view === "submitted" || view === "pending_review") return q.filter(rxdrIsSubmitted);
+      if (view === "open_work" || view === "active") return q.filter(rxdrIsOpenWork);
+
+      return q.filter(function (a) {
+        return !rxdrIsClosed(a);
+      });
+    }
+
+    
+  // RXDR FIX 19A canonical SOC workflow helpers START
+  function rxdr19AlertId(a) {
+    return String((a && (a.alert_id || a.display_id || a._id || a.id)) || "").trim();
+  }
+
+  function rxdr19UniqueRows(rows) {
+    var seen = {};
+    var out = [];
+
+    (rows || []).forEach(function (row) {
+      if (!row || typeof row !== "object") return;
+
+      var id = rxdr19AlertId(row);
+      if (!id || seen[id]) return;
+
+      seen[id] = true;
+      out.push(row);
+    });
+
+    return out;
+  }
+
+  function rxdr19Status(a) {
+    var aw = (a && a.authoritative_workflow) || {};
+    return String((a && (aw.status || a.workflow_status || a.status)) || "").trim().toLowerCase();
+  }
+
+  function rxdr19RawStatus(a) {
+    var aw = (a && a.authoritative_workflow) || {};
+    return String((a && (aw.raw_status || a.raw_status)) || "").trim().toLowerCase();
+  }
+
+  function rxdr19Decision(a) {
+    return String((a && (a.decision || a.review_decision || a.lead_decision)) || "").trim().toLowerCase();
+  }
+
+  function rxdr19Assigned(a) {
+    return String((a && (a.assigned_to || a.assigned || a.assignee)) || "unassigned").trim();
+  }
+
+  function rxdr19OwnerQueue(a) {
+    return String((a && (((a.routing || {}).recommended_queue) || a.queue || a.resolved_by_role)) || "").trim();
+  }
+
+  function rxdr19LockText(a) {
+    var aw = (a && a.authoritative_workflow) || {};
+
+    // Authoritative workflow lock must win even when it is intentionally empty.
+    // Otherwise stale top-level "submitted to lead" locks keep returned alerts in Submitted.
+    if (a && Object.prototype.hasOwnProperty.call(a, "authoritative_workflow") && aw && Object.prototype.hasOwnProperty.call(aw, "lock")) {
+      return String(aw.lock || "").trim().toLowerCase();
+    }
+
+    return String((a && (a.lock_reason || a.lock)) || "").trim().toLowerCase();
+  }
+
+  function rxdr19IsPendingReview(a) {
+    var st = rxdr19Status(a);
+    var lock = rxdr19LockText(a);
+
+
+---- function selectAlert line=997 ----
+      const cards = [
+        ["Open Alerts", soc.count ?? "Unavailable", `${high} high severity`, "bad"],
+        ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
+        ["Governed Actions", actions.count ?? "Unavailable", "human-approved simulated response", "info"],
+        ["Compliance Score", latestCompliance.score ?? "Unavailable", `${latestCompliance.passed_controls ?? 0} controls passed`, "good"],
+        ["Lifecycle Indices", lifecycle.count ?? "Unavailable", `${lifecycle.total_docs ?? "?"} docs`, "info"],
+        ["Storage Footprint", lifecycle.total_store_bytes ?? "Unavailable", "OpenSearch store bytes", "info"],
+        ["Connectors", connectorCount || "Unavailable", "connector health records", "good"],
+        ["Tuning/Suppressions", `${tuningCount}/${suppressionCount}`, "recommendations / rules", "warn"]
+      ];
+
+      setHtml("executive-cards", cards.map(([title, value, sub, kind]) => `
+        <article class="card">
+          <h3>${esc(title)}</h3>
+          <div class="metric">${esc(value)}</div>
+          <div class="muted">${esc(sub)}</div>
+          <div style="margin-top:10px">${badge(kind, kind)}</div>
+        </article>
+      `).join(""));
+
+      setHtml("executive-summary", kv([
+        ["Alerts", soc.count ?? soc._error ?? "Unavailable"],
+        ["Cases", cases.count ?? cases._error ?? "Unavailable"],
+        ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
+        ["Compliance evaluations", compliance.count ?? compliance._error ?? "Unavailable"],
+        ["Lifecycle indices", lifecycle.count ?? lifecycle._error ?? "Unavailable"],
+        ["Tuning recommendations", tuningCount],
+        ["Suppression rules", suppressionCount]
+      ]));
+
+      setHtml("executive-alerts", table(alerts.slice(0, 5), [
+        { label: "Alert", value: a => a.display_id },
+        { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+        { label: "Rule", value: a => a.rule_name },
+        { label: "Risk", value: a => a.risk_score ?? "" }
+      ], "No alerts returned."));
+    }
+
+    async function loadSoc() {
+      try {
+        const data = await get("/api/soc/workbench?limit=25");
+        state.alerts = data.alerts || [];
+        setHtml("soc-table", table(state.alerts, [
+          { label: "Alert", value: a => a.display_id },
+          { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+          { label: "Risk", value: a => a.risk_score ?? "" },
+          { label: "Rule", value: a => a.rule_name },
+          { label: "MITRE", value: a => a.mitre?.technique || "" },
+          { label: "Workflow", value: a => a.workflow?.status || a.status || "" },
+          { label: "Assigned", value: a => a.workflow?.assigned_to || "unassigned" }
+        ], "No alerts returned."));
+
+        document.querySelectorAll("#soc-table tr.clickable").forEach(row => {
+          row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+        });
+      } catch (error) {
+        setHtml("soc-table", errorBox("SOC Workbench", error));
+      }
+    }
+
+    async function selectAlert(displayId) {
+      state.selectedAlertId = displayId;
+      const alert = state.alerts.find(a => a.display_id === displayId) || {};
+      setHtml("selected-alert-box", kv([
+        ["Selected Alert", displayId],
+        ["Rule", alert.rule_name || ""],
+        ["Severity", alert.severity || ""],
+        ["MITRE", alert.mitre?.technique || ""],
+        ["Workflow", alert.workflow?.status || alert.status || ""],
+        ["Assigned", alert.workflow?.assigned_to || "unassigned"]
+      ]));
+      toast(`Selected alert ${displayId}`);
+      await loadInvestigation();
+    }
+
+    async function loadInvestigation() {
+      const id = state.selectedAlertId;
+      if (!id) {
+        setHtml("investigation-context", emptyBox("Select an alert from SOC Analyst Queue first."));
+        setText("investigation-raw", "No alert selected.");
+        return;
+      }
+
+      const alert = state.alerts.find(a => a.display_id === id) || {};
+      try {
+        const workflow = await safe(`/api/workflow/alerts/${encodeURIComponent(id)}`, {});
+        // RXDR FIX 4 visible authoritative workflow
+        // The SOC queue may carry stale alert.status. The selected-alert context is authoritative.
+        // RXDR FIX 6 investigation effective workflow status
+        const rxdrFix6ResolvedAlertId =
+          alert?.display_id ||
+          alert?.alert_id ||
+          alert?._id ||
+          state.selectedAlertId ||
+          localStorage.getItem("rxdr.selected.alert") ||
+          localStorage.getItem("rxdr.main.selectedAlert") ||
+          localStorage.getItem("rxdr.buyer.alert") ||
+          "";
+
+        const rxdrFix6SelectedContext = rxdrFix6ResolvedAlertId
+          ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix6ResolvedAlertId)}`).catch(() => ({}))
+          : {};
+
+        const rxdrFix6CaseContext = rxdrFix6SelectedContext.case_context || {};
+        const rxdrFix6Workflow = rxdrFix6CaseContext.workflow || {};
+        const rxdrFix6Case = rxdrFix6CaseContext.case || {};
+        const rxdrFix6Reviews = rxdrFix6CaseContext.reviews || [];
+
+        // RXDR FIX 7:
+        // Snapshot from the selected SOC Role Workflow row. This is the fastest source
+        // for intermediate workflow states such as investigating and escalated_to_l2.
+        let rxdrFix7QueueSnapshot = {};
+        try {
+          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+          rxdrFix7QueueSnapshot = rawSnap ? JSON.parse(rawSnap) : {};
+          const snapId =
+            rxdrFix7QueueSnapshot.__rxdr_selected_alert_id ||
+            rxdrFix7QueueSnapshot.alert_id ||
+            rxdrFix7QueueSnapshot.display_id ||
+            rxdrFix7QueueSnapshot._id ||
+            rxdrFix7QueueSnapshot.id ||
+            "";
+
+          if (snapId !== rxdrFix6ResolvedAlertId) {
+            rxdrFix7QueueSnapshot = {};
+          }
+        } catch (e) {
+          rxdrFix7QueueSnapshot = {};
+        }
+
+        function rxdrFix6Norm(v) {
+          return String(v || "").trim().toLowerCase();
+        }
+
+        function rxdrFix6FirstNonEmpty(values) {
+          for (const v of values) {
+            if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+          }
+          return "";
+        }
+
+        const rxdrFix6RawWorkflowStatus = rxdrFix6FirstNonEmpty([
+          rxdrFix7QueueSnapshot.workflow_status,
+          rxdrFix7QueueSnapshot.status,
+          rxdrFix7QueueSnapshot.authoritative_workflow?.status,
+          workflow.status,
+          workflow.workflow?.status,
+          alert.workflow?.status,
+          alert.status,
+          alert.source?.status
+        ]);
+
+        const rxdrFix6RawAssignedTo = rxdrFix6FirstNonEmpty([
+          rxdrFix7QueueSnapshot.assigned_to,
+          rxdrFix7QueueSnapshot.assigned,
+          rxdrFix7QueueSnapshot.assignee,
+          rxdrFix7QueueSnapshot.authoritative_workflow?.assigned_to,
+          workflow.assigned_to,
+          workflow.workflow?.assigned_to,
+          alert.workflow?.assigned_to,
+          alert.assigned_to,
+          alert.assigned,
+          alert.assignee
+        ]);
+
+        const rxdrFix6ContextStatus = rxdrFix6FirstNonEmpty([
+          rxdrFix6Workflow.status,
+          rxdrFix6Case.status
+        ]);
+
+        const rxdrFix6ContextAssignedTo = rxdrFix6FirstNonEmpty([
+          rxdrFix6Workflow.assigned_to,
+          rxdrFix6Case.assigned_to
+        ]);
+
+        const rxdrFix6HasCase =
+          Boolean(rxdrFix6CaseContext.case_exists) ||
+          Boolean(rxdrFix6CaseContext.case_id) ||
+          Boolean(rxdrFix6Case.case_id) ||
+          Boolean(rxdrFix6Workflow.case_id);
+
+        const rxdrFix6HasPendingLeadReview = rxdrFix6Reviews.some(r => {
+          const reviewStatus = rxdrFix6Norm(r.review_status);
+          const decision = rxdrFix6Norm(r.decision);
+          return reviewStatus === "pending_review" ||
+                 decision === "closure_requested" ||
+                 decision === "false_positive_requested";
+        });
+
+        const rxdrFix6HasApprovedLeadReview = rxdrFix6Reviews.some(r => {
+          return rxdrFix6Norm(r.review_status) === "approved";
+        });
+
+        function rxdrFix6EffectiveStatus() {
+          const raw = rxdrFix6Norm(rxdrFix6RawWorkflowStatus);
+          const ctx = rxdrFix6Norm(rxdrFix6ContextStatus);
+
+          // SOC Lead review overrides stale raw workflow values.
+          if (rxdrFix6HasPendingLeadReview || ctx === "pending_lead_review") {
+            return "pending_lead_review";
+          }
+
+          // Final states only after SOC Lead approval/context.
+          if (rxdrFix6HasApprovedLeadReview && (ctx === "resolved" || ctx === "false_positive")) {
+            return ctx;
+          }
+
+          if (ctx === "closed_approved") return "resolved";
+          if (ctx === "closed_false_positive") return "false_positive";
+
+          // Important fix:
+          // If selected-alert context only defaults to "new" but raw workflow says investigating/escalated,
+          // the analyst workflow state is more useful for Workbench.
+          if ((!rxdrFix6HasCase || ctx === "new" || ctx === "open" || ctx === "") && raw && raw !== "new") {
+            if (raw === "resolved" && !rxdrFix6HasApprovedLeadReview) {
+              return "pending_lead_review";
+            }
+            return raw;
+          }
+
+          if (ctx) return ctx;
+          if (raw) return raw;
+          return "new";
+        }
+
+        function rxdrFix6EffectiveAssignedTo() {
+          const rawAssigned = String(rxdrFix6RawAssignedTo || "").trim();
+          const ctxAssigned = String(rxdrFix6ContextAssignedTo || "").trim();
+          const status = rxdrFix6Norm(rxdrFix6EffectiveStatus());
+
+          if (ctxAssigned && ctxAssigned.toLowerCase() !== "unassigned") {
+            // If context is only default L1 but raw workflow clearly shows L2, keep L2.
+            if (
+              ctxAssigned === "l1-analyst-01" &&
+              rawAssigned.toLowerCase().indexOf("l2") === 0 &&
+              (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0 || status === "investigating")
+            ) {
+              return rawAssigned;
+            }
+            return ctxAssigned;
+          }
+
+---- rxdrFix9RenderInvestigation line=3617 ----
+
+    try {
+      var data = await getJson(
+        apiBase() + "/api/soc/role-workflow/alerts/" + encodeURIComponent(alertBefore) + "/action",
+        {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        }
+      );
+
+      var elapsed = Date.now() - started;
+
+      if (result) {
+        result.textContent = JSON.stringify({
+          action: action,
+          alert_id: alertBefore,
+          elapsed_ms: elapsed,
+          result: data
+        }, null, 2);
+      }
+
+      var terminalLeadDecision =
+        action === "lead_approve_closure" ||
+        action === "lead_approve_false_positive";
+
+      if (terminalLeadDecision) {
+        selectedAlert = "";
+        selectedReviewType = "";
+        localStorage.removeItem("rxdr.buyer.alert");
+        localStorage.removeItem("rxdr.buyer.reviewType");
+        localStorage.removeItem("rxdr.selected.alert.workflow_snapshot");
+        await loadRole();
+        return;
+      }
+
+      // Reload queue once, then keep the same alert selected.
+      await loadRole();
+
+      selectedAlert = alertBefore;
+      syncOriginalSelection(alertBefore);
+
+      try {
+        var q = (lastData && (lastData.queue || lastData.alerts || lastData.items)) || [];
+        var selectedRow = q.find(function (a) {
+          var id = a.alert_id || a.display_id || a._id || a.id || "";
+          return id === alertBefore;
+        }) || {};
+
+        if (selectedRow && Object.keys(selectedRow).length) {
+          selectedRow.__rxdr_selected_alert_id = alertBefore;
+          selectedRow.__rxdr_selected_role = role;
+          selectedRow.__rxdr_selected_at = new Date().toISOString();
+          localStorage.setItem("rxdr.selected.alert.workflow_snapshot", JSON.stringify(selectedRow));
+        }
+      } catch (e) {}
+
+      render();
+
+      // Refresh Workbench after the action completes, not during the button click.
+      if (window.rxdrFix9RenderInvestigation) {
+        setTimeout(function () {
+          window.rxdrFix9RenderInvestigation();
+        }, 150);
+      }
+    } catch (e) {
+      if (result) result.textContent = String(e);
+      alert(String(e));
+    } finally {
+      window.rxdrRoleActionInFlight = false;
+    }
+  }
+
+  document.addEventListener("click", function (ev) {
+    // RXDR FIX 11:
+    // Action buttons should run actions only. They must not also trigger row-selection bridges.
+    var rxdrFix11ActionButton = ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action]");
+    if (rxdrFix11ActionButton) {
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      if (window.rxdrRoleActionInFlight) return;
+
+      var rxdrFix11Action = rxdrFix11ActionButton.getAttribute("data-buyer-action");
+      if (rxdrFix11Action) runAction(rxdrFix11Action);
+      return;
+    }
+
+    // RXDR FIX 8: action buttons must run actions only, not also row selection.
+    var actionBtn = ev.target.closest("[data-buyer-action]");
+    if (actionBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+
+      if (actionBtn.disabled || window.rxdrBuyerActionInFlight) return;
+
+      var action = actionBtn.getAttribute("data-buyer-action");
+      if (action) runAction(action);
+      return;
+    }
+
+    var viewBtn = ev.target.closest("[data-buyer-view]");
+    if (viewBtn) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      rxdrRoleView = viewBtn.getAttribute("data-buyer-view") || (role === "soc_lead" ? "pending_review" : "active");
+      localStorage.setItem("rxdr.buyer.view." + role, rxdrRoleView);
+      render();
+      return;
+    }
+
+    var roleBtn = ev.target.closest("[data-buyer-role]");
+    if (roleBtn) {
+      setRole(roleBtn.getAttribute("data-buyer-role"));
+      return;
+    }
+
+    var refreshBtn = ev.target.closest("[data-buyer-refresh]");
+    if (refreshBtn) {
+      loadRole();
+      return;
+    }
+
+    var selectBtn = ev.target.closest("[data-buyer-select]");
+    if (selectBtn) {
+      selectAlert(
+        selectBtn.getAttribute("data-buyer-select"),
+        selectBtn.getAttribute("data-buyer-review") || ""
+      );
+      return;
+    }
+
+    var row = ev.target.closest("[data-buyer-alert]");
+    if (row) {
+      selectAlert(
+        row.getAttribute("data-buyer-alert"),
+        row.getAttribute("data-buyer-review") || ""
+      );
+      return;
+    }
+
+    var actionBtn = ev.target.closest("[data-buyer-action]");
+    if (actionBtn) {
+      runAction(actionBtn.getAttribute("data-buyer-action"));
+      return;
+    }
+
+    setTimeout(checkPage, 180);
+  }, true);
+
+  function checkPage() {
+    if (isSocQueuePage()) {
+      if (!document.getElementById("rxdr-buyer-soc-workbench")) {
+        loadRole();
+      } else {
+        hideOldSocCards();
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(checkPage, 500);
+    });
+  } else {
+    setTimeout(checkPage, 500);
+  }
+
+  setInterval(checkPage, 1000);
+})();
+</script>
+
+
+<script id="rxdr-case-governance-final-ui">
+/* RXDR Case Governance Final UI Glue */
+(function () {
+  function apiBase() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var api = params.get("api");
+      if (api) return api.replace(/\/$/, "");
+    } catch (e) {}
+    return "http://localhost:8080";
+  }
+
+  function esc(v) {
+    return String(v === undefined || v === null ? "" : v)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function getJson(url, options) {
+    var res = await fetch(url, options);
+    var text = await res.text();
+    var data = {};
+    try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {raw: text}; }
+    if (!res.ok) throw new Error(url + " HTTP " + res.status + ": " + text);
+    return data;
+  }
+
+  function currentPageTitle() {
+    var h = document.querySelector("h1");
+    return h ? (h.innerText || "").trim() : "";
+  }
+
+  function selectedAlert() {
+    return localStorage.getItem("rxdr.buyer.alert") ||
+           localStorage.getItem("rxdr.safe.main.alert") ||
+           localStorage.getItem("rxdr.main.selectedAlert") ||
+           localStorage.getItem("rxdr.selected.alert") ||
+           "";
+  }
+
+  function installStyle() {
+    if (document.getElementById("rxdr-case-gov-style")) return;
+
+    var style = document.createElement("style");
+    style.id = "rxdr-case-gov-style";
+    style.textContent = `
+      .rxdr-case-gov-panel {
+        margin: 12px 0 16px 0;
+        padding: 12px;
+        border: 1px solid #60a5fa;
+        border-radius: 12px;
+        background: #08182b;
+        color: #e7eefb;
+      }
+      .rxdr-case-gov-panel h3 {
+        margin: 0 0 8px 0;
+        font-size: 15px;
+      }
+      .rxdr-case-gov-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(110px, 1fr));
+        gap: 8px;
+        margin: 8px 0;
+      }
+      .rxdr-case-gov-card {
+        background: #0e233d;
+
+---- cases/by-alert line= ----
+
+---- selected-alert/context line=1037 ----
+        const data = await get("/api/soc/workbench?limit=25");
+        state.alerts = data.alerts || [];
+        setHtml("soc-table", table(state.alerts, [
+          { label: "Alert", value: a => a.display_id },
+          { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
+          { label: "Risk", value: a => a.risk_score ?? "" },
+          { label: "Rule", value: a => a.rule_name },
+          { label: "MITRE", value: a => a.mitre?.technique || "" },
+          { label: "Workflow", value: a => a.workflow?.status || a.status || "" },
+          { label: "Assigned", value: a => a.workflow?.assigned_to || "unassigned" }
+        ], "No alerts returned."));
+
+        document.querySelectorAll("#soc-table tr.clickable").forEach(row => {
+          row.addEventListener("click", () => selectAlert(row.dataset.rowId));
+        });
+      } catch (error) {
+        setHtml("soc-table", errorBox("SOC Workbench", error));
+      }
+    }
+
+    async function selectAlert(displayId) {
+      state.selectedAlertId = displayId;
+      const alert = state.alerts.find(a => a.display_id === displayId) || {};
+      setHtml("selected-alert-box", kv([
+        ["Selected Alert", displayId],
+        ["Rule", alert.rule_name || ""],
+        ["Severity", alert.severity || ""],
+        ["MITRE", alert.mitre?.technique || ""],
+        ["Workflow", alert.workflow?.status || alert.status || ""],
+        ["Assigned", alert.workflow?.assigned_to || "unassigned"]
+      ]));
+      toast(`Selected alert ${displayId}`);
+      await loadInvestigation();
+    }
+
+    async function loadInvestigation() {
+      const id = state.selectedAlertId;
+      if (!id) {
+        setHtml("investigation-context", emptyBox("Select an alert from SOC Analyst Queue first."));
+        setText("investigation-raw", "No alert selected.");
+        return;
+      }
+
+      const alert = state.alerts.find(a => a.display_id === id) || {};
+      try {
+        const workflow = await safe(`/api/workflow/alerts/${encodeURIComponent(id)}`, {});
+        // RXDR FIX 4 visible authoritative workflow
+        // The SOC queue may carry stale alert.status. The selected-alert context is authoritative.
+        // RXDR FIX 6 investigation effective workflow status
+        const rxdrFix6ResolvedAlertId =
+          alert?.display_id ||
+          alert?.alert_id ||
+          alert?._id ||
+          state.selectedAlertId ||
+          localStorage.getItem("rxdr.selected.alert") ||
+          localStorage.getItem("rxdr.main.selectedAlert") ||
+          localStorage.getItem("rxdr.buyer.alert") ||
+          "";
+
+        const rxdrFix6SelectedContext = rxdrFix6ResolvedAlertId
+          ? await get(`/api/selected-alert/context?alert_id=${encodeURIComponent(rxdrFix6ResolvedAlertId)}`).catch(() => ({}))
+          : {};
+
+        const rxdrFix6CaseContext = rxdrFix6SelectedContext.case_context || {};
+        const rxdrFix6Workflow = rxdrFix6CaseContext.workflow || {};
+        const rxdrFix6Case = rxdrFix6CaseContext.case || {};
+        const rxdrFix6Reviews = rxdrFix6CaseContext.reviews || [];
+
+        // RXDR FIX 7:
+        // Snapshot from the selected SOC Role Workflow row. This is the fastest source
+        // for intermediate workflow states such as investigating and escalated_to_l2.
+        let rxdrFix7QueueSnapshot = {};
+        try {
+          const rawSnap = localStorage.getItem("rxdr.selected.alert.workflow_snapshot");
+          rxdrFix7QueueSnapshot = rawSnap ? JSON.parse(rawSnap) : {};
+          const snapId =
+            rxdrFix7QueueSnapshot.__rxdr_selected_alert_id ||
+            rxdrFix7QueueSnapshot.alert_id ||
+            rxdrFix7QueueSnapshot.display_id ||
+            rxdrFix7QueueSnapshot._id ||
+            rxdrFix7QueueSnapshot.id ||
+            "";
+
+          if (snapId !== rxdrFix6ResolvedAlertId) {
+            rxdrFix7QueueSnapshot = {};
+          }
+        } catch (e) {
+          rxdrFix7QueueSnapshot = {};
+        }
+
+        function rxdrFix6Norm(v) {
+          return String(v || "").trim().toLowerCase();
+        }
+
+        function rxdrFix6FirstNonEmpty(values) {
+          for (const v of values) {
+            if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+          }
+          return "";
+        }
+
+        const rxdrFix6RawWorkflowStatus = rxdrFix6FirstNonEmpty([
+          rxdrFix7QueueSnapshot.workflow_status,
+          rxdrFix7QueueSnapshot.status,
+          rxdrFix7QueueSnapshot.authoritative_workflow?.status,
+          workflow.status,
+          workflow.workflow?.status,
+          alert.workflow?.status,
+          alert.status,
+          alert.source?.status
+        ]);
+
+        const rxdrFix6RawAssignedTo = rxdrFix6FirstNonEmpty([
+          rxdrFix7QueueSnapshot.assigned_to,
+          rxdrFix7QueueSnapshot.assigned,
+          rxdrFix7QueueSnapshot.assignee,
+          rxdrFix7QueueSnapshot.authoritative_workflow?.assigned_to,
+          workflow.assigned_to,
+          workflow.workflow?.assigned_to,
+          alert.workflow?.assigned_to,
+          alert.assigned_to,
+          alert.assigned,
+          alert.assignee
+        ]);
+
+        const rxdrFix6ContextStatus = rxdrFix6FirstNonEmpty([
+          rxdrFix6Workflow.status,
+          rxdrFix6Case.status
+        ]);
+
+        const rxdrFix6ContextAssignedTo = rxdrFix6FirstNonEmpty([
+          rxdrFix6Workflow.assigned_to,
+          rxdrFix6Case.assigned_to
+        ]);
+
+        const rxdrFix6HasCase =
+          Boolean(rxdrFix6CaseContext.case_exists) ||
+          Boolean(rxdrFix6CaseContext.case_id) ||
+          Boolean(rxdrFix6Case.case_id) ||
+          Boolean(rxdrFix6Workflow.case_id);
+
+        const rxdrFix6HasPendingLeadReview = rxdrFix6Reviews.some(r => {
+          const reviewStatus = rxdrFix6Norm(r.review_status);
+          const decision = rxdrFix6Norm(r.decision);
+          return reviewStatus === "pending_review" ||
+                 decision === "closure_requested" ||
+                 decision === "false_positive_requested";
+        });
+
+        const rxdrFix6HasApprovedLeadReview = rxdrFix6Reviews.some(r => {
+          return rxdrFix6Norm(r.review_status) === "approved";
+        });
+
+        function rxdrFix6EffectiveStatus() {
+          const raw = rxdrFix6Norm(rxdrFix6RawWorkflowStatus);
+          const ctx = rxdrFix6Norm(rxdrFix6ContextStatus);
+
+          // SOC Lead review overrides stale raw workflow values.
+          if (rxdrFix6HasPendingLeadReview || ctx === "pending_lead_review") {
+            return "pending_lead_review";
+          }
+
+          // Final states only after SOC Lead approval/context.
+          if (rxdrFix6HasApprovedLeadReview && (ctx === "resolved" || ctx === "false_positive")) {
+            return ctx;
+          }
+
+          if (ctx === "closed_approved") return "resolved";
+          if (ctx === "closed_false_positive") return "false_positive";
+
+          // Important fix:
+          // If selected-alert context only defaults to "new" but raw workflow says investigating/escalated,
+          // the analyst workflow state is more useful for Workbench.
+          if ((!rxdrFix6HasCase || ctx === "new" || ctx === "open" || ctx === "") && raw && raw !== "new") {
+            if (raw === "resolved" && !rxdrFix6HasApprovedLeadReview) {
+              return "pending_lead_review";
+            }
+            return raw;
+          }
+
+          if (ctx) return ctx;
+          if (raw) return raw;
+          return "new";
+        }
+
+        function rxdrFix6EffectiveAssignedTo() {
+          const rawAssigned = String(rxdrFix6RawAssignedTo || "").trim();
+          const ctxAssigned = String(rxdrFix6ContextAssignedTo || "").trim();
+          const status = rxdrFix6Norm(rxdrFix6EffectiveStatus());
+
+          if (ctxAssigned && ctxAssigned.toLowerCase() !== "unassigned") {
+            // If context is only default L1 but raw workflow clearly shows L2, keep L2.
+            if (
+              ctxAssigned === "l1-analyst-01" &&
+              rawAssigned.toLowerCase().indexOf("l2") === 0 &&
+              (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0 || status === "investigating")
+            ) {
+              return rawAssigned;
+            }
+            return ctxAssigned;
+          }
+
+          if (rawAssigned && rawAssigned.toLowerCase() !== "unassigned") {
+            return rawAssigned;
+          }
+
+          if (status.indexOf("l2") >= 0 || status.indexOf("escalated") >= 0) {
+            return "l2-analyst-01";
+          }
+
+          return "l1-analyst-01";
+        }
+
+        const rxdrFix4SelectedContext = rxdrFix6SelectedContext;
+        const rxdrFix4WorkflowStatus = rxdrFix6EffectiveStatus();
+        const rxdrFix4AssignedTo = rxdrFix6EffectiveAssignedTo();
+
+        setHtml("investigation-context", kv([
+          ["Alert", id],
+          ["Rule", alert.rule_name || "not loaded"],
+          ["Severity", alert.severity || "not loaded"],
+          ["Risk", alert.risk_score ?? "not loaded"],
+          ["MITRE", alert.mitre?.technique || "not loaded"],
+          ["Workflow Status", rxdrFix4WorkflowStatus],
+          ["Assigned To", rxdrFix4AssignedTo]
+        ]));
+        setText("investigation-raw", JSON.stringify({
+          alert,
+          workflow,
+          authoritative_selected_alert_context: rxdrFix4SelectedContext,
+          effective_workflow_decision: {
+            displayed_workflow_status: rxdrFix4WorkflowStatus,
+            displayed_assigned_to: rxdrFix4AssignedTo,
+            raw_workflow_status: rxdrFix6RawWorkflowStatus,
+            raw_assigned_to: rxdrFix6RawAssignedTo,
+            context_status: rxdrFix6ContextStatus,
+            context_assigned_to: rxdrFix6ContextAssignedTo,
+            has_case: rxdrFix6HasCase,
+            has_pending_lead_review: rxdrFix6HasPendingLeadReview,
+            has_approved_lead_review: rxdrFix6HasApprovedLeadReview,
+            selected_soc_queue_snapshot: rxdrFix7QueueSnapshot
+
+---- response/recommendations line= ----
+
+---- Case & Evidence line=418 ----
+
+    </style>
+
+
+<style id="rxdr-fix13e-view-tabs-style">
+  #rxdr-buyer-soc-workbench .rxdr-view-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0 12px 0;
+  }
+
+  #rxdr-buyer-soc-workbench .rxdr-view-tabs button {
+    border: 1px solid #315f96;
+    background: rgba(15, 32, 55, .86);
+    color: #e7eefb;
+    border-radius: 10px;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+
+  #rxdr-buyer-soc-workbench .rxdr-view-tabs button.active {
+    border-color: #60a5fa;
+    background: rgba(37, 99, 235, .65);
+  }
+</style>
+
+
+
+
+
+<style id="rxdr-soc-action-spacing-final">
+#rxdr-buyer-soc-workbench .rxdr-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#rxdr-buyer-soc-workbench .rxdr-actions button {
+  margin: 2px 0;
+}
+</style>
+
+</head>
+<body>
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Raqeeb XDR</h1>
+        <p>Intelligent Log Management and SOC/XDR Control Plane</p>
+        <div class="status-pill"><span class="dot"></span><span id="api-status">API checking</span></div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="active" data-view="demo">Demo Control</button>
+        <button data-view="executive">Executive Overview</button>
+        <button data-view="soc">SOC Analyst Queue</button>
+        <button data-view="investigation">Investigation Workbench</button>
+        <button data-view="cases">Case & Evidence</button>
+        <button data-view="response">Response Governance</button>
+        <button data-view="threat">Threat Intel & ML/XAI</button>
+        <button data-view="compliance">Compliance & Lifecycle</button>
+        <button data-view="platform">Platform Admin & Detection Ops</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <strong id="current-view-title">Demo Control</strong>
+          <div class="muted small">API: <span id="api-base-label"></span></div>
+        </div>
+        <select id="data-scope">
+          <option value="all">All Data</option>
+          <option value="demo">Demo Only</option>
+          <option value="real">Real Only</option>
+        </select>
+        <select id="active-role">
+          <option value="l1-analyst-01">SOC Analyst L1</option>
+          <option value="l2-analyst-01">SOC Analyst L2</option>
+          <option value="soc-lead-01">SOC Lead</option>
+          <option value="incident-commander-01">Incident Commander</option>
+          <option value="platform-admin-01">Platform Admin</option>
+        </select>
+        <select id="time-range">
+          <option value="24h">Last 24h</option>
+          <option value="1h">Last 1h</option>
+          <option value="7d">Last 7d</option>
+          <option value="30d">Last 30d</option>
+          <option value="all">All Time</option>
+        </select>
+        <button id="refresh-current">Refresh</button>
+      </section>
+
+      <section class="view active" id="view-demo">
+        <div class="hero">
+          <h2>Demo Control</h2>
+          <p>Run and validate the repeatable telemetry-to-response demo journey.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Demo Status</h3>
+            <div id="demo-status">Loading...</div>
+            <div class="actions">
+              <button id="demo-refresh">Refresh Status</button>
+              <button class="danger" id="demo-reset">Reset Demo Data</button>
+              <button id="demo-run-full">Run Full Demo</button>
+              <button class="secondary" id="demo-bruteforce">Run Brute Force</button>
+              <button class="secondary" id="demo-staging">Run Data Staging</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Pipeline Status</h3>
+            <div id="demo-pipeline">Loading...</div>
+          </article>
+
+          <article class="card" style="grid-column:1/-1">
+            <h3>Demo Action Output</h3>
+            <pre id="demo-output">No demo action executed from this browser session.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-executive">
+        <div class="hero">
+          <h2>Executive Overview</h2>
+          <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
+        </div>
+
+        <div class="grid four" id="executive-cards"></div>
+
+        <div class="grid two" style="margin-top:14px">
+          <article class="card">
+            <h3>Operational Summary</h3>
+            <div id="executive-summary"></div>
+          </article>
+          <article class="card">
+            <h3>Top Active Alerts</h3>
+            <div id="executive-alerts"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-soc">
+        <div class="hero">
+          <h2>SOC Analyst Queue</h2>
+          <p>Select, assign, investigate, and update alert workflow state.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Alert Queue</h3>
+            <div id="soc-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Alert Workflow</h3>
+            <div id="selected-alert-box" class="notice">No alert selected.</div>
+            <div class="form-row">
+              <button id="assign-alert">Assign to Current Analyst</button>
+              <button class="secondary" id="set-investigating">Set Investigating</button>
+            </div>
+            <div class="form-row">
+              <select id="alert-status">
+                <option value="new">new</option>
+                <option value="assigned">assigned</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="resolved">resolved</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-alert-status">Set Status</button>
+            </div>
+            <textarea id="alert-note" placeholder="Add analyst note"></textarea>
+            <div class="actions"><button id="add-alert-note">Add Note</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-investigation">
+        <div class="hero">
+          <h2>Investigation Workbench</h2>
+          <p>Deep context for the selected alert. Lineage is shown honestly as unavailable until the endpoint exists.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Selected Alert Context</h3>
+            <div id="investigation-context">No alert selected.</div>
+          </article>
+          <article class="card">
+            <h3>Lineage Status</h3>
+            <div class="notice">Current route inventory does not expose <strong>GET /api/lineage/alert/{alert_id}</strong>. This panel will not fake lineage.</div>
+          </article>
+          <article class="card" style="grid-column:1/-1">
+            <h3>Raw Alert / Workflow Detail</h3>
+            <pre id="investigation-raw">No alert selected.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-cases">
+        <div class="hero">
+          <h2>Case & Evidence</h2>
+          <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Cases</h3>
+            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+            <div id="cases-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Case</h3>
+            <div id="selected-case-box" class="notice">No case selected.</div>
+            <div class="form-row">
+              <select id="case-status">
+                <option value="open">open</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-case-status">Set Case Status</button>
+            </div>
+            <textarea id="case-note" placeholder="Add case note"></textarea>
+            <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+            <input id="evidence-title" placeholder="Evidence title">
+            <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+          </article>
+        </div>
+      </section>
+      <section class="view" id="view-response">
+        <div class="hero">
+          <h2>Response Governance</h2>
+
+---- Response Governance line=419 ----
+    </style>
+
+
+<style id="rxdr-fix13e-view-tabs-style">
+  #rxdr-buyer-soc-workbench .rxdr-view-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 10px 0 12px 0;
+  }
+
+  #rxdr-buyer-soc-workbench .rxdr-view-tabs button {
+    border: 1px solid #315f96;
+    background: rgba(15, 32, 55, .86);
+    color: #e7eefb;
+    border-radius: 10px;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+
+  #rxdr-buyer-soc-workbench .rxdr-view-tabs button.active {
+    border-color: #60a5fa;
+    background: rgba(37, 99, 235, .65);
+  }
+</style>
+
+
+
+
+
+<style id="rxdr-soc-action-spacing-final">
+#rxdr-buyer-soc-workbench .rxdr-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#rxdr-buyer-soc-workbench .rxdr-actions button {
+  margin: 2px 0;
+}
+</style>
+
+</head>
+<body>
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Raqeeb XDR</h1>
+        <p>Intelligent Log Management and SOC/XDR Control Plane</p>
+        <div class="status-pill"><span class="dot"></span><span id="api-status">API checking</span></div>
+      </div>
+
+      <nav class="nav" id="nav">
+        <button class="active" data-view="demo">Demo Control</button>
+        <button data-view="executive">Executive Overview</button>
+        <button data-view="soc">SOC Analyst Queue</button>
+        <button data-view="investigation">Investigation Workbench</button>
+        <button data-view="cases">Case & Evidence</button>
+        <button data-view="response">Response Governance</button>
+        <button data-view="threat">Threat Intel & ML/XAI</button>
+        <button data-view="compliance">Compliance & Lifecycle</button>
+        <button data-view="platform">Platform Admin & Detection Ops</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <section class="topbar">
+        <div>
+          <strong id="current-view-title">Demo Control</strong>
+          <div class="muted small">API: <span id="api-base-label"></span></div>
+        </div>
+        <select id="data-scope">
+          <option value="all">All Data</option>
+          <option value="demo">Demo Only</option>
+          <option value="real">Real Only</option>
+        </select>
+        <select id="active-role">
+          <option value="l1-analyst-01">SOC Analyst L1</option>
+          <option value="l2-analyst-01">SOC Analyst L2</option>
+          <option value="soc-lead-01">SOC Lead</option>
+          <option value="incident-commander-01">Incident Commander</option>
+          <option value="platform-admin-01">Platform Admin</option>
+        </select>
+        <select id="time-range">
+          <option value="24h">Last 24h</option>
+          <option value="1h">Last 1h</option>
+          <option value="7d">Last 7d</option>
+          <option value="30d">Last 30d</option>
+          <option value="all">All Time</option>
+        </select>
+        <button id="refresh-current">Refresh</button>
+      </section>
+
+      <section class="view active" id="view-demo">
+        <div class="hero">
+          <h2>Demo Control</h2>
+          <p>Run and validate the repeatable telemetry-to-response demo journey.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Demo Status</h3>
+            <div id="demo-status">Loading...</div>
+            <div class="actions">
+              <button id="demo-refresh">Refresh Status</button>
+              <button class="danger" id="demo-reset">Reset Demo Data</button>
+              <button id="demo-run-full">Run Full Demo</button>
+              <button class="secondary" id="demo-bruteforce">Run Brute Force</button>
+              <button class="secondary" id="demo-staging">Run Data Staging</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3>Pipeline Status</h3>
+            <div id="demo-pipeline">Loading...</div>
+          </article>
+
+          <article class="card" style="grid-column:1/-1">
+            <h3>Demo Action Output</h3>
+            <pre id="demo-output">No demo action executed from this browser session.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-executive">
+        <div class="hero">
+          <h2>Executive Overview</h2>
+          <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
+        </div>
+
+        <div class="grid four" id="executive-cards"></div>
+
+        <div class="grid two" style="margin-top:14px">
+          <article class="card">
+            <h3>Operational Summary</h3>
+            <div id="executive-summary"></div>
+          </article>
+          <article class="card">
+            <h3>Top Active Alerts</h3>
+            <div id="executive-alerts"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-soc">
+        <div class="hero">
+          <h2>SOC Analyst Queue</h2>
+          <p>Select, assign, investigate, and update alert workflow state.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Alert Queue</h3>
+            <div id="soc-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Alert Workflow</h3>
+            <div id="selected-alert-box" class="notice">No alert selected.</div>
+            <div class="form-row">
+              <button id="assign-alert">Assign to Current Analyst</button>
+              <button class="secondary" id="set-investigating">Set Investigating</button>
+            </div>
+            <div class="form-row">
+              <select id="alert-status">
+                <option value="new">new</option>
+                <option value="assigned">assigned</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="resolved">resolved</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-alert-status">Set Status</button>
+            </div>
+            <textarea id="alert-note" placeholder="Add analyst note"></textarea>
+            <div class="actions"><button id="add-alert-note">Add Note</button></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-investigation">
+        <div class="hero">
+          <h2>Investigation Workbench</h2>
+          <p>Deep context for the selected alert. Lineage is shown honestly as unavailable until the endpoint exists.</p>
+        </div>
+
+        <div class="grid two">
+          <article class="card">
+            <h3>Selected Alert Context</h3>
+            <div id="investigation-context">No alert selected.</div>
+          </article>
+          <article class="card">
+            <h3>Lineage Status</h3>
+            <div class="notice">Current route inventory does not expose <strong>GET /api/lineage/alert/{alert_id}</strong>. This panel will not fake lineage.</div>
+          </article>
+          <article class="card" style="grid-column:1/-1">
+            <h3>Raw Alert / Workflow Detail</h3>
+            <pre id="investigation-raw">No alert selected.</pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-cases">
+        <div class="hero">
+          <h2>Case & Evidence</h2>
+          <p>Create cases from selected alerts and preserve investigation evidence metadata.</p>
+        </div>
+
+        <div class="split">
+          <article class="card">
+            <h3>Cases</h3>
+            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+            <div id="cases-table">Loading...</div>
+          </article>
+
+          <article class="card">
+            <h3>Selected Case</h3>
+            <div id="selected-case-box" class="notice">No case selected.</div>
+            <div class="form-row">
+              <select id="case-status">
+                <option value="open">open</option>
+                <option value="investigating">investigating</option>
+                <option value="pending_review">pending_review</option>
+                <option value="closed">closed</option>
+              </select>
+              <button id="set-case-status">Set Case Status</button>
+            </div>
+            <textarea id="case-note" placeholder="Add case note"></textarea>
+            <div class="actions"><button id="add-case-note">Add Case Note</button></div>
+            <input id="evidence-title" placeholder="Evidence title">
+            <textarea id="evidence-description" placeholder="Evidence description"></textarea>
+            <div class="actions"><button id="add-evidence">Add Evidence Metadata</button></div>
+          </article>
+        </div>
+      </section>
+      <section class="view" id="view-response">
+        <div class="hero">
+          <h2>Response Governance</h2>
+          <p>Case-scoped human-approved simulated response. Cases originate from Case & Evidence. No destructive containment is executed.</p>

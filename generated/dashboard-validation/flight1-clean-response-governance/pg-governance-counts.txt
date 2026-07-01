@@ -1,0 +1,9 @@
+     table_name      | count 
+---------------------+-------
+ response_actions    |     9
+ response_approvals  |     6
+ response_governance |    18
+ case_evidence       |     6
+ workflow_notes      |     8
+(5 rows)
+

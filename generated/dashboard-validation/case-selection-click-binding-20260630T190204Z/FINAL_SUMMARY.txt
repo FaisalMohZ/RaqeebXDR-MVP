@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-selection-click-binding-20260630T190204Z
+checkpoint_ui=generated/stable-checkpoints/index.CASE_SELECTION_CLICK_BINDING_FIXED.20260630T190204Z.html
+status=PASS

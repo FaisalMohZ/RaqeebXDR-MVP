@@ -1,0 +1,8 @@
+sec-events-000001 3
+sec-detections-000001 3
+sec-alerts-000001 3
+sec-risk-000001 3
+sec-ti-matches-000001 3
+sec-ml-000001 3
+sec-xai-000001 3
+sec-dlq-000001 0

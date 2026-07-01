@@ -1,0 +1,4 @@
+old_activity_panel_count=0
+inline_activity_count=1
+view_case_details_count=2
+old_button_text_count=0

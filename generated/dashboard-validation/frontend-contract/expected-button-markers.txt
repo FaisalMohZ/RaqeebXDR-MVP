@@ -1,0 +1,14 @@
+Run Brute Force
+Run Data Staging
+Run Full Demo
+Reset Demo Data
+Assign to Current Analyst
+Set Investigating
+Add Note
+Create Case
+Add Evidence
+Approve
+Reject
+Execute
+Run Compliance Evaluation
+Generate Lifecycle Snapshot

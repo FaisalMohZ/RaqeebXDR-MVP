@@ -1,0 +1,10 @@
+   source_alert_id   |        case_id        |          status           |  assigned_to  |          updated_at           | version 
+---------------------+-----------------------+---------------------------+---------------+-------------------------------+---------
+ RXDR-ALERT-739781E5 | CASE-4e8e5890ebd14adc | returned_to_investigation | l2-analyst-01 | 2026-06-29 18:11:34.979108+00 |       2
+(1 row)
+
+      review_id       |      alert_id       |        case_id        | requested_by  | reviewed_by | review_status |         decision          |          label          |        reason         |                 comment                  |          created_at           |          updated_at           
+----------------------+---------------------+-----------------------+---------------+-------------+---------------+---------------------------+-------------------------+-----------------------+------------------------------------------+-------------------------------+-------------------------------
+ REV-217ac1679c8b47af | RXDR-ALERT-739781E5 | CASE-4e8e5890ebd14adc | l2-analyst-01 | soc-lead-01 | rejected      | returned_to_investigation | true_positive_candidate | api_trace_lead_return | API trace: L2 submit for SOC Lead review | 2026-06-29 18:11:33.554971+00 | 2026-06-29 18:11:34.979108+00
+(1 row)
+

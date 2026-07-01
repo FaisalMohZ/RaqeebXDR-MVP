@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-evidence-ui-clean-mode-20260630T104656Z
+ui_checkpoint=generated/stable-checkpoints/index.CASE_EVIDENCE_UI_CLEAN_MODE.20260630T104656Z.html
+status=PASS

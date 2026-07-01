@@ -1,0 +1,4 @@
+activity_marker_count=1
+activity_schema_v2_count=1
+old_schema_v1_count=0
+case_activity_v2_failed_count=1

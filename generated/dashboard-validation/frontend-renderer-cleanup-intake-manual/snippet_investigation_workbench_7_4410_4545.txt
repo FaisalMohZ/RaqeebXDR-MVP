@@ -1,0 +1,136 @@
+4410:         ? first([reviews[0].review_status, reviews[0].decision], "review recorded")
+4411:         : "not submitted";
+4412: 
+4413:       contextBox.innerHTML = kv([
+4414:         ["Alert", alertId],
+4415:         ["Rule", first([snap.rule_name, snap.rule_id, c.title], "not loaded")],
+4416:         ["Severity", first([snap.severity, c.severity], "not loaded")],
+4417:         ["Risk", first([snap.risk_score, snap.risk], "not loaded")],
+4418:         ["MITRE", first([snap.mitre && snap.mitre.technique], "not loaded")],
+4419:         ["Workflow Status", status],
+4420:         ["Assigned To", assigned],
+4421:         ["Linked Case", first([cc.case_id, c.case_id], "no case linked")],
+4422:         ["Submitted By", submittedBy],
+4423:         ["SOC Lead Review", leadReview],
+4424:         ["Evidence Count", cc.evidence_count ?? evidence.length ?? 0]
+4425:       ]);
+4426: 
+4427:       rawBox.textContent = JSON.stringify({
+4428:         selected_alert_id: alertId,
+4429:         effective_display: {
+4430:           workflow_status: status,
+4431:           assigned_to: assigned,
+4432:           submitted_by: submittedBy,
+4433:           soc_lead_review: leadReview
+4434:         },
+4435:         selected_soc_queue_snapshot: snap,
+4436:         authoritative_selected_alert_context: ctx
+4437:       }, null, 2);
+4438: 
+4439:       lastKey = preKey;
+4440:     } catch (e) {
+4441:       contextBox.innerHTML = `
+4442:         <div class="notice bad">
+4443:           <strong>Investigation context failed</strong><br>
+4444:           ${esc(String(e))}
+4445:         </div>
+4446:       `;
+4447:       rawBox.textContent = String(e);
+4448:     } finally {
+4449:       busy = false;
+4450:     }
+4451:   }
+4452: 
+4453:   document.addEventListener("click", function (ev) {
+4454:     // RXDR FIX 11:
+4455:     // Do not refresh Investigation Workbench on action buttons.
+4456:     // runAction() refreshes it after the action completes.
+4457:     if (ev.target.closest("#rxdr-buyer-soc-workbench [data-buyer-action], button, input, textarea, select")) {
+4458:       return;
+4459:     }
+4460: 
+4461:     setTimeout(function () {
+4462:       renderInvestigationFromSelectedAlert(false);
+4463:     }, 150);
+4464:   }, true);
+4465: 
+4466:   document.addEventListener("DOMContentLoaded", function () {
+4467:     setTimeout(function () {
+4468:       renderInvestigationFromSelectedAlert(true);
+4469:     }, 500);
+4470:   });
+4471: 
+4472:   window.rxdrFix9RenderInvestigation = function () {
+4473:     renderInvestigationFromSelectedAlert(true);
+4474:   };
+4475: 
+4476:   setTimeout(function () {
+4477:     renderInvestigationFromSelectedAlert(true);
+4478:   }, 700);
+4479: })();
+4480: </script>
+4481: 
+4482: 
+4483: <script id="rxdr-fix12b-passive-selection-bridge">
+4484: /* RXDR FIX 12B Passive SOC Selection Bridge Only
+4485:    Purpose:
+4486:    - Restore Investigation Workbench selection from SOC L1/L2/Lead rows.
+4487:    - Do not modify action buttons.
+4488:    - Do not disable buttons.
+4489:    - Do not click hidden rows.
+4490:    - Do not re-render SOC Role Workflow.
+4491: */
+4492: (function () {
+4493:   let snapshotBusy = false;
+4494:   let lastAlertId = "";
+4495: 
+4496:   function apiBase() {
+4497:     try {
+4498:       const q = new URLSearchParams(window.location.search);
+4499:       return (q.get("api") || "http://localhost:8080").replace(/\/$/, "");
+4500:     } catch (e) {
+4501:       return "http://localhost:8080";
+4502:     }
+4503:   }
+4504: 
+4505:   function currentRole() {
+4506:     return localStorage.getItem("rxdr.buyer.role") || "soc_l1";
+4507:   }
+4508: 
+4509:   function writeSelectedAlert(alertId) {
+4510:     if (!alertId) return;
+4511: 
+4512:     lastAlertId = alertId;
+4513: 
+4514:     try {
+4515:       localStorage.setItem("rxdr.buyer.alert", alertId);
+4516:       localStorage.setItem("rxdr.selected.alert", alertId);
+4517:       localStorage.setItem("rxdr.main.selectedAlert", alertId);
+4518:       localStorage.setItem("rxdr.safe.main.alert", alertId);
+4519:       localStorage.setItem("rxdr.final.selectedAlert", alertId);
+4520:       localStorage.setItem("rxdr.f1a.reliable.selectedAlert", alertId);
+4521:       localStorage.setItem("rxdr.ciso.selectedAlert", alertId);
+4522:     } catch (e) {}
+4523:   }
+4524: 
+4525:   function collectAlertObjects(obj, out) {
+4526:     if (Array.isArray(obj)) {
+4527:       obj.forEach(function (x) { collectAlertObjects(x, out); });
+4528:       return;
+4529:     }
+4530: 
+4531:     if (!obj || typeof obj !== "object") return;
+4532: 
+4533:     const id = obj.alert_id || obj.display_id || obj._id || obj.id || "";
+4534:     if (String(id).indexOf("RXDR-ALERT-") >= 0) {
+4535:       out.push(obj);
+4536:     }
+4537: 
+4538:     Object.keys(obj).forEach(function (k) {
+4539:       collectAlertObjects(obj[k], out);
+4540:     });
+4541:   }
+4542: 
+4543:   async function storeQueueSnapshot(alertId) {
+4544:     if (!alertId || snapshotBusy) return;
+4545: 

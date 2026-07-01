@@ -1,0 +1,34 @@
+   source_alert_id   |        case_id        |          status           |  assigned_to  |          created_at           |          updated_at           
+---------------------+-----------------------+---------------------------+---------------+-------------------------------+-------------------------------
+ RXDR-ALERT-E1AD328D | CASE-3b4c2366a6fe43f8 | pending_lead_review       | l2-analyst-01 | 2026-06-30 09:39:14.885379+00 | 2026-06-30 09:39:14.885379+00
+ RXDR-ALERT-F47A0025 | CASE-2177f1aa09c74efa | closed_approved           | l2-analyst-01 | 2026-06-30 09:33:38.273095+00 | 2026-06-30 09:34:05.218015+00
+ RXDR-ALERT-03E12F36 | CASE-871826f1d7a74491 | closed_false_positive     | l2-analyst-01 | 2026-06-30 08:36:40.494188+00 | 2026-06-30 08:36:47.134708+00
+ RXDR-ALERT-DFFC7C47 | CASE-835d1556dcd74173 | closed_approved           | l2-analyst-01 | 2026-06-30 08:30:21.187414+00 | 2026-06-30 08:30:44.020071+00
+ RXDR-ALERT-4E290270 | CASE-71bcdca38d3241bf | closed_approved           | l2-analyst-01 | 2026-06-30 07:48:05.641236+00 | 2026-06-30 07:49:27.932479+00
+ RXDR-ALERT-1BE1948A | CASE-2763a82f1e8c4039 | closed_approved           | l2-analyst-01 | 2026-06-30 07:45:22.708531+00 | 2026-06-30 07:45:34.034198+00
+ RXDR-ALERT-EEA54797 | CASE-752f3f2660204ebf | closed_approved           | l2-analyst-01 | 2026-06-30 07:42:23.223214+00 | 2026-06-30 07:43:02.297852+00
+ RXDR-ALERT-C1881745 | CASE-b340ee05ba314e62 | closed_approved           | l2-analyst-01 | 2026-06-30 07:39:51.110217+00 | 2026-06-30 07:40:00.307061+00
+ RXDR-ALERT-D7205A0F | CASE-bded2df93ac842e0 | closed_approved           | l2-analyst-01 | 2026-06-30 07:38:50.358435+00 | 2026-06-30 07:39:04.136823+00
+ RXDR-ALERT-BF7584F1 | CASE-06d28924c8604d81 | closed_approved           | l1-analyst-01 | 2026-06-28 17:49:23.332687+00 | 2026-06-30 07:38:29.215947+00
+ RXDR-ALERT-6FDCFCBA | CASE-ff8a2f4c7cbb450d | closed_approved           | l1-analyst-01 | 2026-06-30 04:46:15.983982+00 | 2026-06-30 07:26:08.423205+00
+ RXDR-ALERT-78562448 | CASE-f1d78ceae7be3440 | open                      | l1-analyst-01 | 2026-06-30 07:11:25.45485+00  | 2026-06-30 07:11:26.32166+00
+ RXDR-ALERT-78562448 | CASE-1ca901663c754e5c | returned_to_investigation | l2-analyst-01 | 2026-06-29 11:40:00.144822+00 | 2026-06-30 07:11:23.651379+00
+ RXDR-ALERT-33E91FE6 | CASE-1a668b3f590a4c43 | open                      | l1-analyst-01 | 2026-06-30 06:19:12.227778+00 | 2026-06-30 06:19:12.227778+00
+ RXDR-ALERT-33E91FE6 | CASE-ae8b6b1f254d4596 | returned_to_investigation | l2-analyst-01 | 2026-06-29 11:31:15.53828+00  | 2026-06-30 06:19:10.428181+00
+ RXDR-ALERT-3FC662C4 | CASE-af63d08ff99d85c1 | open                      | l1-analyst-01 | 2026-06-30 05:32:35.919059+00 | 2026-06-30 05:32:35.919059+00
+ RXDR-ALERT-CAC5C89A | CASE-55ddb3c0986d44ca | pending_lead_review       | l1-analyst-01 | 2026-06-30 04:45:45.575038+00 | 2026-06-30 04:45:45.575038+00
+ RXDR-ALERT-4BBA1D82 | CASE-82aeddaece4a4401 | pending_lead_review       | l1-analyst-01 | 2026-06-30 04:44:28.567591+00 | 2026-06-30 04:44:28.567591+00
+ RXDR-ALERT-739781E5 | CASE-4e8e5890ebd14adc | closed                    | l2-analyst-01 | 2026-06-29 18:11:33.783681+00 | 2026-06-30 04:20:57.113206+00
+ RXDR-ALERT-14ED39AC | CASE-6ab58c91f8024215 | returned_to_investigation | l1-analyst-01 | 2026-06-29 18:09:05.377957+00 | 2026-06-29 18:09:11.941119+00
+ RXDR-ALERT-1C07BA23 | CASE-f7b733acf03f4878 | returned_to_investigation | l1-analyst-01 | 2026-06-29 12:18:53.117747+00 | 2026-06-29 18:00:57.814945+00
+ RXDR-ALERT-A46B8554 | CASE-248d5f3e462f465e | returned_to_investigation | l1-analyst-01 | 2026-06-29 18:00:00.074672+00 | 2026-06-29 18:00:13.86495+00
+ RXDR-ALERT-3488BDF6 | CASE-9338369e21c8b49f | pending_lead_review       | l1-analyst-01 | 2026-06-28 07:20:49.935109+00 | 2026-06-29 17:58:47.914974+00
+ RXDR-ALERT-A84354E1 | CASE-2a37d22752c745dd | returned_to_investigation | l1-analyst-01 | 2026-06-29 12:19:42.469443+00 | 2026-06-29 12:19:49.102826+00
+ RXDR-ALERT-F7EA3EED | CASE-b0422e82f7004b13 | returned_to_investigation | l1-analyst-01 | 2026-06-29 11:37:00.283839+00 | 2026-06-29 11:37:06.091411+00
+ RXDR-ALERT-2C6F9E74 | CASE-8152bce13dd1d5da | closed_approved           | l1-analyst-01 | 2026-06-28 04:24:58.481374+00 | 2026-06-29 11:36:18.507452+00
+ RXDR-ALERT-2C6F9E74 | CASE-709c6ce3a897430e | closed_approved           | l1-analyst-01 | 2026-06-28 04:23:59.841031+00 | 2026-06-29 11:36:18.507452+00
+ RXDR-ALERT-64EAC96E | CASE-64e4d72283554d85 | returned_to_investigation | l1-analyst-01 | 2026-06-29 11:30:56.363629+00 | 2026-06-29 11:30:56.363629+00
+ RXDR-ALERT-B18DB35D | CASE-a087cefc270fad67 | returned_to_investigation | l1-analyst-01 | 2026-06-27 17:03:54.230975+00 | 2026-06-29 11:30:14.713047+00
+ RXDR-ALERT-NOTREAL  | CASE-d9dd7ba8972040a8 | returned_to_investigation | l1-analyst-01 | 2026-06-29 09:27:26.530831+00 | 2026-06-29 09:35:51.088047+00
+(30 rows)
+

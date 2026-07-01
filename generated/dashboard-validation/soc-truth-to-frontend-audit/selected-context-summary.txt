@@ -1,0 +1,30 @@
+--- RXDR-ALERT-BF7584F1 ---
+alert_id= RXDR-ALERT-BF7584F1
+case_id= CASE-06d28924c8604d81
+workflow_status= resolved
+assigned_to= l2-analyst-01
+reviews= [('approved', 'closure_approved', 'l1-analyst-01', 'soc-lead-01'), ('pending_review', 'closure_requested', 'l2-analyst-01', None)]
+--- RXDR-ALERT-BDA5CBAD ---
+alert_id= RXDR-ALERT-BDA5CBAD
+case_id= CASE-4d0788b844a841d2
+workflow_status= resolved
+assigned_to= l2-analyst-01
+reviews= [('approved', 'closure_approved', 'l1-analyst-01', 'soc-lead-01'), ('pending_review', 'closure_requested', 'l2-analyst-01', None)]
+--- RXDR-ALERT-27BE618D ---
+alert_id= RXDR-ALERT-27BE618D
+case_id= CASE-481c81c4d058482a
+workflow_status= resolved
+assigned_to= l2-analyst-01
+reviews= [('approved', 'closure_approved', 'l1-analyst-01', 'soc-lead-01'), ('pending_review', 'closure_requested', 'l2-analyst-01', None)]
+--- RXDR-ALERT-CF49F6A0 ---
+alert_id= RXDR-ALERT-CF49F6A0
+case_id= CASE-6abec29366f543fc
+workflow_status= resolved
+assigned_to= l2-analyst-01
+reviews= [('approved', 'closure_approved', 'l1-analyst-01', 'soc-lead-01'), ('pending_review', 'closure_requested', 'l2-analyst-01', None)]
+--- RXDR-ALERT-2EE1EDE8 ---
+alert_id= RXDR-ALERT-2EE1EDE8
+case_id= CASE-e3b9092865d084ee
+workflow_status= resolved
+assigned_to= l1-analyst-01
+reviews= [('approved', 'closure_approved', 'l1-analyst-01', 'soc-lead-01'), ('pending_review', 'closure_requested', 'l2-analyst-01', None)]

@@ -1,0 +1,393 @@
+{
+    "schema_version": "raqeeb.soc.role_workflow.queue.v1",
+    "phase": "flight2c",
+    "status": "ready",
+    "generated_at": "2026-06-30T06:55:42.709421Z",
+    "role": "soc_l2",
+    "counts": {
+        "total_alerts": 66,
+        "l1_visible": 66,
+        "l2_visible": 4,
+        "pending_lead_reviews": 0,
+        "pending_response_actions": 13,
+        "closed_archive": 2,
+        "queue_total_after_archive_merge": 4
+    },
+    "allowed_roles": [
+        "soc_l1",
+        "soc_l2",
+        "soc_lead"
+    ],
+    "allowed_statuses": [
+        "new",
+        "investigating",
+        "resolved"
+    ],
+    "queue": [
+        {
+            "alert_id": "RXDR-ALERT-739781E5",
+            "timestamp": "2026-06-28T04:23:27.397826+00:00",
+            "status": "closed",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "HR-WS-02"
+            },
+            "user": {
+                "name": "hr.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042326Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-739781E5",
+                "status": "pending_lead_review",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-29T18:18:47.539863+00:00",
+                "version": 5,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "closed",
+                "assigned": "l2-analyst-01",
+                "assignee": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "closed",
+                    "assigned_to": "l2-analyst-01",
+                    "queue": "soc_l2",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "closed",
+            "raw_status": "closed",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "queue": "soc_l2",
+            "lock": "closed archive",
+            "lock_reason": "closed archive",
+            "authoritative_workflow": {
+                "status": "closed",
+                "raw_status": "closed",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "closed archive",
+                "case_id": "CASE-4e8e5890ebd14adc",
+                "closure_disposition": null,
+                "updated_at": "2026-06-30T04:20:57.113206+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-78562448",
+            "timestamp": "2026-06-28T04:23:13.166064+00:00",
+            "status": "returned_to_investigation",
+            "assigned_to": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": 43.0,
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Brute Force to Successful Login",
+            "mitre": {
+                "tactic": "Credential Access",
+                "technique": "T1110",
+                "name": "Brute Force"
+            },
+            "host": {
+                "name": "FINANCE-WS-01"
+            },
+            "user": {
+                "name": "finance.user"
+            },
+            "source": {
+                "ip": "10.10.10.5"
+            },
+            "demo_run_id": "demo-20260628T042313Z",
+            "data_origin": "demo",
+            "asset_criticality_score": 5.0,
+            "user_privilege_score": 0.0,
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "high",
+                "reasons": [
+                    "assigned_to_l2"
+                ]
+            },
+            "workflow": {
+                "alert_id": "RXDR-ALERT-78562448",
+                "status": "pending_lead_review",
+                "assigned_to": "l2-analyst-01",
+                "updated_at": "2026-06-29T11:39:59.876062+00:00",
+                "version": 2,
+                "workflow_status": "pending_lead_review",
+                "raw_status": "returned_to_investigation",
+                "assigned": "l2-analyst-01",
+                "assignee": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "submitted to lead",
+                "lock_reason": "submitted to lead",
+                "authoritative_workflow": {
+                    "status": "pending_lead_review",
+                    "raw_status": "returned_to_investigation",
+                    "assigned_to": "l2-analyst-01",
+                    "queue": "soc_l2",
+                    "lock": "submitted to lead"
+                }
+            },
+            "submitted_to_lead": false,
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "queue": "soc_l2",
+            "lock": "",
+            "lock_reason": "",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "",
+                "case_id": "CASE-1ca901663c754e5c",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T17:57:44.457703+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-BDA5CBAD",
+            "display_id": "RXDR-ALERT-BDA5CBAD",
+            "case_id": "CASE-4d0788b844a841d2",
+            "status": "returned_to_investigation",
+            "workflow_status": "returned_to_investigation",
+            "raw_status": "returned_to_investigation",
+            "assigned_to": "l2-analyst-01",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": "",
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Investigation for RXDR-ALERT-BDA5CBAD",
+            "queue": "soc_l2",
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "P2",
+                "reasons": [
+                    "closed_archive"
+                ]
+            },
+            "lock": "",
+            "lock_reason": "",
+            "review_type": "closure",
+            "review_status": "approved",
+            "decision": "closure_approved",
+            "label": "true_positive",
+            "submitted_by": "l1-analyst-01",
+            "requested_by": "l1-analyst-01",
+            "approved_by": "soc-lead-01",
+            "reviewed_by": "soc-lead-01",
+            "resolved_by_role": "soc_l2",
+            "resolved_by": "l2-analyst-01",
+            "closed_at": "2026-06-28T17:47:39.013048+00:00",
+            "updated_at": "2026-06-28T17:47:39.013048+00:00",
+            "authoritative_workflow": {
+                "status": "returned_to_investigation",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "",
+                "case_id": "CASE-4d0788b844a841d2",
+                "approved_by": "soc-lead-01",
+                "submitted_by": "l1-analyst-01",
+                "resolved_by_role": "soc_l2",
+                "closure_disposition": null,
+                "updated_at": "2026-06-29T07:29:03.242097+00:00"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-E9BCD8A7",
+            "display_id": "RXDR-ALERT-E9BCD8A7",
+            "case_id": "CASE-bbf115bd66a24150",
+            "status": "open",
+            "workflow_status": "open",
+            "raw_status": "open",
+            "assigned_to": "l2-analyst-01",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": "",
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Investigation for RXDR-ALERT-E9BCD8A7",
+            "queue": "soc_l2",
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "P2",
+                "reasons": [
+                    "closed_archive"
+                ]
+            },
+            "lock": "",
+            "lock_reason": "",
+            "review_type": "closure",
+            "review_status": "approved",
+            "decision": "closure_approved",
+            "label": "true_positive",
+            "submitted_by": "l1-analyst-01",
+            "requested_by": "l1-analyst-01",
+            "approved_by": "soc-lead-01",
+            "reviewed_by": "soc-lead-01",
+            "resolved_by_role": "soc_l2",
+            "resolved_by": "l2-analyst-01",
+            "closed_at": "2026-06-27T16:40:08.797602+00:00",
+            "updated_at": "2026-06-27T16:40:08.797602+00:00",
+            "authoritative_workflow": {
+                "status": "open",
+                "raw_status": "open",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "",
+                "case_id": "CASE-bbf115bd66a24150",
+                "approved_by": "soc-lead-01",
+                "submitted_by": "l1-analyst-01",
+                "resolved_by_role": "soc_l2",
+                "closure_disposition": null,
+                "updated_at": "2026-06-27T17:00:23.549129+00:00"
+            }
+        }
+    ],
+    "pending_reviews": [],
+    "pending_response_actions": [],
+    "actions": [
+        "set_investigating",
+        "submit_resolved",
+        "submit_false_positive"
+    ],
+    "closed_archive": [
+        {
+            "alert_id": "RXDR-ALERT-BDA5CBAD",
+            "display_id": "RXDR-ALERT-BDA5CBAD",
+            "case_id": "CASE-4d0788b844a841d2",
+            "status": "resolved",
+            "workflow_status": "resolved",
+            "raw_status": "returned_to_investigation",
+            "assigned_to": "l2-analyst-01",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": "",
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Investigation for RXDR-ALERT-BDA5CBAD",
+            "queue": "soc_l2",
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "P2",
+                "reasons": [
+                    "closed_archive"
+                ]
+            },
+            "lock": "closed archive",
+            "lock_reason": "closed archive",
+            "review_type": "closure",
+            "review_status": "approved",
+            "decision": "closure_approved",
+            "label": "true_positive",
+            "submitted_by": "l1-analyst-01",
+            "requested_by": "l1-analyst-01",
+            "approved_by": "soc-lead-01",
+            "reviewed_by": "soc-lead-01",
+            "resolved_by_role": "soc_l2",
+            "resolved_by": "l2-analyst-01",
+            "closed_at": "2026-06-28T17:47:39.013048+00:00",
+            "updated_at": "2026-06-28T17:47:39.013048+00:00",
+            "authoritative_workflow": {
+                "status": "resolved",
+                "raw_status": "returned_to_investigation",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "closed archive",
+                "case_id": "CASE-4d0788b844a841d2",
+                "approved_by": "soc-lead-01",
+                "submitted_by": "l1-analyst-01",
+                "resolved_by_role": "soc_l2"
+            }
+        },
+        {
+            "alert_id": "RXDR-ALERT-E9BCD8A7",
+            "display_id": "RXDR-ALERT-E9BCD8A7",
+            "case_id": "CASE-bbf115bd66a24150",
+            "status": "resolved",
+            "workflow_status": "resolved",
+            "raw_status": "open",
+            "assigned_to": "l2-analyst-01",
+            "assigned": "l2-analyst-01",
+            "assignee": "l2-analyst-01",
+            "severity": "high",
+            "risk_score": "",
+            "rule_id": "RXDR-RULE-0001",
+            "rule_name": "Investigation for RXDR-ALERT-E9BCD8A7",
+            "queue": "soc_l2",
+            "routing": {
+                "recommended_queue": "soc_l2",
+                "priority": "P2",
+                "reasons": [
+                    "closed_archive"
+                ]
+            },
+            "lock": "closed archive",
+            "lock_reason": "closed archive",
+            "review_type": "closure",
+            "review_status": "approved",
+            "decision": "closure_approved",
+            "label": "true_positive",
+            "submitted_by": "l1-analyst-01",
+            "requested_by": "l1-analyst-01",
+            "approved_by": "soc-lead-01",
+            "reviewed_by": "soc-lead-01",
+            "resolved_by_role": "soc_l2",
+            "resolved_by": "l2-analyst-01",
+            "closed_at": "2026-06-27T16:40:08.797602+00:00",
+            "updated_at": "2026-06-27T16:40:08.797602+00:00",
+            "authoritative_workflow": {
+                "status": "resolved",
+                "raw_status": "open",
+                "assigned_to": "l2-analyst-01",
+                "queue": "soc_l2",
+                "lock": "closed archive",
+                "case_id": "CASE-bbf115bd66a24150",
+                "approved_by": "soc-lead-01",
+                "submitted_by": "l1-analyst-01",
+                "resolved_by_role": "soc_l2"
+            }
+        }
+    ],
+    "archive_source": {
+        "schema_version": "raqeeb.soc.role_workflow.archive.fix15",
+        "role": "soc_l2",
+        "closed_archive_count": 2,
+        "queue_total_after_archive_merge": 11
+    },
+    "rxdr_fix20a3_authoritative_status": true,
+    "rxdr_fix20a3_role_visibility": {
+        "status": "applied",
+        "role": "soc_l2",
+        "rule": "soc_l2_excludes_l1_owned_rows_after_authoritative_workflow_applied"
+    }
+}

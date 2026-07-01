@@ -1,0 +1,1 @@
+PASS no selected-alert writes in read-only Case & Evidence resolver

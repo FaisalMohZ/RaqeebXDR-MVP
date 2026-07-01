@@ -1,0 +1,3 @@
+output_dir=generated/dashboard-validation/case-status-dropdown-commit-20260701T034034Z
+checkpoint_ui=generated/stable-checkpoints/index.CASE_STATUS_DROPDOWN_COMMIT_FIXED.20260701T034034Z.html
+status=PASS

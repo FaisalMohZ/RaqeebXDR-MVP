@@ -1,0 +1,9 @@
+api_lines=10018
+ui_lines=4960
+case_clean_mode_markers=0
+case_hard_clean_v3_markers=0
+case_status_column_refs=38
+soc_alert_case_title_refs_api=8
+soc_alert_case_title_refs_ui=4
+old_investigation_title_refs_ui=0
+workbench_case_lookup_refs=3

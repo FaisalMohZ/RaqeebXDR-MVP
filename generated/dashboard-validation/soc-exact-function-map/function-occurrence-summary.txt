@@ -1,0 +1,22 @@
+2026:      document.addEventListener("click", async (event) => {
+2629:    function countsHtml(c) {
+2667:    function workflowViewTabsHtml() {
+2697:    function workflowTableHtml() {
+2766:  function queueRows(q) {
+2788:  function reviewRows(rs) {
+2848:  function render() {
+2898:  async function loadRole() {
+2984:  function selectAlert(alertId, reviewType) {
+3140:  document.addEventListener("click", function (ev) {
+3508:  document.addEventListener("click", function () {
+3799:  document.addEventListener("click", function (ev) {
+3952:  document.addEventListener("click", function (ev) {
+4139:  function queueRows(data) {
+4143:  function reviewRows(data) {
+4204:  function countsHtml(role, data) {
+4438:  document.addEventListener("click", function (ev) {
+4454:  document.addEventListener("click", function (ev) {
+4464:  document.addEventListener("click", function (ev) {
+4529:  document.addEventListener("click", function (ev) {
+4724:  document.addEventListener("click", function (ev) {
+4747:  document.addEventListener("click", function (ev) {

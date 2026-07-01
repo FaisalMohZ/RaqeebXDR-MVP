@@ -1,0 +1,19 @@
+572:            <div id="case-readonly-selected-alert" class="notice">No SOC alert selected.</div>
+573:            <div class="actions"><button id="create-case-from-alert">Create Case from Selected Alert</button></div>
+1240:    function rxdrCasesReadSelectedAlertId() {
+1279:    function rxdrCasesSetSelectedCaseOnly(caseId) {
+1293:    async function rxdrCasesRenderReadonlySelectedAlert() {
+1294:      const box = document.getElementById("case-readonly-selected-alert");
+1297:      const alertId = rxdrCasesReadSelectedAlertId();
+1341:    async function loadCases() {
+1343:        await rxdrCasesRenderReadonlySelectedAlert();
+1363:    async function selectCase(caseId) {
+1365:      rxdrCasesSetSelectedCaseOnly(caseId);
+2170:        const selectedAlertForCase = rxdrCasesReadSelectedAlertId();
+2174:          const result = await post(`/api/cases/from-alert/${encodeURIComponent(selectedAlertForCase)}`, {
+2183:            rxdrCasesSetSelectedCaseOnly(result.case_id);
+4717:   - Show only a clean "Create Case from Selected Alert" action before explicit case creation.
+4911:        '<button id="rxdr-clean-create-case-btn" style="background:#2563eb;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:700;cursor:pointer;">Create Case from Selected Alert</button>' +
+4951:      var res = await fetch(api + "/api/cases/from-alert/" + encodeURIComponent(alertId), {
+5374:        '<button id="rxdr-case-v3-create-btn" style="background:#2563eb;color:white;border:0;border-radius:10px;padding:12px 16px;font-weight:800;cursor:pointer;">Create Case from Selected Alert</button>' +
+5410:      var res = await fetch(apiBase() + "/api/cases/from-alert/" + encodeURIComponent(alertId), {

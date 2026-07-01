@@ -1,0 +1,56 @@
+553:          <p>Human-approved simulated response actions. No destructive containment is executed.</p>
+558:            <h3>Playbooks</h3>
+559:            <div id="playbooks-box">Loading...</div>
+562:            <h3>Create Response Action</h3>
+564:            <select id="response-playbook">
+570:            <input id="response-title" placeholder="Response action title" value="Simulated governed response">
+571:            <textarea id="response-description" placeholder="Response action description">Request approval for simulated response action.</textarea>
+572:            <div class="actions"><button id="create-response-action">Create Action</button></div>
+575:            <h3>Response Actions</h3>
+576:            <div id="response-actions-table">Loading...</div>
+579:            <h3>Selected Response Action</h3>
+580:            <div id="selected-response-box" class="notice">No response action selected.</div>
+582:              <button id="approve-response">Approve</button>
+584:              <button class="secondary" id="execute-response">Execute Simulated</button>
+871:        safe("/api/response/actions?limit=25", { count: null, actions: [] }),
+890:        ["Governed Actions", actions.count ?? "Unavailable", "human-approved simulated response", "info"],
+910:        ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
+1041:      const [playbooks, actions] = await Promise.all([
+1042:        safe("/api/response/playbooks", { playbooks: [] }),
+1043:        safe("/api/response/actions?limit=25", { actions: [] })
+1046:      const playbookList = playbooks.playbooks || playbooks.items || [];
+1047:      setHtml("playbooks-box", table(playbookList, [
+1048:        { label: "Playbook", value: p => p.playbook_id || p.id },
+1051:      ], "No playbooks returned."));
+1054:      setHtml("response-actions-table", table(state.responses, [
+1057:        { label: "Playbook", value: a => a.playbook_id },
+1060:      ], "No response actions returned."));
+1062:      document.querySelectorAll("#response-actions-table tr.clickable").forEach(row => {
+1067:    async function selectResponse(actionId) {
+1070:        const data = await get(`/api/response/actions/${encodeURIComponent(actionId)}`);
+1076:          ["Playbook", data.playbook_id || data.action?.playbook_id || ""]
+1085:      if (!state.selectedResponseActionId) return toast("Select a response action first", "bad");
+1087:        const result = await post(`/api/response/actions/${encodeURIComponent(state.selectedResponseActionId)}/${action}`, {
+1089:          approved_by: actor(),
+1362:      document.getElementById("create-response-action").addEventListener("click", async () => {
+1365:          const playbook = document.getElementById("response-playbook").value;
+1366:          const result = await post(`/api/cases/${encodeURIComponent(state.selectedCaseId)}/response-actions`, {
+1367:            playbook_id: playbook,
+1374:          toast("Response action created");
+1378:          setHtml("selected-response-box", errorBox("Create response action", error));
+1382:      document.getElementById("approve-response").addEventListener("click", () => responsePost("approve"));
+1799:        <div class="rxdr-card"><span>Pending Actions</span><b>${esc(c.pending_response_actions || 0)}</b></div>
+1923:    var approveButton = reviewType === "false_positive"
+1924:      ? `<button class="warn" data-buyer-action="lead_approve_false_positive">Approve False Positive</button>`
+1925:      : `<button class="primary" data-buyer-action="lead_approve_closure">Approve Closure</button>`;
+1930:      ${approveButton}
+2080:      // After terminal SOC Lead decisions, clear selection so approved rows do not look actionable.
+2081:      if (action === "lead_approve_closure" || action === "lead_approve_false_positive") {
+2329:      var playbooks = (rg.recommended_playbooks || []).map(function (p) {
+2354:            ? `<div style="margin-top:8px;"><b>Recommended Response Playbooks</b><br/>${playbooks || "No playbooks."}</div>`
+2355:            : `<div class="rxdr-case-gov-card rxdr-case-gov-warning" style="margin-top:8px;">${esc(rg.message || "Create or link a case to request a response action.")}</div>`
+2403:        <h3>SOC Lead Resolved / Approved</h3>
+2406:          <div class="rxdr-case-gov-card"><span>True Positive</span><b>${esc(data.true_positive_approved || 0)}</b></div>
+2407:          <div class="rxdr-case-gov-card"><span>False Positive</span><b>${esc(data.false_positive_approved || 0)}</b></div>
+2411:          <thead><tr><th>Alert</th><th>Review</th><th>Label</th><th>Case</th><th>Approved By</th><th>Time</th></tr></thead>
+2416:      panel.innerHTML = `<h3>SOC Lead Resolved / Approved</h3><pre>${esc(String(e))}</pre>`;

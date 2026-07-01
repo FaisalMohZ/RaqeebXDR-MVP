@@ -1,0 +1,111 @@
+        }, null, 2));
+      } catch (error) {
+        setHtml("investigation-context", errorBox("Investigation", error));
+      }
+    }
+
+    async function workflowPost(action, body) {
+      if (!state.selectedAlertId) return toast("Select an alert first", "bad");
+      try {
+        const result = await post(`/api/workflow/alerts/${encodeURIComponent(state.selectedAlertId)}/${action}`, body);
+        toast(`Alert ${action} completed`);
+        await loadSoc();
+        await selectAlert(state.selectedAlertId);
+        return result;
+      } catch (error) {
+        toast(`${action} failed`, "bad");
+        setHtml("selected-alert-box", errorBox(`Alert ${action}`, error));
+      }
+    }
+
+    async function loadCases() {
+      try {
+        const data = await get("/api/cases?limit=25");
+        state.cases = data.cases || [];
+        setHtml("cases-table", table(state.cases, [
+          { label: "Case", value: c => c.case_id },
+          { label: "Status", html: c => badge(c.status, c.status === "open" ? "warn" : "info") },
+          { label: "Priority", value: c => c.priority || c.severity || "" },
+          { label: "Title", value: c => c.title || "" },
+          { label: "Alert", value: c => c.source_alert_id || "" },
+          { label: "Evidence", value: c => c.evidence_count ?? 0 }
+        ], "No cases returned."));
+
+        document.querySelectorAll("#cases-table tr.clickable").forEach(row => {
+          row.addEventListener("click", () => selectCase(row.dataset.rowId));
+        });
+      } catch (error) {
+        setHtml("cases-table", errorBox("Cases", error));
+      }
+    }
+
+    async function selectCase(caseId) {
+      state.selectedCaseId = caseId;
+      try {
+        const data = await get(`/api/cases/${encodeURIComponent(caseId)}`);
+        setHtml("selected-case-box", kv([
+          ["Case", caseId],
+          ["Status", data.status || data.case?.status || ""],
+          ["Assigned", data.assigned_to || data.case?.assigned_to || ""],
+          ["Severity", data.severity || data.case?.severity || ""],
+          ["Title", data.title || data.case?.title || ""]
+        ]) + jsonBlock(data));
+        toast(`Selected case ${caseId}`);
+      } catch (error) {
+        setHtml("selected-case-box", errorBox("Case detail", error));
+      }
+    }
+
+    function rxdrResponseEnsureStyle() {
+      if (document.getElementById("rxdr-native-response-style")) return;
+
+      const style = document.createElement("style");
+      style.id = "rxdr-native-response-style";
+      style.textContent = `
+        .rxdr-rg-native-board {
+          padding: 12px;
+          border: 1px solid var(--border, #26364d);
+          border-radius: 14px;
+          background: rgba(11, 25, 44, .72);
+        }
+
+        .rxdr-rg-native-cards {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(120px, 1fr));
+          gap: 8px;
+          margin: 10px 0 12px 0;
+        }
+
+        .rxdr-rg-native-card {
+          border: 1px solid var(--border, #26364d);
+          border-radius: 12px;
+          padding: 9px;
+          background: rgba(15, 32, 55, .86);
+        }
+
+        .rxdr-rg-native-card span {
+          display: block;
+          font-size: 10px;
+          text-transform: uppercase;
+          opacity: .72;
+        }
+
+        .rxdr-rg-native-card b {
+          display: block;
+          margin-top: 4px;
+          word-break: break-word;
+        }
+
+        .rxdr-rg-native-controls {
+          display: grid;
+          grid-template-columns: minmax(240px, 1fr) minmax(240px, 1fr) auto;
+          gap: 8px;
+          align-items: end;
+          margin: 10px 0 14px 0;
+        }
+
+        .rxdr-rg-native-controls label {
+          display: block;
+          font-size: 11px;
+          font-weight: 800;
+          opacity: .75;
