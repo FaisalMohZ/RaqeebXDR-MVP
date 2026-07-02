@@ -3,6 +3,14 @@ set -eu
 
 BOOTSTRAP_SERVER="${KAFKA_BOOTSTRAP_SERVER:-kafka:9092}"
 
+rxdr_compose() {
+  if [ -n "${RXDR_PROJECT:-}" ]; then
+    docker compose -p "$RXDR_PROJECT" "$@"
+  else
+    docker compose "$@"
+  fi
+}
+
 TOPICS="
 raw.endpoint
 normalized.security
@@ -13,7 +21,7 @@ dlq.invalid
 "
 
 KAFKA_TOPICS_CMD="$(
-  docker compose exec -T kafka sh -lc '
+  rxdr_compose exec -T kafka sh -lc '
     for cmd in \
       kafka-topics.sh \
       /opt/kafka/bin/kafka-topics.sh \
@@ -40,7 +48,7 @@ echo "Creating Kafka topics on ${BOOTSTRAP_SERVER}"
 echo "Kafka topics command: ${KAFKA_TOPICS_CMD}"
 
 for topic in $TOPICS; do
-  docker compose exec -T kafka "$KAFKA_TOPICS_CMD" \
+  rxdr_compose exec -T kafka "$KAFKA_TOPICS_CMD" \
     --bootstrap-server "$BOOTSTRAP_SERVER" \
     --create \
     --if-not-exists \
@@ -50,6 +58,6 @@ for topic in $TOPICS; do
 done
 
 echo "Kafka topics:"
-docker compose exec -T kafka "$KAFKA_TOPICS_CMD" \
+rxdr_compose exec -T kafka "$KAFKA_TOPICS_CMD" \
   --bootstrap-server "$BOOTSTRAP_SERVER" \
   --list | sort

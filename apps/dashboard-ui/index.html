@@ -715,6 +715,14 @@
       return `${window.location.protocol}//${window.location.hostname}:8080`;
     })();
 
+    
+/* RXDR PASS1: canonical API base for localhost and server-IP access */
+function rxdrDetectedApiBase() {
+  var protocol = window.location.protocol || "http:";
+  var hostname = window.location.hostname || "localhost";
+  return protocol + "//" + hostname + ":8080";
+}
+
     const state = {
       lastDemoRunId: localStorage.getItem("rxdr.lastDemoRunId") || "",
       view: "demo",
@@ -2745,7 +2753,7 @@ document.getElementById("assign-alert").addEventListener("click", () => workflow
       var api = params.get("api");
       if (api) return api.replace(/\/$/, "");
     } catch (e) {}
-    return "http://localhost:8080";
+    return rxdrDetectedApiBase();
   }
 
   function esc(v) {
@@ -4304,7 +4312,7 @@ function render() {
       var api = params.get("api");
       if (api) return api.replace(/\/$/, "");
     } catch (e) {}
-    return "http://localhost:8080";
+    return rxdrDetectedApiBase();
   }
 
   function esc(v) {
@@ -4607,9 +4615,9 @@ function render() {
   function apiBase() {
     try {
       const q = new URLSearchParams(window.location.search);
-      return (q.get("api") || "http://localhost:8080").replace(/\/$/, "");
+      return (q.get("api") || rxdrDetectedApiBase()).replace(/\/$/, "");
     } catch (e) {
-      return "http://localhost:8080";
+      return rxdrDetectedApiBase();
     }
   }
 
@@ -4908,9 +4916,9 @@ function render() {
   function apiBase() {
     try {
       const q = new URLSearchParams(window.location.search);
-      return (q.get("api") || "http://localhost:8080").replace(/\/$/, "");
+      return (q.get("api") || rxdrDetectedApiBase()).replace(/\/$/, "");
     } catch (e) {
-      return "http://localhost:8080";
+      return rxdrDetectedApiBase();
     }
   }
 

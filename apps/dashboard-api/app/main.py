@@ -10609,3 +10609,82 @@ def rxdr_case_activity(case_id: str) -> dict[str, Any]:
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"case activity v2 failed: {e}")
 # RXDR CASE ACTIVITY API END
+
+
+# RXDR PASS1: compatibility alias for legacy SOC role queue route.
+# The canonical route is /api/soc/role-workflow/queue.
+# Some dashboard builds and older test scripts still call /api/soc/role-queue.
+# This middleware rewrites the legacy path before FastAPI routing, preserving query params.
+if "rxdr_role_queue_alias_middleware" not in globals():
+    from starlette.requests import Request as _RxdrRoleQueueAliasRequest
+
+    @app.middleware("http")
+    async def rxdr_role_queue_alias_middleware(request: _RxdrRoleQueueAliasRequest, call_next):
+        if request.url.path == "/api/soc/role-queue":
+            scope = dict(request.scope)
+            scope["path"] = "/api/soc/role-workflow/queue"
+            request = _RxdrRoleQueueAliasRequest(scope, request.receive)
+        return await call_next(request)
+
+# RXDR PASS1B: explicit compatibility endpoint for legacy SOC role queue route.
+# Canonical endpoint: /api/soc/role-workflow/queue
+# Legacy endpoint:    /api/soc/role-queue
+# This route dynamically invokes the existing canonical endpoint implementation,
+# then normalizes the response contract so the legacy route exposes the same
+# structural fields expected from the canonical queue response.
+if "rxdr_pass1b_legacy_role_queue_alias_v2" not in globals():
+    import inspect as _rxdr_pass1b_inspect
+    from fastapi import HTTPException as _rxdr_pass1b_HTTPException
+
+    def _rxdr_pass1b_normalize_role_queue_contract(payload, role: str):
+        if not isinstance(payload, dict):
+            return payload
+
+        counts = payload.setdefault("counts", {})
+        queue = payload.get("queue") or []
+        closed_archive = payload.get("closed_archive") or []
+
+        counts.setdefault("closed_archive", len(closed_archive))
+        counts.setdefault(
+            "queue_total_after_archive_merge",
+            len(queue) + len(closed_archive)
+        )
+
+        payload.setdefault("closed_archive", closed_archive)
+        payload.setdefault("archive_source", {
+            "schema_version": "raqeeb.soc.role_workflow.archive.fix15",
+            "role": role,
+            "closed_archive_count": counts.get("closed_archive", len(closed_archive)),
+            "queue_total_after_archive_merge": counts.get(
+                "queue_total_after_archive_merge",
+                len(queue) + len(closed_archive)
+            )
+        })
+
+        payload.setdefault("pending_reviews", [])
+        payload.setdefault("pending_response_actions", [])
+        payload.setdefault("queue", [])
+        payload.setdefault("actions", [])
+        payload.setdefault("allowed_roles", ["soc_l1", "soc_l2", "soc_lead"])
+        payload.setdefault("allowed_statuses", ["new", "investigating", "resolved"])
+
+        return payload
+
+    @app.get("/api/soc/role-queue")
+    async def rxdr_pass1b_legacy_role_queue_alias_v2(role: str = "soc_l1"):
+        for route in app.routes:
+            if getattr(route, "path", None) == "/api/soc/role-workflow/queue":
+                endpoint = getattr(route, "endpoint", None)
+                if endpoint is None:
+                    break
+
+                result = endpoint(role=role)
+                if _rxdr_pass1b_inspect.isawaitable(result):
+                    result = await result
+
+                return _rxdr_pass1b_normalize_role_queue_contract(result, role)
+
+        raise _rxdr_pass1b_HTTPException(
+            status_code=500,
+            detail="Canonical SOC role workflow queue endpoint is not registered"
+        )
