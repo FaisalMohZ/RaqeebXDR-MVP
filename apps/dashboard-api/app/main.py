@@ -10688,3 +10688,59 @@ if "rxdr_pass1b_legacy_role_queue_alias_v2" not in globals():
             status_code=500,
             detail="Canonical SOC role workflow queue endpoint is not registered"
         )
+
+# RXDR PASS2 PUBLIC ROLE QUEUE CONTRACT SANITIZER
+# Purpose:
+#   Keep /api/soc/role-workflow/queue and /api/soc/role-queue contracts identical.
+#   Internal rxdr_fix* marker fields are implementation diagnostics, not public API fields.
+import json as _rxdr_pass2_json
+from starlette.responses import Response as _RxdrPass2Response
+from fastapi.responses import JSONResponse as _RxdrPass2JSONResponse
+
+_RXDR_PASS2_ROLE_QUEUE_PATHS = {
+    "/api/soc/role-workflow/queue",
+    "/api/soc/role-queue",
+}
+
+_RXDR_PASS2_INTERNAL_ROLE_QUEUE_KEYS = {
+    "rxdr_fix20a3_authoritative_status",
+    "rxdr_fix20a3_role_visibility",
+    "rxdr_global_queue_sort",
+    "rxdr_soc_lead_final_sort",
+}
+
+@app.middleware("http")
+async def rxdr_pass2_public_role_queue_contract_sanitizer(request, call_next):
+    response = await call_next(request)
+
+    if request.url.path not in _RXDR_PASS2_ROLE_QUEUE_PATHS:
+        return response
+
+    if response.status_code >= 400:
+        return response
+
+    content_type = response.headers.get("content-type", "")
+    if "application/json" not in content_type:
+        return response
+
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk
+
+    try:
+        payload = _rxdr_pass2_json.loads(body.decode("utf-8"))
+    except Exception:
+        return _RxdrPass2Response(
+            content=body,
+            status_code=response.status_code,
+            media_type=content_type or "application/json",
+        )
+
+    if isinstance(payload, dict):
+        for key in _RXDR_PASS2_INTERNAL_ROLE_QUEUE_KEYS:
+            payload.pop(key, None)
+
+    return _RxdrPass2JSONResponse(
+        status_code=response.status_code,
+        content=payload,
+    )
