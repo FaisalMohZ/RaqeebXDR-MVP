@@ -10744,3 +10744,154 @@ async def rxdr_pass2_public_role_queue_contract_sanitizer(request, call_next):
         status_code=response.status_code,
         content=payload,
     )
+
+# RXDR PASS2C SOC QUEUE PROJECTION NORMALIZER
+# Purpose:
+#   Preserve correlated alert fields in SOC queue rows after Pass 2B.
+#   This does not change workflow ownership, allowed actions, role behavior, or alert state.
+import os as _rxdr_pass2c_os
+import requests as _rxdr_pass2c_requests
+import json as _rxdr_pass2c_json
+from fastapi.responses import JSONResponse as _RxdrPass2CJSONResponse
+from starlette.responses import Response as _RxdrPass2CResponse
+
+_RXDR_PASS2C_QUEUE_PATHS = {
+    "/api/soc/role-workflow/queue",
+    "/api/soc/role-queue",
+}
+
+_RXDR_PASS2C_OS_URL = _rxdr_pass2c_os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
+_RXDR_PASS2C_ALERT_INDEX = _rxdr_pass2c_os.getenv("ALERT_INDEX", "sec-alerts-000001")
+
+
+def _rxdr_pass2c_find_alert_doc(alert_ref):
+    alert_ref = str(alert_ref or "").strip()
+    if not alert_ref:
+        return {}
+
+    body = {
+        "size": 1,
+        "query": {
+            "bool": {
+                "should": [
+                    {"term": {"display_id.keyword": alert_ref}},
+                    {"term": {"alert_id.keyword": alert_ref}},
+                    {"term": {"_id": alert_ref}},
+                ],
+                "minimum_should_match": 1,
+            }
+        },
+    }
+
+    try:
+        url = f"{_RXDR_PASS2C_OS_URL}/{_RXDR_PASS2C_ALERT_INDEX}/_search"
+        r = _rxdr_pass2c_requests.post(url, json=body, timeout=3)
+        if r.status_code >= 400:
+            return {}
+        hits = r.json().get("hits", {}).get("hits", [])
+        if not hits:
+            return {}
+        src = hits[0].get("_source") or {}
+        src["_id"] = hits[0].get("_id")
+        return src
+    except Exception:
+        return {}
+
+
+def _rxdr_pass2c_enrich_queue_row(row):
+    if not isinstance(row, dict):
+        return row
+
+    alert_ref = (
+        row.get("display_id")
+        or row.get("alert_id")
+        or row.get("raw_alert_id")
+        or row.get("_id")
+    )
+
+    src = _rxdr_pass2c_find_alert_doc(alert_ref)
+
+    # Preserve existing public alert_id behavior. In this codebase, queue alert_id
+    # is often the display ID used by frontend/workflow routes.
+    src_display_id = src.get("display_id")
+    src_raw_alert_id = src.get("alert_id") or src.get("_id")
+
+    if src_display_id:
+        row.setdefault("display_id", src_display_id)
+    elif str(row.get("alert_id") or "").startswith("RXDR-ALERT-"):
+        row.setdefault("display_id", row.get("alert_id"))
+
+    if src_raw_alert_id:
+        row.setdefault("raw_alert_id", src_raw_alert_id)
+
+    for key in [
+        "event_count",
+        "event_ids",
+        "latest_event_id",
+        "dedupe_key",
+        "correlation_scope",
+        "detection_id",
+    ]:
+        if row.get(key) in (None, "", []):
+            value = src.get(key)
+            if value not in (None, "", []):
+                row[key] = value
+
+    if row.get("owner_queue") in (None, ""):
+        row["owner_queue"] = row.get("queue") or row.get("authoritative_workflow", {}).get("queue")
+
+    return row
+
+
+def _rxdr_pass2c_enrich_role_queue_payload(payload):
+    if not isinstance(payload, dict):
+        return payload
+
+    for collection_key in ["queue", "rows", "pending_reviews", "closed_archive"]:
+        rows = payload.get(collection_key)
+        if isinstance(rows, list):
+            payload[collection_key] = [_rxdr_pass2c_enrich_queue_row(r) for r in rows]
+
+    # Keep rows and queue compatible if both are present.
+    if "queue" in payload and "rows" in payload:
+        if not payload.get("rows") and payload.get("queue"):
+            payload["rows"] = payload["queue"]
+        elif not payload.get("queue") and payload.get("rows"):
+            payload["queue"] = payload["rows"]
+
+    return payload
+
+
+@app.middleware("http")
+async def rxdr_pass2c_soc_queue_projection_normalizer(request, call_next):
+    response = await call_next(request)
+
+    if request.url.path not in _RXDR_PASS2C_QUEUE_PATHS:
+        return response
+
+    if response.status_code >= 400:
+        return response
+
+    content_type = response.headers.get("content-type", "")
+    if "application/json" not in content_type:
+        return response
+
+    body = b""
+    async for chunk in response.body_iterator:
+        body += chunk
+
+    try:
+        payload = _rxdr_pass2c_json.loads(body.decode("utf-8"))
+    except Exception:
+        return _RxdrPass2CResponse(
+            content=body,
+            status_code=response.status_code,
+            media_type=content_type or "application/json",
+        )
+
+    payload = _rxdr_pass2c_enrich_role_queue_payload(payload)
+
+    return _RxdrPass2CJSONResponse(
+        status_code=response.status_code,
+        content=payload,
+    )
