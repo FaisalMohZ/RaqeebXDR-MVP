@@ -10740,10 +10740,26 @@ async def rxdr_pass2_public_role_queue_contract_sanitizer(request, call_next):
         for key in _RXDR_PASS2_INTERNAL_ROLE_QUEUE_KEYS:
             payload.pop(key, None)
 
-    return _RxdrPass2JSONResponse(
+    new_response = _RxdrPass2JSONResponse(
         status_code=response.status_code,
         content=payload,
     )
+
+    for header_name, header_value in response.headers.items():
+        hn = header_name.lower()
+        if hn not in {"content-length", "content-type"}:
+            new_response.headers[header_name] = header_value
+
+    origin = request.headers.get("origin")
+    if origin:
+        new_response.headers["Access-Control-Allow-Origin"] = origin
+        new_response.headers["Vary"] = "Origin"
+        new_response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+        new_response.headers["Access-Control-Allow-Headers"] = "Authorization,Content-Type,Accept,Origin,User-Agent,Cache-Control,Pragma"
+    elif "access-control-allow-origin" not in {k.lower() for k in new_response.headers.keys()}:
+        new_response.headers["Access-Control-Allow-Origin"] = "*"
+
+    return new_response
 
 # RXDR PASS2C SOC QUEUE PROJECTION NORMALIZER
 # Purpose:
@@ -10891,7 +10907,23 @@ async def rxdr_pass2c_soc_queue_projection_normalizer(request, call_next):
 
     payload = _rxdr_pass2c_enrich_role_queue_payload(payload)
 
-    return _RxdrPass2CJSONResponse(
+    new_response = _RxdrPass2CJSONResponse(
         status_code=response.status_code,
         content=payload,
     )
+
+    for header_name, header_value in response.headers.items():
+        hn = header_name.lower()
+        if hn not in {"content-length", "content-type"}:
+            new_response.headers[header_name] = header_value
+
+    origin = request.headers.get("origin")
+    if origin:
+        new_response.headers["Access-Control-Allow-Origin"] = origin
+        new_response.headers["Vary"] = "Origin"
+        new_response.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,PATCH,DELETE,OPTIONS"
+        new_response.headers["Access-Control-Allow-Headers"] = "Authorization,Content-Type,Accept,Origin,User-Agent,Cache-Control,Pragma"
+    elif "access-control-allow-origin" not in {k.lower() for k in new_response.headers.keys()}:
+        new_response.headers["Access-Control-Allow-Origin"] = "*"
+
+    return new_response

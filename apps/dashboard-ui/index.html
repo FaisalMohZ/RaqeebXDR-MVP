@@ -708,6 +708,18 @@
   </div>
 
   <script>
+/* RXDR PASS2E GLOBAL CASE ID HELPER
+   Purpose:
+   Provide a globally available strict case-id extractor before any dashboard
+   module references rxdrPass2ECaseId.
+*/
+var rxdrPass2ECaseId = window.rxdrPass2ECaseId || function(value) {
+  var m = String(value || "").match(/\bCASE-[a-fA-F0-9]{16}\b/);
+  return m ? m[0] : "";
+};
+window.rxdrPass2ECaseId = rxdrPass2ECaseId;
+
+
     const API_BASE = (() => {
       const params = new URLSearchParams(window.location.search);
       const override = params.get("api");
@@ -5168,8 +5180,7 @@ function render() {
       text = String(el.innerText || el.textContent || "");
     }
 
-    var match = text.match(/CASE-[a-zA-Z0-9]+/);
-    return match ? match[0] : "";
+    return rxdrPass2ECaseId(text);
   }
 
   function selectCaseId(caseId) {
@@ -5325,7 +5336,7 @@ function render() {
   }
 
   function desiredStatus(caseId) {
-    caseId = String(caseId || currentCaseId() || "").trim();
+    caseId = rxdrPass2ECaseId(caseId || currentCaseId() || "");
 
     var el = document.getElementById("case-status");
     var fromSelect = el ? normalizeStatus(el.value) : "";
@@ -5471,11 +5482,20 @@ function render() {
     } catch (e) {}
 
     var text = carrier ? String(carrier.innerText || carrier.textContent || "") : String(el.innerText || el.textContent || "");
-    var match = text.match(/CASE-[a-zA-Z0-9]+/);
-    return match ? match[0] : "";
+    return rxdrPass2ECaseId(text);
   }
 
   async function selectCase(caseId) {
+    caseId = rxdrPass2ECaseId(caseId);
+    if (!caseId) {
+      try {
+        localStorage.removeItem("rxdr.selected.case_id");
+        localStorage.removeItem("rxdr.case.selected");
+        localStorage.removeItem("rxdr.selected.case");
+      } catch (e) {}
+      return;
+    }
+
     caseId = persistCaseId(caseId);
     if (!caseId) return;
 
@@ -5733,6 +5753,59 @@ function render() {
   window.__rxdrConstantCaseDetailsButtonV2 = true;
 
   const activityCache = {};
+
+/* RXDR PASS2E FRONTEND CASE ACTIVITY CONTAINMENT
+   Purpose:
+   Stop malformed case IDs like CASE-54f42ed613c54acdTitleSOC from causing
+   endless /api/cases/{bad_id}/activity 404 polling.
+   This is frontend-only. It does not alter SOC workflow, cases, evidence,
+   response governance, or backend state.
+*/
+function rxdrPass2ECaseId(value) {
+  var m = String(value || "").match(/\bCASE-[a-fA-F0-9]{16}\b/);
+  return m ? m[0] : "";
+}
+
+function rxdrPass2EIsCasesView() {
+  var view = document.getElementById("view-cases");
+  return !!(view && view.classList && view.classList.contains("active"));
+}
+
+(function rxdrPass2EScrubCaseStorage() {
+  try {
+    var keys = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      keys.push(localStorage.key(i));
+    }
+
+    keys.forEach(function (k) {
+      var lower = String(k || "").toLowerCase();
+      if (
+        lower.indexOf("case") < 0 &&
+        lower.indexOf("evidence") < 0 &&
+        lower.indexOf("selected") < 0
+      ) {
+        return;
+      }
+
+      var v = String(localStorage.getItem(k) || "").trim();
+
+      if (/^CASE-/i.test(v)) {
+        var clean = rxdrPass2ECaseId(v);
+        if (clean && clean !== v) {
+          console.warn("RXDR PASS2E cleaned malformed stored case id", k, v, "=>", clean);
+          localStorage.setItem(k, clean);
+        } else if (!clean) {
+          console.warn("RXDR PASS2E removed invalid stored case id", k, v);
+          localStorage.removeItem(k);
+        }
+      }
+    });
+  } catch (e) {
+    console.warn("RXDR PASS2E storage scrub skipped", e);
+  }
+})();
+
   let observerTimer = null;
 
   function escHtml(v) {
@@ -5830,6 +5903,32 @@ function render() {
   }
 
   async function fetchActivity(caseId, force) {
+    caseId = rxdrPass2ECaseId(caseId || currentCaseId());
+
+    if (!caseId) {
+      return {
+        schema_version: "raqeeb.case.activity.frontend.empty.v1",
+        status: "no_valid_case",
+        case_id: "",
+        notes: [],
+        evidence: [],
+        note_count: 0,
+        evidence_count: 0
+      };
+    }
+
+    if (!rxdrPass2EIsCasesView()) {
+      return {
+        schema_version: "raqeeb.case.activity.frontend.paused.v1",
+        status: "paused_outside_cases_view",
+        case_id: caseId,
+        notes: [],
+        evidence: [],
+        note_count: 0,
+        evidence_count: 0
+      };
+    }
+
     if (!force && activityCache[caseId]) return activityCache[caseId];
 
     const data = await fetchJson("/api/cases/" + encodeURIComponent(caseId) + "/activity");
@@ -6143,7 +6242,7 @@ function render() {
   }
 
   function scheduleInstall(caseId, force) {
-    caseId = String(caseId || currentCaseId() || "").trim();
+    caseId = rxdrPass2ECaseId(caseId || currentCaseId() || "");
     if (!/^CASE-/i.test(caseId)) return;
 
     installButtonNow(caseId);
