@@ -14,6 +14,34 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+
+  collector-gateway:
+    profiles:
+      - ingestion
+    build:
+      context: ./services/collector-gateway
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: "${KAFKA_BOOTSTRAP_SERVERS:-kafka:9092}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
+      RAW_ENDPOINT_TOPIC: "${RAW_ENDPOINT_TOPIC:-raw.endpoint}"
+      RAW_EVENTS_INDEX: "${RAW_EVENTS_INDEX:-sec-raw-events-000001}"
+      COLLECTOR_DEPENDENCY_TIMEOUT_SECONDS: "${COLLECTOR_DEPENDENCY_TIMEOUT_SECONDS:-3}"
+      COLLECTOR_GATEWAY_REQUIRE_TOKEN: "${COLLECTOR_GATEWAY_REQUIRE_TOKEN:-false}"
+      COLLECTOR_GATEWAY_TOKEN: "${COLLECTOR_GATEWAY_TOKEN:-}"
+    ports:
+      - "8098:8098"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8098/health', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
   kafka:
     image: apache/kafka:3.7.0
     ports:
