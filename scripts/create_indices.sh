@@ -75,6 +75,7 @@ curl -fsS -X PUT "$OS_URL/_index_template/raqeeb-sec-template" \
   -d "$INDEX_TEMPLATE" >/dev/null
 
 INDICES="
+sec-raw-events-000001
 sec-events-000001
 sec-alerts-000001
 sec-detections-000001
