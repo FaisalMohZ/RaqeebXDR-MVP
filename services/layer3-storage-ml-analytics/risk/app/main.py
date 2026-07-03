@@ -9,6 +9,7 @@ from uuid import uuid5, NAMESPACE_DNS
 import requests
 from fastapi import FastAPI
 from kafka import KafkaConsumer
+from .risk_profile import compute_risk_profile
 
 app = FastAPI(title="Raqeeb XDR Layer 3 Risk", version="0.4.0")
 
@@ -17,6 +18,9 @@ OPENSEARCH_URL = os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/
 IOCS_PATH = Path(os.getenv("IOCS_PATH", "/configs/threat-intel/iocs.json"))
 
 INPUT_TOPIC = "alerts.security"
+RISK_INDEX = "sec-risk-000001"
+XAI_INDEX = "sec-xai-000001"
+ALERT_INDEX = "sec-alerts-000001"
 
 stats = {
     "service": "layer3-risk",
@@ -24,6 +28,8 @@ stats = {
     "status": "starting",
     "alerts_seen": 0,
     "risk_written": 0,
+    "xai_written": 0,
+    "alerts_patched": 0,
     "last_error": None
 }
 
@@ -68,57 +74,81 @@ def risk_level(score):
     return "low"
 
 
-def calculate(alert):
-    base = severity_component(alert.get("severity"))
-    asset = min(20, int(alert.get("asset_criticality_score", 0)))
-    user = min(15, int(alert.get("user_privilege_score", 0)))
-    ti_conf = ti_confidence_for_alert(alert)
-    ti = min(20, round(ti_conf * 0.2, 2))
-    ml = 0
-    off_hours = 0
+def enrich_alert_for_risk(alert):
+    enriched = dict(alert or {})
+    ti_conf = ti_confidence_for_alert(enriched)
 
-    score = min(100, round(base + asset + user + ti + ml + off_hours, 2))
+    if ti_conf:
+        enriched["threat_intel_confidence"] = ti_conf
+        enriched["threat_intel_confidence_raw"] = ti_conf
+        enriched["ioc_match"] = True
 
-    return score, {
-        "base_rule_severity": base,
-        "asset_criticality": asset,
-        "user_privilege": user,
-        "threat_intel_confidence": ti,
-        "threat_intel_confidence_raw": ti_conf,
-        "ml_anomaly": ml,
-        "off_hours_or_unusual_behavior": off_hours
-    }
+    return enriched
 
 
-def make_risk(alert):
-    score, components = calculate(alert)
-    risk_id = "risk-" + str(uuid5(NAMESPACE_DNS, f"risk:{alert.get('alert_id')}"))
-    return {
-        "schema_version": "raqeeb.risk.v1",
+def make_risk_and_xai(alert):
+    enriched = enrich_alert_for_risk(alert)
+    profile = compute_risk_profile(enriched)
+
+    alert_id = enriched.get("alert_id")
+    risk_id = "risk-" + str(uuid5(NAMESPACE_DNS, f"risk:{alert_id}"))
+    xai_id = "xai-" + str(uuid5(NAMESPACE_DNS, f"xai:{alert_id}"))
+
+    common = {
         "@timestamp": now_iso(),
-        "risk_id": risk_id,
-        "alert_id": alert.get("alert_id"),
-        "display_id": alert.get("display_id"),
-        "event_id": alert.get("event_id"),
-        "demo_run_id": alert.get("demo_run_id"),
-        "data_origin": alert.get("data_origin"),
-        "correlation_id": alert.get("correlation_id"),
-        "lineage_id": alert.get("lineage_id"),
+        "alert_id": alert_id,
+        "display_id": enriched.get("display_id"),
+        "event_id": enriched.get("event_id"),
+        "latest_event_id": enriched.get("latest_event_id"),
+        "event_ids": enriched.get("event_ids", []),
+        "event_count": enriched.get("event_count"),
+        "detection_id": enriched.get("detection_id"),
+        "demo_run_id": enriched.get("demo_run_id"),
+        "data_origin": enriched.get("data_origin"),
+        "correlation_id": enriched.get("correlation_id"),
+        "lineage_id": enriched.get("lineage_id"),
+        "dedupe_key": enriched.get("dedupe_key"),
+        "correlation_scope": enriched.get("correlation_scope"),
         "pipeline_stage": "layer3.risk",
-        "source_type": alert.get("source_type"),
+        "source_type": enriched.get("source_type"),
         "service": {"name": "layer3-risk"},
-        "rule_id": alert.get("rule_id"),
-        "rule_name": alert.get("rule_name"),
-        "severity": alert.get("severity"),
-        "mitre": alert.get("mitre"),
-        "host": alert.get("host", {}),
-        "user": alert.get("user", {}),
-        "source": alert.get("source", {}),
-        "risk_score": score,
-        "risk_level": risk_level(score),
-        "components": components,
+        "rule_id": enriched.get("rule_id"),
+        "rule_name": enriched.get("rule_name"),
+        "mitre": enriched.get("mitre"),
+        "host": enriched.get("host", {}),
+        "user": enriched.get("user", {}),
+        "source": enriched.get("source", {}),
+        "event": enriched.get("event", {}),
         "processing_timestamp": now_iso()
     }
+
+    risk_doc = {
+        "schema_version": "raqeeb.risk.v1",
+        "risk_id": risk_id,
+        **common,
+        **profile,
+        "components": profile.get("risk_components", {})
+    }
+
+    xai_doc = {
+        "schema_version": "raqeeb.xai.alert_explanation.v1",
+        "xai_id": xai_id,
+        **common,
+        "pipeline_stage": "layer3.xai",
+        "risk_score": profile.get("risk_score"),
+        "risk_band": profile.get("risk_band"),
+        "risk_level": profile.get("risk_level"),
+        "severity": profile.get("severity"),
+        "priority": profile.get("priority"),
+        "risk_formula_version": profile.get("risk_formula_version"),
+        "risk_components": profile.get("risk_components", {}),
+        "ml": profile.get("ml", {}),
+        "xai_summary": profile.get("xai_summary"),
+        "risk_explanation": profile.get("risk_explanation", []),
+        "top_risk_drivers": profile.get("top_risk_drivers", [])
+    }
+
+    return profile, risk_doc, xai_doc
 
 
 def index_doc(index, doc_id, doc):
@@ -127,9 +157,27 @@ def index_doc(index, doc_id, doc):
     r.raise_for_status()
 
 
-def patch_alert(alert_id, score):
-    url = f"{OPENSEARCH_URL}/sec-alerts-000001/_update/{alert_id}"
-    requests.post(url, json={"doc": {"risk_score": score}}, timeout=5)
+def patch_alert(alert_id, profile):
+    if not alert_id:
+        return
+
+    patch_doc = {
+        "risk_score": profile.get("risk_score"),
+        "risk_band": profile.get("risk_band"),
+        "risk_level": profile.get("risk_level"),
+        "severity": profile.get("severity"),
+        "priority": profile.get("priority"),
+        "risk_formula_version": profile.get("risk_formula_version"),
+        "risk_components": profile.get("risk_components", {}),
+        "ml": profile.get("ml", {}),
+        "xai_summary": profile.get("xai_summary"),
+        "risk_explanation": profile.get("risk_explanation", []),
+        "top_risk_drivers": profile.get("top_risk_drivers", [])
+    }
+
+    url = f"{OPENSEARCH_URL}/{ALERT_INDEX}/_update/{alert_id}"
+    r = requests.post(url, json={"doc": patch_doc}, timeout=5)
+    r.raise_for_status()
 
 
 def loop():
@@ -147,10 +195,17 @@ def loop():
             for msg in consumer:
                 stats["alerts_seen"] += 1
                 alert = msg.value
-                risk = make_risk(alert)
-                index_doc("sec-risk-000001", risk["risk_id"], risk)
-                patch_alert(alert.get("alert_id"), risk["risk_score"])
+                profile, risk_doc, xai_doc = make_risk_and_xai(alert)
+
+                index_doc(RISK_INDEX, risk_doc["risk_id"], risk_doc)
                 stats["risk_written"] += 1
+
+                index_doc(XAI_INDEX, xai_doc["xai_id"], xai_doc)
+                stats["xai_written"] += 1
+
+                patch_alert(alert.get("alert_id"), profile)
+                stats["alerts_patched"] += 1
+                stats["last_error"] = None
         except Exception as exc:
             stats["status"] = "degraded"
             stats["last_error"] = str(exc)

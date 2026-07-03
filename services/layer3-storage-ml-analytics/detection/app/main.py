@@ -10,6 +10,7 @@ import requests
 import yaml
 from fastapi import FastAPI
 from kafka import KafkaConsumer, KafkaProducer
+from .alert_risk import compute_alert_risk_profile
 
 app = FastAPI(title="Raqeeb XDR Layer 3 Detection", version="0.4.1")
 
@@ -236,7 +237,7 @@ def make_alert(rule, event, detection, existing=None):
     event_id = existing.get("event_id") or detection.get("event_id")
     created_at = existing.get("@timestamp") or now_iso()
 
-    return {
+    base_alert = {
         "schema_version": "raqeeb.alert.v1",
         "@timestamp": created_at,
         "updated_at": now_iso(),
@@ -267,9 +268,15 @@ def make_alert(rule, event, detection, existing=None):
         "event": event.get("event", {}),
         "asset_criticality_score": int(event.get("asset_criticality_score", 0)),
         "user_privilege_score": int(event.get("user_privilege_score", 0)),
-        "risk_score": float(existing.get("risk_score") or 0),
         "processing_timestamp": now_iso()
     }
+
+    base_alert.update(compute_alert_risk_profile(base_alert))
+
+    if existing.get("status"):
+        base_alert["status"] = existing.get("status")
+
+    return base_alert
 
 
 def get_doc(index, doc_id):

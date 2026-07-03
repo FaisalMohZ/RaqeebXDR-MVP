@@ -3412,7 +3412,20 @@ document.getElementById("assign-alert").addEventListener("click", () => workflow
     }
 
     var active = q.filter(function (a) { return rxdr19Bucket(a) === "active"; }).length;
-    var escalated = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+    var escalatedFromRows = q.filter(function (a) { return rxdr19Bucket(a) === "escalated"; }).length;
+    var escalatedFromApi = null;
+
+    if (c && Object.prototype.hasOwnProperty.call(c, "escalated_to_l2")) {
+      escalatedFromApi = Number(c.escalated_to_l2);
+    } else if (c && Object.prototype.hasOwnProperty.call(c, "l1_escalated_to_l2")) {
+      escalatedFromApi = Number(c.l1_escalated_to_l2);
+    }
+
+    var escalated = (
+      role === "soc_l1" &&
+      Number.isFinite(escalatedFromApi)
+    ) ? escalatedFromApi : escalatedFromRows;
+
     var submitted = q.filter(function (a) { return rxdr19Bucket(a) === "submitted"; }).length;
     var closed = q.filter(function (a) { return rxdr19Bucket(a) === "closed"; }).length;
     var falsePositive = q.filter(isFalsePositive).length;
@@ -4842,11 +4855,141 @@ function render() {
         ? first([reviews[0].review_status, reviews[0].decision], "review recorded")
         : "not submitted";
 
+      function p4First(values, fallback) {
+        for (const value of values) {
+          if (value !== undefined && value !== null && value !== "") return value;
+        }
+        return fallback;
+      }
+
+      const p4Alert = (ctx && ctx.alert) || {};
+      const p4CaseAlert = (cc && cc.alert) || {};
+
+      function p4Pick(key, fallback) {
+        return p4First([
+          snap[key],
+          p4Alert[key],
+          p4CaseAlert[key],
+          ctx[key]
+        ], fallback);
+      }
+
+      const p4Ml = p4First([snap.ml, p4Alert.ml, p4CaseAlert.ml, ctx.ml], {}) || {};
+      const p4Components = p4First([
+        snap.risk_components,
+        p4Alert.risk_components,
+        p4CaseAlert.risk_components,
+        ctx.risk_components
+      ], {}) || {};
+      const p4DriversRaw = p4First([
+        snap.top_risk_drivers,
+        p4Alert.top_risk_drivers,
+        p4CaseAlert.top_risk_drivers,
+        ctx.top_risk_drivers
+      ], []) || [];
+      const p4ExplainRaw = p4First([
+        snap.risk_explanation,
+        p4Alert.risk_explanation,
+        p4CaseAlert.risk_explanation,
+        ctx.risk_explanation
+      ], []) || [];
+
+      const p4Risk = {
+        risk_score: p4Pick("risk_score", ""),
+        risk_band: p4Pick("risk_band", ""),
+        risk_level: p4Pick("risk_level", ""),
+        priority: p4Pick("priority", ""),
+        risk_formula_version: p4Pick("risk_formula_version", ""),
+        xai_summary: p4Pick("xai_summary", ""),
+        ml: p4Ml,
+        risk_components: p4Components,
+        top_risk_drivers: Array.isArray(p4DriversRaw) ? p4DriversRaw : [],
+        risk_explanation: Array.isArray(p4ExplainRaw) ? p4ExplainRaw : []
+      };
+
+      const p4Available =
+        p4Risk.risk_formula_version ||
+        p4Risk.xai_summary ||
+        (p4Risk.ml && p4Risk.ml.inference_mode) ||
+        p4Risk.top_risk_drivers.length;
+
+      const p4DriverRows = p4Risk.top_risk_drivers.slice(0, 8).map(d => `
+        <tr>
+          <td>${esc(d.label || d.component || "")}</td>
+          <td>${esc(d.component || "")}</td>
+          <td>${esc(d.contribution == null ? "" : d.contribution)}</td>
+        </tr>
+      `).join("");
+
+      const p4ComponentRows = Object.entries(p4Risk.risk_components || {})
+        .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))
+        .map(([k, v]) => `
+          <tr>
+            <td>${esc(k)}</td>
+            <td>${esc(v)}</td>
+          </tr>
+        `).join("");
+
+      const p4ExplanationRows = p4Risk.risk_explanation.slice(0, 8).map(e => `
+        <tr>
+          <td>${esc(e.component || "")}</td>
+          <td>${esc(e.contribution == null ? "" : e.contribution)}</td>
+          <td>${esc(e.reason || "")}</td>
+        </tr>
+      `).join("");
+
+      const p4RiskHtml = p4Available ? `
+        <div class="card" style="margin-top:16px;">
+          <h3>Explainable Risk / ML Shadow Scoring</h3>
+
+          <div class="kv">
+            <div><b>Risk Score</b></div><div>${esc(p4Risk.risk_score || "not loaded")}</div>
+            <div><b>Risk Band</b></div><div>${esc(p4Risk.risk_band || p4Risk.risk_level || "not loaded")}</div>
+            <div><b>SOC Priority</b></div><div>${esc(p4Risk.priority || "not loaded")}</div>
+            <div><b>Risk Formula</b></div><div>${esc(p4Risk.risk_formula_version || "not loaded")}</div>
+            <div><b>ML Model</b></div><div>${esc((p4Risk.ml && p4Risk.ml.model_id) || "not loaded")}</div>
+            <div><b>ML Mode</b></div><div>${esc((p4Risk.ml && p4Risk.ml.inference_mode) || "not loaded")}</div>
+            <div><b>ML Anomaly Score</b></div><div>${esc((p4Risk.ml && p4Risk.ml.anomaly_score) == null ? "not loaded" : p4Risk.ml.anomaly_score)}</div>
+            <div><b>ML Confidence</b></div><div>${esc((p4Risk.ml && p4Risk.ml.confidence) == null ? "not loaded" : p4Risk.ml.confidence)}</div>
+          </div>
+
+          <div style="margin-top:12px;font-weight:900;color:#fde68a;">XAI Summary</div>
+          <div class="notice" style="margin-top:6px;">${esc(p4Risk.xai_summary || "No XAI summary available.")}</div>
+
+          <div style="margin-top:12px;font-weight:900;color:#fde68a;">Top Risk Drivers</div>
+          <table style="width:100%;margin-top:6px;">
+            <thead><tr><th>Driver</th><th>Component</th><th>Contribution</th></tr></thead>
+            <tbody>${p4DriverRows || '<tr><td colspan="3">No top risk drivers available.</td></tr>'}</tbody>
+          </table>
+
+          <div style="margin-top:12px;font-weight:900;color:#fde68a;">Risk Component Breakdown</div>
+          <table style="width:100%;margin-top:6px;">
+            <thead><tr><th>Component</th><th>Score</th></tr></thead>
+            <tbody>${p4ComponentRows || '<tr><td colspan="2">No risk components available.</td></tr>'}</tbody>
+          </table>
+
+          <div style="margin-top:12px;font-weight:900;color:#fde68a;">Explanation Detail</div>
+          <table style="width:100%;margin-top:6px;">
+            <thead><tr><th>Component</th><th>Contribution</th><th>Reason</th></tr></thead>
+            <tbody>${p4ExplanationRows || '<tr><td colspan="3">No detailed explanation available.</td></tr>'}</tbody>
+          </table>
+        </div>
+      ` : `
+        <div class="notice" style="margin-top:14px;">
+          <strong>Risk/XAI profile not available for this alert.</strong><br>
+          This is usually a legacy alert created before Phase 4 risk/XAI scoring. Select a fresh Phase 4 alert to view explainable scoring.
+        </div>
+      `;
+
       contextBox.innerHTML = kv([
         ["Alert", alertId],
         ["Rule", first([snap.rule_name, snap.rule_id, snap.detection_rule, snap.rule, ctx.rule_name, ctx.alert?.rule_name], "not loaded")],
         ["Severity", first([snap.severity, c.severity], "not loaded")],
-        ["Risk", first([snap.risk_score, snap.risk], "not loaded")],
+        ["Risk Score", first([p4Risk.risk_score, snap.risk_score, snap.risk], "not loaded")],
+        ["Risk Band", first([p4Risk.risk_band, p4Risk.risk_level], "not loaded")],
+        ["SOC Priority", first([p4Risk.priority, snap.routing && snap.routing.priority], "not loaded")],
+        ["Risk Formula", first([p4Risk.risk_formula_version], "not loaded")],
+        ["ML Mode", first([p4Risk.ml && p4Risk.ml.inference_mode], "not loaded")],
         ["MITRE", first([snap.mitre && snap.mitre.technique], "not loaded")],
         ["Workflow Status", status],
         ["Assigned To", assigned],
@@ -4854,7 +4997,7 @@ function render() {
         ["Submitted By", submittedBy],
         ["SOC Lead Review", leadReview],
         ["Evidence Count", cc.evidence_count ?? evidence.length ?? 0]
-      ]);
+      ]) + p4RiskHtml;
 
       rawBox.textContent = JSON.stringify({
         selected_alert_id: alertId,

@@ -5525,16 +5525,44 @@ def _rxdr_f2c_filter_queue(role):
 def _rxdr_f2c_counts():
     alerts = _rxdr_f2c_alerts()
     pending = _rxdr_f2c_current_pending_reviews()
+    pending_ids = {r.get("alert_id") for r in pending}
+
+    def norm(value):
+        return str(value or "").strip().lower()
+
+    def is_closed(a):
+        status = norm(a.get("status"))
+        raw_status = norm(a.get("raw_status"))
+        lock = norm(a.get("lock") or a.get("lock_reason"))
+        return (
+            status in {"resolved", "closed", "closed_approved", "closed_false_positive", "false_positive"}
+            or raw_status in {"resolved", "closed", "closed_approved", "closed_false_positive", "false_positive"}
+            or "closed archive" in lock
+        )
+
     l2 = [
         a for a in alerts
         if a.get("status") == "escalated"
         or str(a.get("assigned_to") or "").startswith("l2")
     ]
 
+    escalated_to_l2 = [
+        a for a in alerts
+        if not is_closed(a)
+        and a.get("alert_id") not in pending_ids
+        and (
+            norm(a.get("status")) == "escalated"
+            or norm(a.get("raw_status")) == "escalated"
+            or str(a.get("assigned_to") or a.get("assigned") or a.get("assignee") or "").startswith("l2")
+        )
+    ]
+
     return {
         "total_alerts": len(alerts),
         "l1_visible": len(alerts),
         "l2_visible": len(l2),
+        "escalated_to_l2": len(escalated_to_l2),
+        "l1_escalated_to_l2": len(escalated_to_l2),
         "pending_lead_reviews": len(pending),
         "pending_response_actions": len(_rxdr_f2c_pending_actions()),
     }
@@ -6245,14 +6273,217 @@ async def rxdr_case_by_alert(alert_id: str):
         "evidence_count": len(evidence),
     }
 
+def _rxdr_selected_alert_os_url():
+    try:
+        import os
+        value = globals().get("OPENSEARCH_URL") or os.getenv("OPENSEARCH_URL", "http://opensearch:9200")
+        return str(value).rstrip("/")
+    except Exception:
+        return "http://opensearch:9200"
+
+
+def _rxdr_selected_alert_identifiers(alert_id, alert_doc=None):
+    ids = set()
+
+    def add(value):
+        value = str(value or "").strip()
+        if value:
+            ids.add(value)
+
+    add(alert_id)
+
+    if isinstance(alert_doc, dict):
+        add(alert_doc.get("_id"))
+        add(alert_doc.get("alert_id"))
+        add(alert_doc.get("display_id"))
+        add(alert_doc.get("raw_alert_id"))
+
+    return sorted(ids)
+
+
+def _rxdr_selected_alert_search(index, identifiers, source_fields=None, sort_latest=True):
+    if not identifiers:
+        return {}
+
+    try:
+        import requests
+
+        should = []
+        for value in identifiers:
+            should.extend([
+                {"ids": {"values": [value]}},
+                {"term": {"alert_id.keyword": value}},
+                {"term": {"display_id.keyword": value}},
+                {"term": {"raw_alert_id.keyword": value}},
+            ])
+
+        body = {
+            "size": 1,
+            "query": {
+                "bool": {
+                    "should": should,
+                    "minimum_should_match": 1,
+                }
+            },
+        }
+
+        if source_fields:
+            body["_source"] = source_fields
+
+        if sort_latest:
+            body["sort"] = [{"@timestamp": {"order": "desc", "unmapped_type": "date"}}]
+
+        response = requests.post(
+            f"{_rxdr_selected_alert_os_url()}/{index}/_search",
+            json=body,
+            timeout=5,
+        )
+        response.raise_for_status()
+
+        hits = response.json().get("hits", {}).get("hits", [])
+        if not hits:
+            return {}
+
+        hit = hits[0]
+        src = hit.get("_source") or {}
+        if not isinstance(src, dict):
+            return {}
+
+        src.setdefault("_id", hit.get("_id"))
+        return src
+
+    except Exception:
+        return {}
+
+
+def _rxdr_selected_alert_load_alert(alert_id):
+    fields = [
+        "alert_id",
+        "display_id",
+        "raw_alert_id",
+        "@timestamp",
+        "timestamp",
+        "status",
+        "workflow_status",
+        "raw_status",
+        "assigned_to",
+        "assigned",
+        "assignee",
+        "queue",
+        "owner_queue",
+        "severity",
+        "risk_score",
+        "risk_band",
+        "risk_level",
+        "priority",
+        "risk_formula_version",
+        "risk_components",
+        "ml",
+        "xai_summary",
+        "risk_explanation",
+        "top_risk_drivers",
+        "rule_id",
+        "rule_name",
+        "mitre",
+        "host",
+        "user",
+        "source",
+        "event",
+        "demo_run_id",
+        "data_origin",
+        "event_count",
+        "event_ids",
+        "latest_event_id",
+        "dedupe_key",
+        "correlation_scope",
+        "detection_id",
+        "routing",
+        "workflow",
+        "authoritative_workflow",
+    ]
+
+    return _rxdr_selected_alert_search(
+        "sec-alerts-000001",
+        _rxdr_selected_alert_identifiers(alert_id),
+        source_fields=fields,
+        sort_latest=True,
+    )
+
+
+def _rxdr_selected_alert_load_related(index, alert_id, alert_doc):
+    fields = [
+        "alert_id",
+        "display_id",
+        "risk_id",
+        "xai_id",
+        "risk_score",
+        "risk_band",
+        "risk_level",
+        "severity",
+        "priority",
+        "risk_formula_version",
+        "risk_components",
+        "components",
+        "ml",
+        "xai_summary",
+        "risk_explanation",
+        "top_risk_drivers",
+        "@timestamp",
+    ]
+
+    return _rxdr_selected_alert_search(
+        index,
+        _rxdr_selected_alert_identifiers(alert_id, alert_doc),
+        source_fields=fields,
+        sort_latest=True,
+    )
+
+
+def _rxdr_selected_alert_risk_context(alert_doc, risk_doc, xai_doc):
+    alert_doc = alert_doc or {}
+    risk_doc = risk_doc or {}
+    xai_doc = xai_doc or {}
+
+    def pick(key, default=None):
+        for src in (alert_doc, risk_doc, xai_doc):
+            if isinstance(src, dict) and src.get(key) not in (None, ""):
+                return src.get(key)
+        return default
+
+    return {
+        "risk_score": pick("risk_score"),
+        "risk_band": pick("risk_band"),
+        "risk_level": pick("risk_level"),
+        "severity": pick("severity"),
+        "priority": pick("priority"),
+        "risk_formula_version": pick("risk_formula_version"),
+        "risk_components": pick("risk_components", {}) or pick("components", {}) or {},
+        "ml": pick("ml", {}) or {},
+        "xai_summary": pick("xai_summary", ""),
+        "risk_explanation": pick("risk_explanation", []) or [],
+        "top_risk_drivers": pick("top_risk_drivers", []) or [],
+    }
+
 @app.get("/api/selected-alert/context")
 async def rxdr_selected_alert_context(alert_id: str):
+    alert_doc = _rxdr_selected_alert_load_alert(alert_id)
+    risk_doc = _rxdr_selected_alert_load_related("sec-risk-000001", alert_id, alert_doc)
+    xai_doc = _rxdr_selected_alert_load_related("sec-xai-000001", alert_id, alert_doc)
+    risk_context = _rxdr_selected_alert_risk_context(alert_doc, risk_doc, xai_doc)
+
     case_ctx = await rxdr_case_by_alert(alert_id)
+
     return {
         "schema_version": "raqeeb.selected_alert.context.v1",
         "status": "ready",
         "alert_id": alert_id,
+        "display_id": alert_doc.get("display_id") or alert_id,
+        "raw_alert_id": alert_doc.get("alert_id") or alert_doc.get("_id"),
         "generated_at": _rxdr_case_now(),
+        "alert": alert_doc,
+        "risk_context": risk_context,
+        "risk_document": risk_doc,
+        "xai_context": xai_doc,
         "case_context": case_ctx,
         "response_governance": await rxdr_response_recommendations_by_alert(alert_id),
     }
@@ -8325,6 +8556,73 @@ def _rxdr_fix15_status(row):
     return "resolved"
 
 
+
+def _rxdr_fix15_fetch_alert_risk_context(alert_id):
+    if not alert_id:
+        return {}
+
+    try:
+        import os
+        import requests
+
+        os_url = globals().get("OPENSEARCH_URL") or os.getenv("OPENSEARCH_URL", "http://opensearch:9200")
+        os_url = str(os_url).rstrip("/")
+
+        body = {
+            "size": 1,
+            "query": {
+                "bool": {
+                    "should": [
+                        {"ids": {"values": [alert_id]}},
+                        {"term": {"alert_id.keyword": alert_id}},
+                        {"term": {"display_id.keyword": alert_id}},
+                    ],
+                    "minimum_should_match": 1,
+                }
+            },
+            "_source": [
+                "alert_id",
+                "display_id",
+                "risk_score",
+                "risk_band",
+                "risk_level",
+                "severity",
+                "priority",
+                "risk_formula_version",
+                "risk_components",
+                "ml",
+                "xai_summary",
+                "risk_explanation",
+                "top_risk_drivers",
+                "event_count",
+                "event_ids",
+                "latest_event_id",
+                "dedupe_key",
+                "correlation_scope",
+                "detection_id",
+            ],
+        }
+
+        response = requests.post(
+            f"{os_url}/sec-alerts-000001/_search",
+            json=body,
+            timeout=5,
+        )
+        response.raise_for_status()
+
+        hits = response.json().get("hits", {}).get("hits", [])
+        if not hits:
+            return {}
+
+        src = hits[0].get("_source") or {}
+        if isinstance(src, dict):
+            return src
+
+    except Exception:
+        return {}
+
+    return {}
+
 def _rxdr_fix15_fetch_closed_archive_rows(role):
     conn = _rxdr_fix15_conn()
     cur = conn.cursor()
@@ -8419,10 +8717,12 @@ def _rxdr_fix15_fetch_closed_archive_rows(role):
         )
 
         case_id = row.get("review_case_id") or row.get("workflow_case_id")
+        risk_ctx = _rxdr_fix15_fetch_alert_risk_context(alert_id)
 
         item = {
             "alert_id": alert_id,
-            "display_id": alert_id,
+            "display_id": risk_ctx.get("display_id") or alert_id,
+            "raw_alert_id": risk_ctx.get("alert_id") or alert_id,
             "case_id": case_id,
             "status": final_status,
             "workflow_status": final_status,
@@ -8430,14 +8730,29 @@ def _rxdr_fix15_fetch_closed_archive_rows(role):
             "assigned_to": assigned_to,
             "assigned": assigned_to,
             "assignee": assigned_to,
-            "severity": row.get("severity") or "",
-            "risk_score": "",
+            "severity": risk_ctx.get("severity") or row.get("severity") or "",
+            "priority": risk_ctx.get("priority") or row.get("priority") or "",
+            "risk_score": risk_ctx.get("risk_score", ""),
+            "risk_band": risk_ctx.get("risk_band", ""),
+            "risk_level": risk_ctx.get("risk_level", ""),
+            "risk_formula_version": risk_ctx.get("risk_formula_version", ""),
+            "risk_components": risk_ctx.get("risk_components", {}),
+            "ml": risk_ctx.get("ml", {}),
+            "xai_summary": risk_ctx.get("xai_summary", ""),
+            "risk_explanation": risk_ctx.get("risk_explanation", []),
+            "top_risk_drivers": risk_ctx.get("top_risk_drivers", []),
+            "event_count": risk_ctx.get("event_count"),
+            "event_ids": risk_ctx.get("event_ids", []),
+            "latest_event_id": risk_ctx.get("latest_event_id"),
+            "dedupe_key": risk_ctx.get("dedupe_key"),
+            "correlation_scope": risk_ctx.get("correlation_scope"),
+            "detection_id": risk_ctx.get("detection_id"),
             "rule_id": row.get("rule_id") or "",
             "rule_name": row.get("title") or "Closed SOC workflow alert",
             "queue": owner_role,
             "routing": {
                 "recommended_queue": owner_role,
-                "priority": row.get("priority") or "closed",
+                "priority": risk_ctx.get("priority") or row.get("priority") or "closed",
                 "reasons": ["closed_archive"]
             },
             "lock": "closed archive",
