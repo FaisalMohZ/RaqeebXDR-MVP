@@ -44,3 +44,4 @@ docker-data/
 # Phase 5 ML runtime artifacts
 models/*.joblib
 generated/model-cards/*.json
+generated/dashboard-rescue/*.py

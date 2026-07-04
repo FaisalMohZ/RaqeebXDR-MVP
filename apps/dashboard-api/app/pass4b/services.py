@@ -1,0 +1,456 @@
+from __future__ import annotations
+
+import os
+from datetime import datetime, timezone
+from typing import Any
+
+import requests
+
+
+SCHEMA_VERSION = "raqeeb.pass4b.ingestion_visibility.v1"
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def os_url() -> str:
+    return (
+        os.getenv("OPENSEARCH_URL")
+        or os.getenv("OS_URL")
+        or os.getenv("ELASTICSEARCH_URL")
+        or "http://opensearch:9200"
+    ).rstrip("/")
+
+
+def os_get(path: str, timeout: int = 5) -> requests.Response:
+    return requests.get(f"{os_url()}/{path.lstrip('/')}", timeout=timeout)
+
+
+def os_post(path: str, body: dict[str, Any], timeout: int = 5) -> requests.Response:
+    return requests.post(f"{os_url()}/{path.lstrip('/')}", json=body, timeout=timeout)
+
+
+def os_count(index: str, query: dict[str, Any] | None = None) -> int:
+    body = {"query": query or {"match_all": {}}}
+    try:
+        response = os_post(f"{index}/_count", body)
+        if response.status_code == 404:
+            return 0
+        response.raise_for_status()
+        return int(response.json().get("count", 0))
+    except Exception:
+        return 0
+
+
+def os_latest(index: str) -> dict[str, Any]:
+    body = {
+        "size": 1,
+        "query": {"match_all": {}},
+        "sort": [
+            {"@timestamp": {"order": "desc", "unmapped_type": "date"}},
+            {"updated_at": {"order": "desc", "unmapped_type": "date"}},
+            {"processing_timestamp": {"order": "desc", "unmapped_type": "date"}},
+        ],
+    }
+
+    try:
+        response = os_post(f"{index}/_search", body)
+        if response.status_code == 404:
+            return {}
+        response.raise_for_status()
+        hits = response.json().get("hits", {}).get("hits", [])
+        if not hits:
+            return {}
+
+        hit = hits[0]
+        src = hit.get("_source", {}) or {}
+        return {
+            "index": hit.get("_index"),
+            "id": hit.get("_id"),
+            "timestamp": src.get("@timestamp") or src.get("updated_at") or src.get("processing_timestamp"),
+            "source": src,
+        }
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def active_alert_query() -> dict[str, Any]:
+    return {
+        "bool": {
+            "must": [{"match_all": {}}],
+            "must_not": [
+                {
+                    "terms": {
+                        "status.keyword": [
+                            "closed",
+                            "resolved",
+                            "false_positive",
+                            "closed_approved",
+                            "closed_false_positive",
+                            "suppressed",
+                            "archived_duplicate",
+                        ]
+                    }
+                }
+            ],
+        }
+    }
+
+
+def ingestion_funnel() -> dict[str, Any]:
+    raw_count = os_count("sec-raw-events-000001")
+    normalized_count = os_count("sec-events-000001")
+    alert_count = os_count("sec-alerts-000001")
+    active_alert_count = os_count("sec-alerts-000001", active_alert_query())
+    dlq_count = os_count("sec-dlq-000001")
+
+    publish_failed_count = (
+        os_count("sec-publish-failed-000001")
+        + os_count("sec-publish-failures-000001")
+    )
+
+    conversion_rate = round((alert_count / normalized_count) * 100, 2) if normalized_count else 0.0
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "module": "Pass 4B: Ingestion Visibility and SOC Queue Consistency",
+        "status": "ready",
+        "timestamp": now_iso(),
+        "funnel": {
+            "raw_logs_preserved": raw_count,
+            "normalized_events": normalized_count,
+            "alerts_generated": alert_count,
+            "active_alerts": active_alert_count,
+            "dlq_rejected": dlq_count,
+            "publish_failed": publish_failed_count,
+            "alert_conversion_rate_percent": conversion_rate,
+            "conversion_rate_note": "Demo conversion rate; not a production baseline.",
+        },
+        "last_seen": {
+            "raw_event": os_latest("sec-raw-events-000001").get("timestamp"),
+            "normalized_event": os_latest("sec-events-000001").get("timestamp"),
+            "alert": os_latest("sec-alerts-000001").get("timestamp"),
+            "dlq": os_latest("sec-dlq-000001").get("timestamp"),
+        },
+        "pipeline_story": [
+            "Raw telemetry is preserved before downstream processing.",
+            "Layer 1/Layer 2 normalize and enrich events into sec-events-000001.",
+            "Layer 3 detection creates alerts in sec-alerts-000001.",
+            "New alerts enter the existing SOC L1 workflow without changing SOC workflow logic.",
+        ],
+    }
+
+
+def collector_gateway_visibility() -> dict[str, Any]:
+    health_url = os.getenv("COLLECTOR_GATEWAY_HEALTH_URL", "http://collector-gateway:8098/health")
+    health: dict[str, Any]
+
+    try:
+        response = requests.get(health_url, timeout=3)
+        health = {
+            "status": "healthy" if response.ok else "degraded",
+            "detail": str(response.status_code),
+        }
+        try:
+            health["body"] = response.json()
+        except Exception:
+            health["body"] = response.text[:300]
+    except Exception as exc:
+        health = {"status": "unreachable", "detail": str(exc)}
+
+    latest_raw = os_latest("sec-raw-events-000001")
+    latest_raw_source = latest_raw.get("source") or {}
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "ready",
+        "timestamp": now_iso(),
+        "collector_gateway": {
+            "health": health,
+            "health_url": health_url,
+            "raw_index": "sec-raw-events-000001",
+            "dlq_index": "sec-dlq-000001",
+            "kafka_topic": os.getenv("RAW_ENDPOINT_TOPIC", "raw.endpoint"),
+            "raw_event_count": os_count("sec-raw-events-000001"),
+            "dlq_count": os_count("sec-dlq-000001"),
+            "publish_failed_count": os_count("sec-publish-failed-000001"),
+            "last_raw_event_at": latest_raw.get("timestamp"),
+            "last_raw_event_id": latest_raw_source.get("event_id") or latest_raw_source.get("raw_event_id"),
+        },
+        "implemented_controls": [
+            "Collector Gateway is optional and separate from the core SOC workflow.",
+            "Raw telemetry is preserved before Kafka publish.",
+            "Kafka topic is explicit: raw.endpoint.",
+            "DLQ exists for rejected telemetry.",
+            "Replay eligibility exists for publish failure design.",
+            "Health checks exist.",
+            "Payload size control exists.",
+            "Optional token authentication exists.",
+        ],
+        "future_maturity_controls": [
+            "Producer quotas per source.",
+            "Consumer lag monitoring.",
+            "Prometheus metrics.",
+            "Lag-based autoscaling for Layer 1/Layer 2 consumers.",
+            "Kafka ACLs.",
+            "TLS/mTLS.",
+            "Replay worker.",
+            "Tiered ingestion.",
+            "Source registration.",
+        ],
+    }
+
+
+def dashboard_internal_url() -> str:
+    return os.getenv("DASHBOARD_INTERNAL_URL", "http://127.0.0.1:8080").rstrip("/")
+
+
+def role_queue(role: str) -> dict[str, Any]:
+    try:
+        response = requests.get(
+            f"{dashboard_internal_url()}/api/soc/role-workflow/queue",
+            params={"role": role},
+            timeout=5,
+        )
+        response.raise_for_status()
+        return response.json()
+    except Exception as exc:
+        return {"error": str(exc), "queue": [], "closed_archive": [], "pending_reviews": []}
+
+
+def soc_queue_reconciliation() -> dict[str, Any]:
+    executive_active = os_count("sec-alerts-000001", active_alert_query())
+
+    l1 = role_queue("soc_l1")
+    l2 = role_queue("soc_l2")
+    lead = role_queue("soc_lead")
+
+    l1_queue = l1.get("queue") if isinstance(l1.get("queue"), list) else []
+    l2_queue = l2.get("queue") if isinstance(l2.get("queue"), list) else []
+    lead_queue = lead.get("queue") if isinstance(lead.get("queue"), list) else []
+
+    closed_archive: list[dict[str, Any]] = []
+    for payload in (l1, l2, lead):
+        archive = payload.get("closed_archive")
+        if isinstance(archive, list):
+            closed_archive.extend(archive)
+
+    new_l1 = [
+        row for row in l1_queue
+        if str(row.get("status") or row.get("workflow_status") or "").lower() == "new"
+    ]
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "ready",
+        "timestamp": now_iso(),
+        "workflow_contract": {
+            "alert_intake_source": "sec-alerts-000001",
+            "default_new_alert_queue": "soc_l1",
+            "default_new_alert_assignee": "l1-analyst-01",
+            "collector_gateway_writes_workflow_tables": False,
+            "response_governance_scope": "case_scoped",
+            "recommended_queue_is_metadata_only": True,
+        },
+        "counts": {
+            "executive_active_alerts": executive_active,
+            "soc_l1_queue": len(l1_queue),
+            "soc_l1_new": len(new_l1),
+            "soc_l2_queue": len(l2_queue),
+            "soc_lead_queue": len(lead_queue),
+            "closed_archive": len(closed_archive),
+        },
+        "explanation": (
+            "New alerts are owned by SOC L1 by default. SOC L2 and SOC Lead visibility "
+            "depends on explicit analyst workflow actions. Recommended queue values are advisory "
+            "metadata and do not automatically move alerts."
+        ),
+        "role_payload_health": {
+            "soc_l1_error": l1.get("error"),
+            "soc_l2_error": l2.get("error"),
+            "soc_lead_error": lead.get("error"),
+        },
+    }
+
+
+def index_inventory() -> list[dict[str, Any]]:
+    try:
+        response = os_get("_cat/indices?format=json&bytes=b")
+        response.raise_for_status()
+        rows = response.json()
+    except Exception:
+        return []
+
+    inventory: list[dict[str, Any]] = []
+
+    for row in rows:
+        name = row.get("index", "")
+
+        try:
+            docs = int(row.get("docs.count") or 0)
+        except Exception:
+            docs = 0
+
+        try:
+            store_bytes = int(row.get("store.size") or 0)
+        except Exception:
+            store_bytes = 0
+
+        if name.startswith(("sec-raw", "sec-events", "sec-alerts", "sec-dlq")):
+            tier = "hot"
+            retention = "MVP placeholder: 7-30 days depending on volume and demo needs."
+            purpose = "Active SOC operations and high-query telemetry."
+        elif name.startswith(("sec-evidence", "sec-reports", "sec-audit")):
+            tier = "cold"
+            retention = "MVP placeholder: long-retention compliance/evidence storage."
+            purpose = "Evidence, audit, and reporting preservation."
+        elif name.startswith("sec-"):
+            tier = "warm"
+            retention = "MVP placeholder: medium-retention security context."
+            purpose = "Risk, XAI, governance, enrichment, and case context."
+        else:
+            tier = "platform"
+            retention = "Platform/internal index."
+            purpose = "OpenSearch platform support."
+
+        inventory.append(
+            {
+                "index": name,
+                "health": row.get("health"),
+                "status": row.get("status"),
+                "docs": docs,
+                "store_bytes": store_bytes,
+                "tier": tier,
+                "retention_placeholder": retention,
+                "cost_purpose": purpose,
+            }
+        )
+
+    return sorted(inventory, key=lambda item: item["index"])
+
+
+def storage_lifecycle_cost() -> dict[str, Any]:
+    inventory = [item for item in index_inventory() if item["index"].startswith("sec-")]
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "ready",
+        "timestamp": now_iso(),
+        "totals": {
+            "index_count": len(inventory),
+            "docs": sum(item["docs"] for item in inventory),
+            "store_bytes": sum(item["store_bytes"] for item in inventory),
+            "hot_indices": sum(1 for item in inventory if item["tier"] == "hot"),
+            "warm_indices": sum(1 for item in inventory if item["tier"] == "warm"),
+            "cold_indices": sum(1 for item in inventory if item["tier"] == "cold"),
+        },
+        "indices": inventory,
+        "cost_optimization_story": [
+            "Hot tier keeps raw, normalized, alert, and DLQ data queryable for active SOC operations.",
+            "Warm tier keeps enrichment, risk, XAI, governance, and case context for investigation.",
+            "Cold tier preserves evidence, reports, and audit metadata for compliance and long-term review.",
+            "Retention values are placeholders in the MVP and should become ILM/ISM policies in the next maturity layer.",
+        ],
+    }
+
+
+def classify_source_value(src: dict[str, Any]) -> str:
+    text = " ".join(
+        [
+            str(src.get("source_type") or ""),
+            str(src.get("data_origin") or ""),
+            str((src.get("event") or {}).get("dataset") or ""),
+            str((src.get("service") or {}).get("name") or ""),
+            str(src.get("log_level") or ""),
+            str(src.get("message") or ""),
+        ]
+    ).lower()
+
+    high_terms = [
+        "xdr", "edr", "endpoint", "firewall", "identity", "auth",
+        "cloud", "kubernetes", "privilege", "login", "brute", "network",
+    ]
+    low_terms = ["debug", "trace", "health", "heartbeat", "verbose", "noise"]
+
+    if any(term in text for term in high_terms):
+        return "high"
+    if any(term in text for term in low_terms):
+        return "low"
+    return "medium"
+
+
+def source_value_classification() -> dict[str, Any]:
+    body = {
+        "size": 200,
+        "query": {"match_all": {}},
+        "sort": [{"@timestamp": {"order": "desc", "unmapped_type": "date"}}],
+    }
+
+    docs: list[dict[str, Any]] = []
+
+    try:
+        response = os_post("sec-events-000001/_search", body)
+        response.raise_for_status()
+        docs = [hit.get("_source", {}) or {} for hit in response.json().get("hits", {}).get("hits", [])]
+    except Exception:
+        docs = []
+
+    counts = {"high": 0, "medium": 0, "low": 0}
+    examples: dict[str, list[dict[str, Any]]] = {"high": [], "medium": [], "low": []}
+
+    for src in docs:
+        value = classify_source_value(src)
+        counts[value] += 1
+
+        if len(examples[value]) < 5:
+            examples[value].append(
+                {
+                    "timestamp": src.get("@timestamp"),
+                    "source_type": src.get("source_type"),
+                    "data_origin": src.get("data_origin"),
+                    "event_dataset": (src.get("event") or {}).get("dataset"),
+                    "service": (src.get("service") or {}).get("name"),
+                    "classification": value,
+                }
+            )
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "status": "ready",
+        "timestamp": now_iso(),
+        "classification_basis": (
+            "Latest sec-events sample. Production version should classify at ingestion "
+            "and store source_value_class as metadata."
+        ),
+        "counts": counts,
+        "examples": examples,
+        "rules": {
+            "high_value": [
+                "XDR/EDR endpoint telemetry",
+                "Firewall and network security logs",
+                "Identity/authentication logs",
+                "Cloud control-plane events",
+                "Kubernetes security events",
+                "Privileged activity",
+                "Known attack-pattern signals",
+            ],
+            "medium_value": [
+                "Application security events",
+                "API gateway events",
+                "Business application logs with security context",
+            ],
+            "low_value": [
+                "Debug logs",
+                "Health checks",
+                "Heartbeat events",
+                "Verbose traces",
+                "Repeated noisy operational logs",
+            ],
+        },
+        "policy_note": (
+            "Source value classification is metadata only in Pass 4B. "
+            "It can inform prioritization and storage tiering, but it must not bypass "
+            "detection rules or SOC workflow."
+        ),
+    }

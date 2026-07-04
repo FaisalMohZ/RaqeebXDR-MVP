@@ -11242,3 +11242,11 @@ async def rxdr_pass2c_soc_queue_projection_normalizer(request, call_next):
         new_response.headers["Access-Control-Allow-Origin"] = "*"
 
     return new_response
+
+# RXDR PASS4B: modular ingestion visibility router.
+# Additive only. Does not modify SOC workflow, case workflow, evidence, or response governance.
+try:
+    from app.pass4b.routes import router as rxdr_pass4b_router
+    app.include_router(rxdr_pass4b_router)
+except Exception as exc:
+    print("RXDR PASS4B router include warning:", exc)
