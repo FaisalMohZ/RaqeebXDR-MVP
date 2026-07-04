@@ -26,3 +26,139 @@ rules:
       - demo-phase04-bruteforce-success
     owner: detection-engineering
     version: 1.0.0
+
+  - rule_id: RXDR-RULE-0002
+    rule_name: Suspicious PowerShell on Critical Endpoint
+    description: Detects suspicious PowerShell or encoded-command activity on an endpoint.
+    enabled: true
+    severity: high
+    data_sources:
+      - endpoint
+      - process
+    conditions:
+      event_dataset: process
+      message_contains_any:
+        - suspicious powershell
+        - encoded command
+        - post login execution
+      source_ip_in:
+        - 10.10.20.15
+    correlation_window: 5m
+    mitre_tactic: Execution
+    mitre_technique: T1059
+    mitre_name: Command and Scripting Interpreter
+    risk_contribution: 20
+    false_positive_guidance: Validate administrative script execution, change ticket, and endpoint owner.
+    test_scenarios:
+      - gateway-fleet-v2-suspicious-powershell
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0003
+    rule_name: Beacon-like DNS Activity
+    description: Detects repeated DNS activity consistent with beaconing or command-and-control behavior.
+    enabled: true
+    severity: high
+    data_sources:
+      - endpoint
+      - dns
+    conditions:
+      event_dataset: dns
+      message_contains_any:
+        - beacon-like DNS
+        - command and control
+        - repeated external DNS
+      source_ip_in:
+        - 10.10.30.25
+    correlation_window: 10m
+    mitre_tactic: Command and Control
+    mitre_technique: T1071
+    mitre_name: Application Layer Protocol
+    risk_contribution: 20
+    false_positive_guidance: Validate domain reputation, DNS frequency, and whether the process is approved.
+    test_scenarios:
+      - gateway-fleet-v2-dns-beacon
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0004
+    rule_name: Data Staging Possible Exfiltration
+    description: Detects data staging behavior before possible exfiltration.
+    enabled: true
+    severity: high
+    data_sources:
+      - endpoint
+      - file
+    conditions:
+      event_dataset: file
+      message_contains_any:
+        - data staging
+        - sensitive archive
+        - export folder
+      source_ip_in:
+        - 10.10.40.11
+    correlation_window: 10m
+    mitre_tactic: Collection
+    mitre_technique: T1005
+    mitre_name: Data from Local System
+    risk_contribution: 20
+    false_positive_guidance: Validate business export activity, destination path, and data owner approval.
+    test_scenarios:
+      - gateway-fleet-v2-data-staging
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0005
+    rule_name: Privileged Admin Login Anomaly
+    description: Detects privileged administrative login activity with unusual context.
+    enabled: true
+    severity: high
+    data_sources:
+      - endpoint
+      - auth
+    conditions:
+      event_dataset: auth
+      message_contains_any:
+        - privileged admin login
+        - unusual admin login
+        - off-hours admin login
+      source_ip_in:
+        - 10.10.20.15
+    correlation_window: 10m
+    mitre_tactic: Persistence
+    mitre_technique: T1078
+    mitre_name: Valid Accounts
+    risk_contribution: 20
+    false_positive_guidance: Validate admin identity, time of login, approval ticket, and source workstation.
+    test_scenarios:
+      - gateway-fleet-v2-admin-login
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0006
+    rule_name: Sensitive Application Access Failure
+    description: Detects repeated denied access attempts against sensitive business applications.
+    enabled: true
+    severity: medium
+    data_sources:
+      - endpoint
+      - application
+    conditions:
+      event_dataset: app
+      message_contains_any:
+        - repeated sensitive app access failure
+        - denied payroll access
+        - unauthorized application access
+      source_ip_in:
+        - 10.10.40.11
+    correlation_window: 10m
+    mitre_tactic: Initial Access
+    mitre_technique: T1078
+    mitre_name: Valid Accounts
+    risk_contribution: 15
+    false_positive_guidance: Validate user role, application permission, and recent access changes.
+    test_scenarios:
+      - gateway-fleet-v2-sensitive-app-access
+    owner: detection-engineering
+    version: 1.0.0
+
