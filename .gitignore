@@ -45,3 +45,4 @@ docker-data/
 models/*.joblib
 generated/model-cards/*.json
 generated/dashboard-rescue/*.py
+apps/dashboard-api/app/pass4b/*.before-*.py

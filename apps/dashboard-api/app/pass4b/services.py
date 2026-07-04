@@ -355,30 +355,133 @@ def storage_lifecycle_cost() -> dict[str, Any]:
     }
 
 
+def get_nested(src: dict[str, Any], path: str) -> Any:
+    """Read a dotted path from a nested dictionary."""
+    current: Any = src
+    for part in path.split("."):
+        if not isinstance(current, dict):
+            return None
+        current = current.get(part)
+    return current
+
+
+def first_text(src: dict[str, Any], paths: list[str]) -> str:
+    """Return the first non-empty string from dotted paths."""
+    for path in paths:
+        value = get_nested(src, path)
+        if value is None:
+            continue
+        text = str(value).strip()
+        if text:
+            return text
+    return ""
+
+
 def classify_source_value(src: dict[str, Any]) -> str:
-    text = " ".join(
+    """Classify telemetry value without treating all endpoint logs as high.
+
+    Order of decision:
+    1. Trust explicit gateway classification when present.
+    2. Use event dataset/action/outcome/message heuristics.
+    3. Default to medium when uncertain.
+
+    Gateway classification is metadata only. It does not create alerts and
+    does not bypass detection rules or SOC workflow.
+    """
+
+    explicit = first_text(
+        src,
         [
-            str(src.get("source_type") or ""),
-            str(src.get("data_origin") or ""),
-            str((src.get("event") or {}).get("dataset") or ""),
-            str((src.get("service") or {}).get("name") or ""),
-            str(src.get("log_level") or ""),
-            str(src.get("message") or ""),
-        ]
+            "gateway_metadata.source_value_class",
+            "source_value_class",
+            "collector.source_value_class",
+            "raqeeb.source_value_class",
+            "labels.source_value_class",
+        ],
     ).lower()
 
-    high_terms = [
-        "xdr", "edr", "endpoint", "firewall", "identity", "auth",
-        "cloud", "kubernetes", "privilege", "login", "brute", "network",
+    if explicit in {"high", "medium", "low"}:
+        return explicit
+
+    dataset = first_text(
+        src,
+        [
+            "event.dataset",
+            "event_dataset",
+        ],
+    ).lower()
+
+    action = first_text(
+        src,
+        [
+            "event.action",
+            "event_action",
+            "action",
+        ],
+    ).lower()
+
+    outcome = first_text(
+        src,
+        [
+            "event.outcome",
+            "event_outcome",
+            "outcome",
+        ],
+    ).lower()
+
+    message = first_text(
+        src,
+        [
+            "message",
+            "event.original",
+            "raw_message",
+        ],
+    ).lower()
+
+    text = " ".join([dataset, action, outcome, message])
+
+    low_terms = [
+        "debug",
+        "trace",
+        "heartbeat",
+        "health",
+        "health_check",
+        "verbose",
+        "noise",
+        "keepalive",
     ]
-    low_terms = ["debug", "trace", "health", "heartbeat", "verbose", "noise"]
+
+    high_terms = [
+        "brute force",
+        "multiple failed logins",
+        "failed login count",
+        "credential",
+        "privilege",
+        "admin",
+        "powershell",
+        "mimikatz",
+        "beacon",
+        "data staging",
+        "exfil",
+        "suspicious",
+        "malware",
+        "ransomware",
+        "unauthorized",
+    ]
+
+    if any(term in text for term in low_terms):
+        return "low"
 
     if any(term in text for term in high_terms):
         return "high"
-    if any(term in text for term in low_terms):
-        return "low"
-    return "medium"
 
+    if dataset == "auth" and outcome in {"failure", "failed", "success"}:
+        return "high"
+
+    if dataset in {"process", "network", "dns", "file", "app", "application"}:
+        return "medium"
+
+    return "medium"
 
 def source_value_classification() -> dict[str, Any]:
     body = {
