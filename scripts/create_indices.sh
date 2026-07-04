@@ -54,6 +54,23 @@ INDEX_TEMPLATE=$(cat <<JSON
         "lineage_id": {"type": "keyword"},
         "pipeline_stage": {"type": "keyword"},
         "source_type": {"type": "keyword"},
+        "ingestion_id": {"type": "keyword"},
+        "delivery_state": {"type": "keyword"},
+        "publish_status": {"type": "keyword"},
+        "raw_topic": {"type": "keyword"},
+        "collector_service": {"type": "keyword"},
+        "source_address": {"type": "keyword"},
+        "replay_eligible": {"type": "boolean"},
+        "raw_event_sha256": {"type": "keyword"},
+        "raw_event_size": {"type": "long"},
+        "raw_event_json": {"type": "text", "index": false},
+        "published_envelope_json": {"type": "text", "index": false},
+        "received_at": {"type": "date"},
+        "updated_at": {"type": "date"},
+        "published_at": {"type": "date"},
+        "kafka_partition": {"type": "integer"},
+        "kafka_offset": {"type": "long"},
+        "last_error_code": {"type": "keyword"},
         "service": {"properties": {"name": {"type": "keyword"}}},
         "host": {"properties": {"name": {"type": "keyword"}}},
         "user": {"properties": {"name": {"type": "keyword"}}},
@@ -109,6 +126,36 @@ for idx in $INDICES; do
     echo "OK created $idx"
   fi
 done
+
+RAW_EVENTS_MAPPING=$(cat <<JSON
+{
+  "properties": {
+    "ingestion_id": {"type": "keyword"},
+    "delivery_state": {"type": "keyword"},
+    "publish_status": {"type": "keyword"},
+    "raw_topic": {"type": "keyword"},
+    "collector_service": {"type": "keyword"},
+    "source_address": {"type": "keyword"},
+    "replay_eligible": {"type": "boolean"},
+    "raw_event_sha256": {"type": "keyword"},
+    "raw_event_size": {"type": "long"},
+    "raw_event_json": {"type": "text", "index": false},
+    "published_envelope_json": {"type": "text", "index": false},
+    "received_at": {"type": "date"},
+    "updated_at": {"type": "date"},
+    "published_at": {"type": "date"},
+    "kafka_partition": {"type": "integer"},
+    "kafka_offset": {"type": "long"},
+    "last_error_code": {"type": "keyword"}
+  }
+}
+JSON
+)
+
+curl -fsS -X PUT "$OS_URL/sec-raw-events-000001/_mapping" \
+  -H "Content-Type: application/json" \
+  -d "$RAW_EVENTS_MAPPING" >/dev/null
+echo "OK mapped sec-raw-events-000001 raw gateway fields"
 
 curl -fsS "$OS_URL/_index_template/raqeeb-sec-template" >/dev/null
 curl -fsS "$OS_URL/_cat/indices/sec-*?v"
