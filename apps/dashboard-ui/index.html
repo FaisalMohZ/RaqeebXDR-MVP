@@ -3194,7 +3194,27 @@ document.getElementById("assign-alert").addEventListener("click", () => workflow
   }
 
   function rxdr19OwnerQueue(a) {
-    return String((a && (((a.routing || {}).recommended_queue) || a.queue || a.resolved_by_role)) || "").trim();
+    var aw = (a && a.authoritative_workflow) || {};
+
+    // RXDR PASS4B UI FIX:
+    // Actual workflow ownership must win over advisory routing.
+    // routing.recommended_queue is only a recommendation, not the current queue.
+    return String(
+      (
+        a && (
+          aw.queue ||
+          a.owner_queue ||
+          a.queue ||
+          a.resolved_by_role ||
+          ((a.routing || {}).current_queue) ||
+          ""
+        )
+      ) || ""
+    ).trim();
+  }
+
+  function rxdr19RecommendedQueue(a) {
+    return String((a && ((a.routing || {}).recommended_queue || "")) || "").trim();
   }
 
   function rxdr19LockText(a) {
