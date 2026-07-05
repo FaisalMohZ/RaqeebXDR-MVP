@@ -4,3 +4,5 @@ requests==2.32.3
 psycopg[binary]==3.2.1
 
 asyncpg
+
+confluent-kafka==2.6.1

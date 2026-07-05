@@ -557,3 +557,216 @@ def source_value_classification() -> dict[str, Any]:
             "detection rules or SOC workflow."
         ),
     }
+
+# RXDR PASS4D.8: Kafka topic visibility.
+# Backend-discovered Kafka stream metadata for dashboard source-of-truth alignment.
+
+def opensearch_evidence_counts() -> dict[str, Any]:
+    """
+    Pass 4B evidence-count API for the Log Pipeline & Gateway dashboard.
+
+    This intentionally lives in the Pass4B module instead of the protected
+    dashboard-api main workflow file. It exposes OpenSearch evidence counts
+    that the frontend can defend with backend API output.
+    """
+    evidence_indices = [
+        {"name": "sec-raw-events-000001", "purpose": "raw telemetry preservation"},
+        {"name": "sec-events-000001", "purpose": "normalized/enriched events"},
+        {"name": "sec-alerts-000001", "purpose": "materialized SOC alerts"},
+        {"name": "sec-detections-000001", "purpose": "detection evidence"},
+        {"name": "sec-risk-000001", "purpose": "risk scoring evidence"},
+        {"name": "sec-xai-000001", "purpose": "explainability evidence"},
+        {"name": "sec-ti-matches-000001", "purpose": "threat intelligence correlation"},
+        {"name": "sec-dlq-000001", "purpose": "rejected telemetry evidence"},
+    ]
+
+    cluster = {
+        "reachable": False,
+        "status": "unknown",
+        "detail": None,
+    }
+
+    try:
+        response = os_get("_cluster/health", timeout=3)
+        cluster["reachable"] = response.ok
+        if response.ok:
+            body = response.json()
+            cluster["status"] = body.get("status", "unknown")
+            cluster["detail"] = {
+                "cluster_name": body.get("cluster_name"),
+                "number_of_nodes": body.get("number_of_nodes"),
+                "active_shards": body.get("active_shards"),
+            }
+        else:
+            cluster["status"] = "degraded"
+            cluster["detail"] = f"HTTP {response.status_code}"
+    except Exception as exc:
+        cluster["status"] = "unreachable"
+        cluster["detail"] = str(exc)
+
+    counts: dict[str, int] = {}
+    indices: list[dict[str, Any]] = []
+
+    for item in evidence_indices:
+        name = item["name"]
+        count = os_count(name)
+        latest = os_latest(name)
+        counts[name] = count
+        indices.append({
+            "name": name,
+            "count": count,
+            "purpose": item["purpose"],
+            "latest_timestamp": latest.get("timestamp"),
+            "status": "counted",
+        })
+
+    summary = {
+        "raw_events": counts.get("sec-raw-events-000001", 0),
+        "normalized_events": counts.get("sec-events-000001", 0),
+        "alerts": counts.get("sec-alerts-000001", 0),
+        "detections": counts.get("sec-detections-000001", 0),
+        "risk_records": counts.get("sec-risk-000001", 0),
+        "xai_explanations": counts.get("sec-xai-000001", 0),
+        "ti_matches": counts.get("sec-ti-matches-000001", 0),
+        "dlq_records": counts.get("sec-dlq-000001", 0),
+    }
+
+    return {
+        "schema_version": "raqeeb.pass4b.opensearch_evidence_counts.v1",
+        "status": "ready" if cluster["reachable"] else "degraded",
+        "timestamp": now_iso(),
+        "opensearch": cluster,
+        "counts": counts,
+        "indices": indices,
+        "summary": summary,
+        "notes": [
+            "Counts are read from OpenSearch evidence indices.",
+            "This endpoint is dashboard-read-only and does not mutate SOC workflow state.",
+        ],
+    }
+
+def get_kafka_topic_visibility():
+    import os
+    from datetime import datetime, timezone
+
+    bootstrap = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
+
+    expected_topics = [
+        {"name": "raw.endpoint", "role": "Raw telemetry stream from Collector Gateway"},
+        {"name": "normalized.security", "role": "Normalized security event stream"},
+        {"name": "enriched.security", "role": "Enriched security event stream"},
+        {"name": "alerts.security", "role": "Alert event stream"},
+        {"name": "dlq.invalid", "role": "Kafka dead-letter stream for invalid pipeline records"},
+        {"name": "ml.findings", "role": "ML findings output stream"},
+    ]
+
+    result = {
+        "schema_version": "raqeeb.pass4d.kafka_visibility.v1",
+        "status": "unknown",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "bootstrap_servers": bootstrap,
+        "topics": [],
+        "expected_topics": expected_topics,
+        "notes": [],
+    }
+
+    try:
+        from confluent_kafka.admin import AdminClient
+        from confluent_kafka import Consumer, TopicPartition
+
+        admin = AdminClient({
+            "bootstrap.servers": bootstrap,
+            "client.id": "raqeeb-dashboard-api-topic-visibility",
+            "socket.timeout.ms": 5000,
+            "request.timeout.ms": 5000,
+        })
+
+        metadata = admin.list_topics(timeout=5)
+        discovered = sorted([
+            name for name in metadata.topics.keys()
+            if not str(name).startswith("__")
+        ])
+        discovered_set = set(discovered)
+        expected_by_name = {t["name"]: t for t in expected_topics}
+
+        consumer = Consumer({
+            "bootstrap.servers": bootstrap,
+            "group.id": "raqeeb-topic-visibility-probe",
+            "enable.auto.commit": False,
+            "auto.offset.reset": "earliest",
+            "socket.timeout.ms": 5000,
+        })
+
+        def topic_message_count(topic_name):
+            topic_meta = metadata.topics.get(topic_name)
+            if not topic_meta:
+                return 0, 0
+
+            total_messages = 0
+            partition_count = len(topic_meta.partitions)
+
+            for partition_id in topic_meta.partitions.keys():
+                try:
+                    tp = TopicPartition(topic_name, partition_id)
+                    low, high = consumer.get_watermark_offsets(tp, timeout=3, cached=False)
+                    total_messages += max(0, high - low)
+                except Exception:
+                    pass
+
+            return partition_count, total_messages
+
+        rows = []
+
+        for item in expected_topics:
+            name = item["name"]
+            exists = name in discovered_set
+            partitions, messages = topic_message_count(name) if exists else (0, 0)
+
+            if not exists:
+                status_label = "missing"
+            elif messages > 0:
+                status_label = "active"
+            else:
+                status_label = "provisioned_no_current_messages"
+
+            rows.append({
+                "name": name,
+                "exists": exists,
+                "expected": True,
+                "role": item["role"],
+                "status_label": status_label,
+                "partition_count": partitions,
+                "message_count_estimate": messages,
+            })
+
+        for name in discovered:
+            if name in expected_by_name:
+                continue
+
+            partitions, messages = topic_message_count(name)
+
+            rows.append({
+                "name": name,
+                "exists": True,
+                "expected": False,
+                "role": "Discovered Kafka topic",
+                "status_label": "discovered",
+                "partition_count": partitions,
+                "message_count_estimate": messages,
+            })
+
+        consumer.close()
+
+        result["status"] = "ready"
+        result["topics"] = rows
+        result["missing_expected_topics"] = [
+            r["name"] for r in rows if r.get("expected") and not r.get("exists")
+        ]
+
+        return result
+
+    except Exception as exc:
+        result["status"] = "error"
+        result["error"] = str(exc)
+        result["notes"].append("Kafka topic visibility unavailable from dashboard-api.")
+        return result

@@ -398,6 +398,264 @@
 }
 </style>
 
+
+
+
+<style id="rxdr-pass4d6-clean-platform-css">
+  .rxdrx-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .rxdrx-badge-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-top: 6px;
+  }
+
+  .rxdrx-badge {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.7);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .rxdrx-badge.good {
+    border-color: rgba(34, 197, 94, 0.45);
+    color: #bbf7d0;
+    background: rgba(22, 101, 52, 0.18);
+  }
+
+  .rxdrx-main-card {
+    padding: 14px !important;
+  }
+
+  .rxdrx-loading {
+    color: #94a3b8;
+    font-size: 13px;
+  }
+
+  .rxdrx-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .rxdrx-flow-card {
+    border: 1px solid rgba(59, 130, 246, 0.22);
+    background: rgba(15, 23, 42, 0.72);
+    border-radius: 13px;
+    padding: 11px 12px;
+    min-height: 76px;
+  }
+
+  .rxdrx-flow-label {
+    color: #bfdbfe;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+
+  .rxdrx-flow-value {
+    color: #f8fafc;
+    font-size: 26px;
+    line-height: 1.15;
+    font-weight: 900;
+    margin-top: 5px;
+  }
+
+  .rxdrx-flow-note {
+    color: #94a3b8;
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  .rxdrx-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .rxdrx-kpi {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(2, 6, 23, 0.28);
+    border-radius: 11px;
+    padding: 8px 10px;
+  }
+
+  .rxdrx-kpi span {
+    display: block;
+    color: #94a3b8;
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+
+  .rxdrx-kpi strong {
+    color: #f8fafc;
+    font-size: 17px;
+  }
+
+  .rxdrx-health-grid {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 14px;
+  }
+
+  .rxdrx-panel {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 12px;
+    background: rgba(2, 6, 23, 0.22);
+  }
+
+  .rxdrx-panel h4 {
+    margin: 0 0 8px 0;
+    color: #dbeafe;
+    font-size: 13px;
+  }
+
+  .rxdrx-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 7px;
+  }
+
+  .rxdrx-chip {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 10px;
+    padding: 7px 9px;
+    background: rgba(15, 23, 42, 0.55);
+    font-size: 11px;
+  }
+
+  .rxdrx-chip b {
+    display: block;
+    color: #e5e7eb;
+    margin-bottom: 2px;
+  }
+
+  .rxdrx-chip span {
+    color: #86efac;
+    font-weight: 800;
+  }
+
+  .rxdrx-chip small {
+    color: #94a3b8;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .rxdrx-stream-list {
+    display: grid;
+    gap: 6px;
+  }
+
+  .rxdrx-stream {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 10px;
+    padding: 7px 9px;
+    background: rgba(15, 23, 42, 0.48);
+    font-size: 11px;
+  }
+
+  .rxdrx-stream b {
+    color: #e5e7eb;
+  }
+
+  .rxdrx-stream span {
+    color: #94a3b8;
+  }
+
+  .rxdrx-trace {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .rxdrx-trace span {
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 999px;
+    padding: 5px 8px;
+    font-size: 11px;
+    color: #cbd5e1;
+    background: rgba(15, 23, 42, 0.52);
+  }
+
+  .rxdrx-raw,
+  .rxdrx-advanced {
+    margin-top: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    padding: 10px 12px;
+    background: rgba(2, 6, 23, 0.22);
+  }
+
+  .rxdrx-advanced {
+    border-color: rgba(248, 113, 113, 0.30);
+    background: rgba(127, 29, 29, 0.10);
+  }
+
+  .rxdrx-raw summary,
+  .rxdrx-advanced summary {
+    cursor: pointer;
+    color: #dbeafe;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .rxdrx-advanced summary {
+    color: #fecaca;
+  }
+
+  .rxdrx-advanced p {
+    color: #fca5a5;
+    font-size: 12px;
+    margin: 8px 0;
+  }
+
+  .rxdrx-raw pre {
+    max-height: 240px;
+    overflow: auto;
+    font-size: 10px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 1100px) {
+    .rxdrx-flow {
+      grid-template-columns: repeat(2, minmax(130px, 1fr));
+    }
+
+    .rxdrx-health-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .rxdrx-heading {
+      flex-direction: column;
+    }
+
+    .rxdrx-badge-row {
+      justify-content: flex-start;
+    }
+  }
+</style>
+
 </head>
 <body>
   <div class="toast-wrap" id="toast-wrap"></div>
@@ -411,7 +669,7 @@
       </div>
 
       <nav class="nav" id="nav">
-        <button class="active" data-view="demo">Demo Control</button>
+        <button class="active" data-view="demo">Log Pipeline & Gateway</button>
         <button data-view="executive">Executive Overview</button>
         <button data-view="soc">SOC Analyst Queue</button>
         <button data-view="investigation">Investigation Workbench</button>
@@ -426,12 +684,12 @@
     <main class="main">
       <section class="topbar">
         <div>
-          <strong id="current-view-title">Demo Control</strong>
+          <strong id="current-view-title">Log Pipeline & Gateway</strong>
           <div class="muted small">API: <span id="api-base-label"></span></div>
         </div>
         <select id="data-scope">
           <option value="all">All Data</option>
-          <option value="demo">Demo Only</option>
+          <option value="demo">Pipeline Only</option>
           <option value="real">Real Only</option>
         </select>
         <select id="active-role">
@@ -451,38 +709,43 @@
         <button id="refresh-current">Refresh</button>
       </section>
 
-      <section class="view active" id="view-demo">
-        <div class="hero">
-          <h2>Demo Control</h2>
-          <p>Run and validate the repeatable telemetry-to-response demo journey.</p>
-        </div>
+      
+<section class="view active" id="view-demo">
+  <div class="section-heading rxdrx-heading">
+    <div>
+      <h2>Log Pipeline & Gateway</h2>
+      <p>Live operational evidence for gateway ingestion, Kafka streaming, normalization, detection, enrichment, and SOC intake.</p>
+    </div>
+    <div class="rxdrx-badge-row" id="rxdrx-runtime-badges" style="display:none"></div>
+  </div>
 
-        <div class="grid two">
-          <article class="card">
-            <h3>Demo Status</h3>
-            <div id="demo-status">Loading...</div>
-            <div class="actions">
-              <button id="demo-refresh">Refresh Status</button>
-              <button class="danger" id="demo-reset">Reset Demo Data</button>
-              <button id="demo-run-full">Run Full Demo</button>
-              <button class="secondary" id="demo-bruteforce">Run Brute Force</button>
-              <button class="secondary" id="demo-staging">Run Data Staging</button>
-            </div>
-          </article>
+  <article class="card rxdrx-main-card">
+    <div id="demo-status" class="rxdrx-loading">Loading live pipeline evidence...</div>
+  </article>
 
-          <article class="card">
-            <h3>Pipeline Status</h3>
-            <div id="demo-pipeline">Loading...</div>
-          </article>
+  <article class="card rxdrx-secondary-card">
+    <h3>Platform Health & Evidence</h3>
+    <div id="demo-pipeline" class="rxdrx-loading">Loading platform evidence...</div>
+  </article>
 
-          <article class="card" style="grid-column:1/-1">
-            <h3>Demo Action Output</h3>
-            <pre id="demo-output">No demo action executed from this browser session.</pre>
-          </article>
-        </div>
-      </section>
+  <details id="rxdr-advanced-demo-actions" class="rxdrx-advanced">
+    <summary>Telemetry Test Actions</summary>
+    <p>Use only when intentionally generating or clearing test telemetry. Normal SOC review uses the live evidence above.</p>
+    <div class="actions">
+      <button id="demo-refresh">Refresh Status</button>
+      <button class="danger" id="demo-reset">Reset Test Data</button>
+      <button id="demo-run-full">Generate Synthetic Telemetry</button>
+      <button class="secondary" id="demo-bruteforce">Generate Brute Force</button>
+      <button class="secondary" id="demo-staging">Generate Data Staging</button>
+    </div>
+    <details class="rxdrx-raw">
+      <summary>Advanced Action Output</summary>
+      <pre id="demo-output">No test telemetry action executed from this browser session.</pre>
+    </details>
+  </details>
+</section>
 
-      <section class="view" id="view-executive">
+<section class="view" id="view-executive">
         <div class="hero">
           <h2>Executive Overview</h2>
           <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
@@ -695,7 +958,7 @@
 
         <div class="grid two">
           <article class="card"><h3>Service Health</h3><div id="health-box">Loading...</div></article>
-          <article class="card"><h3>Pipeline Status</h3><div id="pipeline-box">Loading...</div></article>
+          <article class="card"><h3>Platform Health & Evidence</h3><div id="pipeline-box">Loading...</div></article>
           <article class="card"><h3>Connector Catalog</h3><div id="connector-catalog-box">Loading...</div></article>
           <article class="card"><h3>Connector Health</h3><div id="connector-health-box">Loading...</div></article>
           <article class="card"><h3>Source Health</h3><div id="source-health-box">Loading...</div></article>
@@ -866,32 +1129,248 @@ function rxdrDetectedApiBase() {
     async function checkApi() {
       try {
         const health = await get("/health");
-        document.getElementById("api-status").textContent = health.status || "healthy";
+        document.getElementById("api-status").textContent = health.status ? "API connected" : "API unknown";
       } catch (error) {
         document.getElementById("api-status").textContent = "API unavailable";
       }
     }
 
     async function loadDemo() {
-      try {
-        const [status, pipeline] = await Promise.all([
-          safe("/api/demo/status", {}),
-          safe("/api/system/pipeline/status", {})
-        ]);
-        setHtml("demo-status", kv([
-          ["Status", status.status || status.demo_status || status._error || "available"],
-          ["demo_run_id", status.demo_run_id || status.current_demo_run_id || "not reported"],
-          ["last_dashboard_demo_run_id", state.lastDemoRunId || localStorage.getItem("rxdr.lastDemoRunId") || "not captured yet"],
-          ["Service", status.service || "dashboard-api"],
-          ["Schema", status.schema_version || "not reported"]
-        ]) + jsonBlock(status));
-        setHtml("demo-pipeline", jsonBlock(pipeline));
-      } catch (error) {
-        setHtml("demo-status", errorBox("Demo Control", error));
-      }
-    }
+        try {
+          const [gateway, funnelResp, classificationResp, reconResp, kafkaVisibility, evidenceResp] = await Promise.all([
+            safe("/api/pass4b/collector-gateway/visibility", {}),
+            safe("/api/pass4b/ingestion/funnel", {}),
+            safe("/api/pass4b/source-value-classification", {}),
+            safe("/api/pass4b/soc/queue-reconciliation", {}),
+            safe("/api/pass4b/kafka/topic-visibility", {}),
+            safe("/api/pass4b/opensearch/evidence-counts", {})
+          ]);
 
-    async function runDemoAction(label, path, body = {}) {
+          const escLocal = (v) => String(v ?? "")
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;")
+            .replaceAll("'", "&#039;");
+
+          const funnel = funnelResp.funnel || {};
+          const gw = gateway.collector_gateway || {};
+          const cls = classificationResp.counts || {};
+          const queues = reconResp.counts || {};
+          const evidenceCounts = evidenceResp.counts || {};
+          const evidenceSummary = evidenceResp.summary || {};
+          const indices = evidenceCounts;
+          const services = [];
+
+          const gatewayHealth = ((gw.health || {}).status || ((gw.health || {}).body || {}).status || "unknown");
+          const rawTopic = gw.kafka_topic || pipeline.raw_endpoint_topic || "raw.endpoint";
+
+          const raw = gw.raw_event_count ?? funnel.raw_logs_preserved ?? 0;
+          const normalized = funnel.normalized_events ?? indices["sec-events-000001"] ?? 0;
+          const alerts = funnel.alerts_generated ?? indices["sec-alerts-000001"] ?? 0;
+          const socL1 = queues.soc_l1_queue ?? 0;
+          const dlq = gw.dlq_count ?? funnel.dlq_rejected ?? indices["sec-dlq-000001"] ?? 0;
+          const failed = gw.publish_failed_count ?? funnel.publish_failed ?? 0;
+          const conversion = funnel.alert_conversion_rate_percent ?? 0;
+
+          const coreServiceOk = services
+            .filter((s) => !["endpoint-simulator-scenarios"].includes(s.name))
+            .every((s) => ["healthy", "ready", "ok"].includes(String(s.status || "").toLowerCase()));
+
+          const platformHealthy =
+            coreServiceOk &&
+            String(gatewayHealth).toLowerCase() === "healthy" &&
+            Number(dlq) === 0 &&
+            Number(failed) === 0;
+
+          const pipelineValidated =
+            platformHealthy &&
+            Number(raw) > 0 &&
+            Number(normalized) > 0 &&
+            Number(alerts) > 0 &&
+            Number(socL1) >= Number(alerts);
+
+          const badgeBox = document.getElementById("rxdrx-runtime-badges");
+          if (badgeBox) {
+            badgeBox.innerHTML = "";
+            badgeBox.style.display = "none";
+          }
+
+          const flowCard = (label, value, note) => `
+            <div class="rxdrx-flow-card">
+              <div class="rxdrx-flow-label">${escLocal(label)}</div>
+              <div class="rxdrx-flow-value">${escLocal(value)}</div>
+              <div class="rxdrx-flow-note">${escLocal(note)}</div>
+            </div>`;
+
+          const kpi = (label, value) => `
+            <div class="rxdrx-kpi">
+              <span>${escLocal(label)}</span>
+              <strong>${escLocal(value)}</strong>
+            </div>`;
+
+          setHtml("demo-status", `
+            <div class="rxdrx-flow">
+              ${flowCard("Collector Gateway", raw, "raw telemetry preserved")}
+              ${flowCard("Normalization", normalized, "events normalized/enriched")}
+              ${flowCard("Detection / Risk", alerts, "alerts materialized")}
+              ${flowCard("SOC L1 Intake", socL1, "actionable workflow queue")}
+            </div>
+
+            <div class="rxdrx-kpi-row">
+              ${kpi("DLQ rejected", dlq)}
+              ${kpi("Kafka publish failed", failed)}
+              ${kpi("Signal-to-alert", conversion + "%")}
+              ${kpi("Risk records", indices["sec-risk-000001"] ?? 0)}
+              ${kpi("XAI explanations", indices["sec-xai-000001"] ?? 0)}
+              ${kpi("Threat intel matches", indices["sec-ti-matches-000001"] ?? 0)}
+              ${kpi("High-value sources", cls.high ?? 0)}
+              ${kpi("Medium-value sources", cls.medium ?? 0)}
+              ${kpi("Low-value sources", cls.low ?? 0)}
+            </div>
+
+            <div class="rxdrx-trace">
+              <span>Source of truth: backend evidence APIs</span>
+              <span>Kafka stream: ${escLocal(rawTopic)}</span>
+              <span>DLQ clean: ${escLocal(Number(dlq) === 0 ? "yes" : "no")}</span>
+              <span>Last raw event: ${escLocal(gw.last_raw_event_at || "not reported")}</span>
+            </div>
+          `);
+
+          const displayServiceName = (name) => {
+            if (name === "endpoint-simulator") return "synthetic-endpoint-source";
+            return name || "unknown";
+          };
+
+          const expectedKafkaTopics = (kafkaVisibility.topics || []).filter((t) => t.expected);
+          const presentKafkaTopics = expectedKafkaTopics.filter((t) => t.exists);
+          const osEvidenceReady = String(evidenceResp.status || "").toLowerCase() === "ready";
+          const socWorkflowReady = Number(socL1) >= Number(alerts) && Number(alerts) > 0;
+          const dlqClean = Number(dlq) === 0 && Number(indices["sec-dlq-000001"] ?? 0) === 0;
+          const publishClean = Number(failed) === 0;
+
+          const serviceCards = [
+            {
+              name: "collector-gateway",
+              status: gatewayHealth,
+              detail: "raw preservation + Kafka publish"
+            },
+            {
+              name: "kafka-topics",
+              status: (kafkaVisibility.status === "ready" && presentKafkaTopics.length === expectedKafkaTopics.length) ? "ready" : "degraded",
+              detail: `${presentKafkaTopics.length}/${expectedKafkaTopics.length} expected topics present`
+            },
+            {
+              name: "opensearch-evidence",
+              status: osEvidenceReady ? "ready" : "degraded",
+              detail: `${Object.keys(indices).length} evidence stores counted`
+            },
+            {
+              name: "soc-workflow",
+              status: socWorkflowReady ? "ready" : "review",
+              detail: `${socL1} alerts in SOC L1 queue`
+            },
+            {
+              name: "dlq-status",
+              status: dlqClean ? "clean" : "review",
+              detail: `OpenSearch DLQ=${indices["sec-dlq-000001"] ?? dlq}`
+            },
+            {
+              name: "publish-failures",
+              status: publishClean ? "clean" : "review",
+              detail: `${failed} publish failures`
+            }
+          ].map((s) => `
+              <div class="rxdrx-chip">
+                <b>${escLocal(displayServiceName(s.name))}</b>
+                <span>${escLocal(s.status || "unknown")}</span>
+                <small>${escLocal(s.detail || "backend evidence check")}</small>
+              </div>
+            `).join("");
+
+          const kafkaTopics = (kafkaVisibility.topics || []).filter((t) => !String(t.name || "").startsWith("__"));
+          const kafkaStreams = kafkaTopics.length
+            ? kafkaTopics.map((t) => `
+              <div class="rxdrx-stream">
+                <b>${escLocal(t.name)}${t.expected ? "" : " · discovered"}</b>
+                <span>${escLocal(t.role || "Kafka topic")} · ${escLocal(t.status_label || (t.exists ? "exists" : "missing"))} · partitions=${escLocal(t.partition_count ?? "n/a")} · messages≈${escLocal(t.message_count_estimate ?? "n/a")}</span>
+              </div>
+            `).join("")
+            : `
+              <div class="rxdrx-stream">
+                <b>${escLocal(rawTopic)}</b>
+                <span>Kafka topic visibility unavailable in browser. Check Raw API Evidence for endpoint error.</span>
+              </div>
+            `;
+
+          const stores = [
+            ["sec-raw-events-000001", raw, "raw telemetry preservation"],
+            ["sec-events-000001", indices["sec-events-000001"] ?? normalized, "normalized/enriched events"],
+            ["sec-alerts-000001", indices["sec-alerts-000001"] ?? alerts, "materialized SOC alerts"],
+            ["sec-detections-000001", indices["sec-detections-000001"] ?? 0, "detection evidence"],
+            ["sec-risk-000001", indices["sec-risk-000001"] ?? 0, "risk scoring"],
+            ["sec-xai-000001", indices["sec-xai-000001"] ?? 0, "explainability"],
+            ["sec-ti-matches-000001", indices["sec-ti-matches-000001"] ?? 0, "threat intelligence correlation"],
+            ["sec-dlq-000001", indices["sec-dlq-000001"] ?? dlq, "rejected telemetry"]
+          ].map(([name, count, purpose]) => `
+            <div class="rxdrx-stream">
+              <b>${escLocal(name)} · ${escLocal(count)}</b>
+              <span>OpenSearch index · ${escLocal(purpose)}</span>
+            </div>
+          `).join("");
+
+          setHtml("demo-pipeline", `
+            <div class="rxdrx-health-grid">
+              <div class="rxdrx-panel">
+                <h4>Platform Health & Operational Evidence</h4>
+                <div class="rxdrx-chip-grid">
+                  ${serviceCards}
+                </div>
+              </div>
+
+              <div class="rxdrx-panel">
+                <h4>Kafka Streams</h4>
+                <div class="rxdrx-stream-list">${kafkaStreams}</div>
+              </div>
+
+              <div class="rxdrx-panel">
+                <h4>OpenSearch Evidence Stores</h4>
+                <div class="rxdrx-stream-list">${stores}</div>
+              </div>
+
+              <div class="rxdrx-panel">
+                <h4>Traceability Contract</h4>
+                <div class="rxdrx-stream-list">
+                  <div class="rxdrx-stream"><b>Gateway receive</b><span>collector-gateway health + sec-raw-events-000001</span></div>
+                  <div class="rxdrx-stream"><b>Kafka publish</b><span>${escLocal(rawTopic)} + publish_failed=${escLocal(failed)}</span></div>
+                  <div class="rxdrx-stream"><b>Normalization</b><span>sec-events-000001</span></div>
+                  <div class="rxdrx-stream"><b>Detection</b><span>sec-alerts-000001 + sec-detections-000001</span></div>
+                  <div class="rxdrx-stream"><b>Risk / XAI / TI</b><span>sec-risk-000001 + sec-xai-000001 + sec-ti-matches-000001</span></div>
+                  <div class="rxdrx-stream"><b>SOC workflow</b><span>SOC L1 queue reconciliation</span></div>
+                </div>
+              </div>
+            </div>
+
+            <details class="rxdrx-raw">
+              <summary>Raw API Evidence</summary>
+              <pre>${escLocal(JSON.stringify({
+                collector_gateway_visibility: gateway,
+                ingestion_funnel: funnelResp,
+                source_value_classification: classificationResp,
+                soc_queue_reconciliation: reconResp,
+                kafka_topic_visibility: kafkaVisibility,
+                opensearch_evidence_counts: evidenceResp
+              }, null, 2))}</pre>
+            </details>
+          `);
+
+        } catch (error) {
+          setHtml("demo-status", errorBox("Log Pipeline & Gateway", error));
+          setHtml("demo-pipeline", errorBox("Platform Health & Evidence", error));
+        }
+      }
+
+      async function runDemoAction(label, path, body = {}) {
       setText("demo-output", `${label} running...`);
       try {
         const result = await post(path, body);
@@ -6501,273 +6980,14 @@ function rxdrPass2EIsCasesView() {
 </script>
 
 
-<script id="rxdr-pass4d-gateway-fleet-runtime">
-(function () {
-  if (window.__RXDR_PASS4D_GATEWAY_FLEET__) return;
-  window.__RXDR_PASS4D_GATEWAY_FLEET__ = true;
 
-  function apiBase() {
-    var host = window.location.hostname || "localhost";
-    var protocol = window.location.protocol || "http:";
-    return protocol + "//" + host + ":8080";
-  }
 
-  function esc(value) {
-    if (value === null || value === undefined) return "";
-    return String(value)
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
-  }
 
-  async function rxdrFetch(path) {
-    var res = await fetch(apiBase() + path, {
-      headers: { "Accept": "application/json" }
-    });
 
-    var text = await res.text();
-    var data = {};
-    try {
-      data = text ? JSON.parse(text) : {};
-    } catch (e) {
-      data = { status: "error", detail: text };
-    }
 
-    if (!res.ok) {
-      throw new Error(res.status + " " + res.statusText + ": " + (data.detail || text));
-    }
 
-    return data;
-  }
 
-  function valueCard(label, value, note) {
-    return ''
-      + '<div class="rxdr-p4d-card">'
-      + '  <div class="rxdr-p4d-label">' + esc(label) + '</div>'
-      + '  <div class="rxdr-p4d-value">' + esc(value) + '</div>'
-      + '  <div class="rxdr-p4d-note">' + esc(note || '') + '</div>'
-      + '</div>';
-  }
 
-  function ensurePanel() {
-    var existing = document.getElementById("rxdr-pass4d-gateway-fleet-panel");
-    if (existing) return existing;
-
-    var style = document.createElement("style");
-    style.textContent = `
-      #rxdr-pass4d-gateway-fleet-panel {
-        margin: 16px;
-        padding: 16px;
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        border-radius: 14px;
-        background: rgba(15, 23, 42, 0.88);
-        color: #e5e7eb;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        box-shadow: 0 12px 30px rgba(0,0,0,0.18);
-      }
-      #rxdr-pass4d-gateway-fleet-panel h2 {
-        margin: 0 0 4px 0;
-        font-size: 20px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-subtitle {
-        margin-bottom: 14px;
-        color: #cbd5e1;
-        font-size: 13px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-actions {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-bottom: 14px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel button {
-        cursor: pointer;
-        border: 1px solid rgba(148, 163, 184, 0.45);
-        border-radius: 10px;
-        padding: 8px 12px;
-        background: rgba(30, 41, 59, 0.95);
-        color: #f8fafc;
-      }
-      #rxdr-pass4d-gateway-fleet-panel button:hover {
-        background: rgba(51, 65, 85, 0.95);
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 10px;
-        margin-bottom: 14px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-card {
-        border: 1px solid rgba(148, 163, 184, 0.25);
-        border-radius: 12px;
-        padding: 12px;
-        background: rgba(30, 41, 59, 0.72);
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-label {
-        font-size: 12px;
-        color: #cbd5e1;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-value {
-        font-size: 24px;
-        font-weight: 750;
-        margin-top: 4px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-note {
-        font-size: 11px;
-        color: #94a3b8;
-        margin-top: 2px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel table {
-        width: 100%;
-        border-collapse: collapse;
-        font-size: 12px;
-        margin-top: 8px;
-      }
-      #rxdr-pass4d-gateway-fleet-panel th,
-      #rxdr-pass4d-gateway-fleet-panel td {
-        text-align: left;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-        padding: 7px 6px;
-        vertical-align: top;
-      }
-      #rxdr-pass4d-gateway-fleet-panel th {
-        color: #cbd5e1;
-        font-weight: 650;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-section-title {
-        margin: 14px 0 6px 0;
-        font-size: 14px;
-        font-weight: 700;
-      }
-      #rxdr-pass4d-gateway-fleet-panel .rxdr-p4d-error {
-        border: 1px solid rgba(248, 113, 113, 0.6);
-        background: rgba(127, 29, 29, 0.35);
-        padding: 10px;
-        border-radius: 10px;
-        color: #fecaca;
-        white-space: pre-wrap;
-      }
-    `;
-    document.head.appendChild(style);
-
-    var panel = document.createElement("section");
-    panel.id = "rxdr-pass4d-gateway-fleet-panel";
-    panel.innerHTML = ''
-      + '<h2>Gateway & Endpoint Fleet</h2>'
-      + '<div class="rxdr-p4d-subtitle">Live proof of Collector Gateway ingestion, raw preservation, normalization, detection, and SOC L1 intake.</div>'
-      + '<div class="rxdr-p4d-actions">'
-      + '  <button id="rxdr-p4d-refresh">Refresh Gateway/Fleet View</button>'
-      + '</div>'
-      + '<div id="rxdr-p4d-content">Loading...</div>';
-
-    document.body.insertBefore(panel, document.body.firstChild);
-
-    document.getElementById("rxdr-p4d-refresh").addEventListener("click", refreshGatewayFleet);
-    return panel;
-  }
-
-  function renderAlerts(rows) {
-    if (!rows || !rows.length) {
-      return '<div class="rxdr-p4d-note">No SOC L1 alerts currently visible.</div>';
-    }
-
-    var html = ''
-      + '<table>'
-      + '<thead><tr>'
-      + '<th>Alert</th>'
-      + '<th>Rule</th>'
-      + '<th>Severity</th>'
-      + '<th>Risk</th>'
-      + '<th>Queue</th>'
-      + '<th>Status</th>'
-      + '</tr></thead><tbody>';
-
-    rows.slice(0, 10).forEach(function (r) {
-      html += ''
-        + '<tr>'
-        + '<td>' + esc(r.display_id || r.alert_display_id || r.alert_id || r.id) + '</td>'
-        + '<td>' + esc(r.rule_name || r.detection_name || r.title || r.rule_id || '') + '</td>'
-        + '<td>' + esc(r.severity || '') + '</td>'
-        + '<td>' + esc(r.risk_score || '') + '</td>'
-        + '<td>' + esc(r.owner_queue || r.queue || (r.authoritative_workflow || {}).queue || '') + '</td>'
-        + '<td>' + esc(r.workflow_status || r.status || (r.authoritative_workflow || {}).workflow_status || '') + '</td>'
-        + '</tr>';
-    });
-
-    html += '</tbody></table>';
-    return html;
-  }
-
-  async function refreshGatewayFleet() {
-    var panel = ensurePanel();
-    var content = document.getElementById("rxdr-p4d-content");
-    content.innerHTML = "Refreshing...";
-
-    try {
-      var results = await Promise.all([
-        rxdrFetch("/api/pass4b/collector-gateway/visibility"),
-        rxdrFetch("/api/pass4b/ingestion/funnel"),
-        rxdrFetch("/api/pass4b/source-value-classification"),
-        rxdrFetch("/api/pass4b/soc/queue-reconciliation"),
-        rxdrFetch("/api/soc/role-workflow/queue?role=soc_l1")
-      ]);
-
-      var gw = results[0].collector_gateway || {};
-      var funnel = results[1].funnel || {};
-      var classification = results[2].counts || {};
-      var socCounts = (results[3].counts || {});
-      var socPayload = results[4] || {};
-      var l1Rows = socPayload.rows || socPayload.queue || [];
-
-      var health = ((gw.health || {}).status || ((gw.health || {}).body || {}).status || "unknown");
-
-      var html = '';
-      html += '<div class="rxdr-p4d-grid">';
-      html += valueCard("Gateway Health", health, "Collector Gateway");
-      html += valueCard("Raw Preserved", gw.raw_event_count ?? funnel.raw_logs_preserved ?? 0, "sec-raw-events");
-      html += valueCard("Normalized", funnel.normalized_events ?? 0, "sec-events");
-      html += valueCard("Alerts", funnel.alerts_generated ?? 0, "sec-alerts");
-      html += valueCard("SOC L1 Queue", socCounts.soc_l1_queue ?? l1Rows.length ?? 0, "new/actionable");
-      html += valueCard("DLQ", gw.dlq_count ?? funnel.dlq_rejected ?? 0, "rejected telemetry");
-      html += valueCard("Publish Failed", gw.publish_failed_count ?? funnel.publish_failed ?? 0, "Kafka publish");
-      html += valueCard("Conversion", (funnel.alert_conversion_rate_percent ?? 0) + "%", "demo baseline");
-      html += '</div>';
-
-      html += '<div class="rxdr-p4d-section-title">Source Value Classification</div>';
-      html += '<div class="rxdr-p4d-grid">';
-      html += valueCard("High Value", classification.high ?? 0, "attack/security signals");
-      html += valueCard("Medium Value", classification.medium ?? 0, "business/security context");
-      html += valueCard("Low Value", classification.low ?? 0, "health/noise");
-      html += '</div>';
-
-      html += '<div class="rxdr-p4d-section-title">SOC L1 Alerts</div>';
-      html += renderAlerts(l1Rows);
-
-      html += '<div class="rxdr-p4d-section-title">Operational Notes</div>';
-      html += '<div class="rxdr-p4d-note">';
-      html += 'Gateway writes raw telemetry only. Detection and workflow remain downstream. Recommended queue is advisory metadata only.';
-      html += '</div>';
-
-      content.innerHTML = html;
-    } catch (err) {
-      content.innerHTML = '<div class="rxdr-p4d-error">Gateway/Fleet UI refresh failed:\\n' + esc(err.message || err) + '</div>';
-    }
-  }
-
-  function start() {
-    ensurePanel();
-    refreshGatewayFleet();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start);
-  } else {
-    start();
-  }
-})();
-</script>
 
 </body>
 </html>

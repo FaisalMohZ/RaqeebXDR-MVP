@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from .services import (
     collector_gateway_visibility,
     ingestion_funnel,
+    opensearch_evidence_counts,
     soc_queue_reconciliation,
     source_value_classification,
     storage_lifecycle_cost,
@@ -31,6 +32,39 @@ def get_storage_lifecycle_cost():
     return storage_lifecycle_cost()
 
 
+
+@router.get("/opensearch/evidence-counts")
+def get_opensearch_evidence_counts():
+    return opensearch_evidence_counts()
+
 @router.get("/source-value-classification")
 def get_source_value_classification():
     return source_value_classification()
+
+@router.get("/kafka/topic-visibility")
+def kafka_topic_visibility():
+    try:
+        from app.pass4b.services import get_kafka_topic_visibility
+        return get_kafka_topic_visibility()
+    except Exception as exc:
+        from datetime import datetime, timezone
+        return {
+            "schema_version": "raqeeb.pass4d.kafka_visibility.v1",
+            "status": "error",
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "bootstrap_servers": "kafka:9092",
+            "topics": [],
+            "expected_topics": [
+                "raw.endpoint",
+                "normalized.security",
+                "enriched.security",
+                "alerts.security",
+                "dlq.invalid"
+            ],
+            "error": str(exc),
+            "notes": [
+                "Kafka topic visibility failed safely.",
+                "Dashboard must not show static Kafka topics as active unless discovered from backend."
+            ]
+        }
+
