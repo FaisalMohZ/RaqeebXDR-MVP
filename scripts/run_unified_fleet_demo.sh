@@ -77,17 +77,15 @@ done
 
 echo
 echo "== 5. Run valid endpoint fleet through Collector Gateway =="
-GATEWAY_URL="${GATEWAY_URL}" bash scripts/run_gateway_endpoint_fleet_demo_v2.sh
+GATEWAY_URL="${GATEWAY_URL}" INCLUDE_DLQ_MALFUNCTIONS="${INCLUDE_DLQ_MALFUNCTIONS}" bash scripts/run_gateway_endpoint_fleet_demo_v2.sh
 
+echo
+echo "== 6. DLQ malfunction handling =="
 if [ "${INCLUDE_DLQ_MALFUNCTIONS}" = "true" ]; then
-  echo
-  echo "== 6. Inject normalization-malfunction records for DLQ evidence =="
-  echo "Note: this currently injects malformed raw records directly into Kafka raw.endpoint."
-  echo "Reason: Collector Gateway may reject malformed payloads before Layer 1 normalization."
-  API_HOST="${API_HOST}" API_BASE="${API_BASE}" bash scripts/proof_dlq.sh
+  echo "DLQ malfunction records were generated inside run_gateway_endpoint_fleet_demo_v2.sh."
+  echo "No separate DLQ fleet is used."
 else
-  echo
-  echo "== 6. DLQ malfunction injection skipped =="
+  echo "DLQ malfunction injection was skipped."
 fi
 
 echo

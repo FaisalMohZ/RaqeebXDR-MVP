@@ -5,160 +5,342 @@ rules:
     description: Detects a brute-force pattern followed by successful authentication.
     enabled: true
     severity: high
-    data_sources:
-      - endpoint
-      - auth
+    data_sources: [endpoint, auth]
     conditions:
       event_dataset: auth
       message_contains_any:
         - brute force success
         - failed login count
         - multiple failed logins
-      source_ip_in:
-        - 10.10.10.5
+      source_ip_in: [10.10.10.5]
     correlation_window: 5m
     mitre_tactic: Credential Access
     mitre_technique: T1110
     mitre_name: Brute Force
     risk_contribution: 20
     false_positive_guidance: Validate source IP, user intent, and authentication pattern.
-    test_scenarios:
-      - demo-phase04-bruteforce-success
+    test_scenarios: [gateway-fleet-v2-bruteforce-success]
     owner: detection-engineering
-    version: 1.0.0
+    version: 1.1.0
 
   - rule_id: RXDR-RULE-0002
     rule_name: Suspicious PowerShell on Critical Endpoint
-    description: Detects suspicious PowerShell or encoded-command activity on an endpoint.
+    description: Detects suspicious PowerShell or encoded-command activity.
     enabled: true
     severity: high
-    data_sources:
-      - endpoint
-      - process
+    data_sources: [endpoint, process]
     conditions:
       event_dataset: process
       message_contains_any:
         - suspicious powershell
         - encoded command
         - post login execution
-      source_ip_in:
-        - 10.10.20.15
+      source_ip_in: [10.10.20.15]
     correlation_window: 5m
     mitre_tactic: Execution
     mitre_technique: T1059
     mitre_name: Command and Scripting Interpreter
     risk_contribution: 20
-    false_positive_guidance: Validate administrative script execution, change ticket, and endpoint owner.
-    test_scenarios:
-      - gateway-fleet-v2-suspicious-powershell
+    false_positive_guidance: Validate administrative script execution and change ticket.
+    test_scenarios: [gateway-fleet-v2-suspicious-powershell]
     owner: detection-engineering
-    version: 1.0.0
+    version: 1.1.0
 
   - rule_id: RXDR-RULE-0003
     rule_name: Beacon-like DNS Activity
-    description: Detects repeated DNS activity consistent with beaconing or command-and-control behavior.
+    description: Detects repeated DNS activity consistent with beaconing.
     enabled: true
     severity: high
-    data_sources:
-      - endpoint
-      - dns
+    data_sources: [endpoint, dns]
     conditions:
       event_dataset: dns
       message_contains_any:
         - beacon-like DNS
         - command and control
         - repeated external DNS
-      source_ip_in:
-        - 10.10.30.25
+      source_ip_in: [10.10.30.25]
     correlation_window: 10m
     mitre_tactic: Command and Control
     mitre_technique: T1071
     mitre_name: Application Layer Protocol
     risk_contribution: 20
-    false_positive_guidance: Validate domain reputation, DNS frequency, and whether the process is approved.
-    test_scenarios:
-      - gateway-fleet-v2-dns-beacon
+    false_positive_guidance: Validate domain reputation and DNS frequency.
+    test_scenarios: [gateway-fleet-v2-dns-beacon]
     owner: detection-engineering
-    version: 1.0.0
+    version: 1.1.0
 
   - rule_id: RXDR-RULE-0004
     rule_name: Data Staging Possible Exfiltration
-    description: Detects data staging behavior before possible exfiltration.
+    description: Detects data staging before possible exfiltration.
     enabled: true
     severity: high
-    data_sources:
-      - endpoint
-      - file
+    data_sources: [endpoint, file]
     conditions:
       event_dataset: file
       message_contains_any:
         - data staging
         - sensitive archive
         - export folder
-      source_ip_in:
-        - 10.10.40.11
+      source_ip_in: [10.10.40.11]
     correlation_window: 10m
     mitre_tactic: Collection
     mitre_technique: T1005
     mitre_name: Data from Local System
     risk_contribution: 20
-    false_positive_guidance: Validate business export activity, destination path, and data owner approval.
-    test_scenarios:
-      - gateway-fleet-v2-data-staging
+    false_positive_guidance: Validate business export activity and data owner approval.
+    test_scenarios: [gateway-fleet-v2-data-staging]
     owner: detection-engineering
-    version: 1.0.0
+    version: 1.1.0
 
   - rule_id: RXDR-RULE-0005
     rule_name: Privileged Admin Login Anomaly
     description: Detects privileged administrative login activity with unusual context.
     enabled: true
     severity: high
-    data_sources:
-      - endpoint
-      - auth
+    data_sources: [endpoint, auth]
     conditions:
       event_dataset: auth
       message_contains_any:
         - privileged admin login
         - unusual admin login
         - off-hours admin login
-      source_ip_in:
-        - 10.10.20.15
+      source_ip_in: [10.10.20.15]
     correlation_window: 10m
     mitre_tactic: Persistence
     mitre_technique: T1078
     mitre_name: Valid Accounts
     risk_contribution: 20
-    false_positive_guidance: Validate admin identity, time of login, approval ticket, and source workstation.
-    test_scenarios:
-      - gateway-fleet-v2-admin-login
+    false_positive_guidance: Validate admin identity, time of login, and approval ticket.
+    test_scenarios: [gateway-fleet-v2-admin-login]
     owner: detection-engineering
-    version: 1.0.0
+    version: 1.1.0
 
   - rule_id: RXDR-RULE-0006
     rule_name: Sensitive Application Access Failure
-    description: Detects repeated denied access attempts against sensitive business applications.
+    description: Detects denied access attempts against sensitive applications.
     enabled: true
     severity: medium
-    data_sources:
-      - endpoint
-      - application
+    data_sources: [endpoint, application]
     conditions:
       event_dataset: app
       message_contains_any:
         - repeated sensitive app access failure
         - denied payroll access
         - unauthorized application access
-      source_ip_in:
-        - 10.10.40.11
+      source_ip_in: [10.10.40.11]
     correlation_window: 10m
     mitre_tactic: Initial Access
     mitre_technique: T1078
     mitre_name: Valid Accounts
     risk_contribution: 15
-    false_positive_guidance: Validate user role, application permission, and recent access changes.
-    test_scenarios:
-      - gateway-fleet-v2-sensitive-app-access
+    false_positive_guidance: Validate user role and recent permission changes.
+    test_scenarios: [gateway-fleet-v2-sensitive-app-access]
+    owner: detection-engineering
+    version: 1.1.0
+
+  - rule_id: RXDR-RULE-0007
+    rule_name: Suspicious Scheduled Task Persistence
+    description: Detects scheduled task creation consistent with persistence.
+    enabled: true
+    severity: high
+    data_sources: [endpoint, process]
+    conditions:
+      event_dataset: process
+      message_contains_any:
+        - scheduled task persistence
+        - schtasks persistence
+        - suspicious scheduled task
+      source_ip_in: [10.10.20.15]
+    correlation_window: 10m
+    mitre_tactic: Persistence
+    mitre_technique: T1053
+    mitre_name: Scheduled Task/Job
+    risk_contribution: 20
+    false_positive_guidance: Validate task name, parent process, and admin change ticket.
+    test_scenarios: [gateway-fleet-v2-scheduled-task]
     owner: detection-engineering
     version: 1.0.0
 
+  - rule_id: RXDR-RULE-0008
+    rule_name: Credential Dumping Behavior
+    description: Detects LSASS or credential dumping behavior.
+    enabled: true
+    severity: critical
+    data_sources: [endpoint, process]
+    conditions:
+      event_dataset: process
+      message_contains_any:
+        - credential dumping
+        - lsass memory dump
+        - mimikatz-like behavior
+      source_ip_in: [10.10.20.15]
+    correlation_window: 10m
+    mitre_tactic: Credential Access
+    mitre_technique: T1003
+    mitre_name: OS Credential Dumping
+    risk_contribution: 25
+    false_positive_guidance: Validate EDR telemetry, process lineage, and memory access intent.
+    test_scenarios: [gateway-fleet-v2-credential-dumping]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0009
+    rule_name: Large Outbound Transfer
+    description: Detects large outbound transfer behavior after data staging.
+    enabled: true
+    severity: high
+    data_sources: [endpoint, network]
+    conditions:
+      event_dataset: network
+      message_contains_any:
+        - large outbound transfer
+        - possible exfiltration
+        - unusual upload volume
+      source_ip_in: [10.10.40.11]
+    correlation_window: 10m
+    mitre_tactic: Exfiltration
+    mitre_technique: T1041
+    mitre_name: Exfiltration Over C2 Channel
+    risk_contribution: 20
+    false_positive_guidance: Validate destination, volume, business owner, and approved transfer window.
+    test_scenarios: [gateway-fleet-v2-large-outbound-transfer]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0010
+    rule_name: Suspicious Temp Directory Execution
+    description: Detects execution from temporary or user-writable locations.
+    enabled: true
+    severity: medium
+    data_sources: [endpoint, process]
+    conditions:
+      event_dataset: process
+      message_contains_any:
+        - temp directory execution
+        - suspicious executable from temp
+        - user-writable path execution
+      source_ip_in: [10.10.50.8]
+    correlation_window: 10m
+    mitre_tactic: Defense Evasion
+    mitre_technique: T1204
+    mitre_name: User Execution
+    risk_contribution: 15
+    false_positive_guidance: Validate downloaded file origin and user action.
+    test_scenarios: [gateway-fleet-v2-temp-execution]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0011
+    rule_name: Firewall Deny Spike
+    description: Detects repeated blocked outbound attempts from an endpoint.
+    enabled: true
+    severity: medium
+    data_sources: [network, firewall]
+    conditions:
+      event_dataset: network
+      message_contains_any:
+        - firewall deny spike
+        - repeated blocked outbound connection
+        - blocked egress attempts
+      source_ip_in: [10.10.50.8]
+    correlation_window: 10m
+    mitre_tactic: Command and Control
+    mitre_technique: T1105
+    mitre_name: Ingress Tool Transfer
+    risk_contribution: 15
+    false_positive_guidance: Validate destination, firewall rule, and process owner.
+    test_scenarios: [gateway-fleet-v2-firewall-deny-spike]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0012
+    rule_name: Cloud IAM Policy Change
+    description: Detects suspicious cloud IAM policy modification.
+    enabled: true
+    severity: high
+    data_sources: [cloud, identity]
+    conditions:
+      event_dataset: cloud
+      message_contains_any:
+        - cloud iam policy changed
+        - privilege escalation policy attached
+        - suspicious iam permission update
+      source_ip_in: [10.10.20.15]
+    correlation_window: 10m
+    mitre_tactic: Privilege Escalation
+    mitre_technique: T1098
+    mitre_name: Account Manipulation
+    risk_contribution: 20
+    false_positive_guidance: Validate cloud change record, actor identity, and policy diff.
+    test_scenarios: [gateway-fleet-v2-cloud-iam-change]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0013
+    rule_name: Kubernetes Exec Into Pod
+    description: Detects suspicious shell execution inside a Kubernetes workload.
+    enabled: true
+    severity: high
+    data_sources: [kubernetes, audit]
+    conditions:
+      event_dataset: kubernetes
+      message_contains_any:
+        - kubectl exec suspicious shell
+        - exec into pod
+        - container shell spawned
+      source_ip_in: [10.10.30.25]
+    correlation_window: 10m
+    mitre_tactic: Execution
+    mitre_technique: T1611
+    mitre_name: Escape to Host
+    risk_contribution: 20
+    false_positive_guidance: Validate admin intent, namespace, workload, and break-glass ticket.
+    test_scenarios: [gateway-fleet-v2-kubernetes-exec]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0014
+    rule_name: Endpoint Protection Tamper
+    description: Detects endpoint protection disablement or tamper behavior.
+    enabled: true
+    severity: critical
+    data_sources: [endpoint, security]
+    conditions:
+      event_dataset: security
+      message_contains_any:
+        - endpoint protection disabled
+        - security agent tamper
+        - defender service stopped
+      source_ip_in: [10.10.30.25]
+    correlation_window: 10m
+    mitre_tactic: Defense Evasion
+    mitre_technique: T1562
+    mitre_name: Impair Defenses
+    risk_contribution: 25
+    false_positive_guidance: Validate maintenance window, EDR status, and local admin activity.
+    test_scenarios: [gateway-fleet-v2-endpoint-tamper]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0015
+    rule_name: Impossible Travel Identity Signal
+    description: Detects identity activity that suggests impossible travel or suspicious sign-in context.
+    enabled: true
+    severity: medium
+    data_sources: [identity, auth]
+    conditions:
+      event_dataset: identity
+      message_contains_any:
+        - impossible travel identity signal
+        - suspicious sign-in geography
+        - impossible travel login
+      source_ip_in: [10.10.10.5]
+    correlation_window: 10m
+    mitre_tactic: Initial Access
+    mitre_technique: T1078
+    mitre_name: Valid Accounts
+    risk_contribution: 15
+    false_positive_guidance: Validate travel, VPN, identity provider logs, and MFA result.
+    test_scenarios: [gateway-fleet-v2-impossible-travel]
+    owner: detection-engineering
+    version: 1.0.0
