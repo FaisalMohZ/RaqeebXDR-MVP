@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 from datetime import datetime, timezone
 from typing import Any
@@ -770,3 +772,210 @@ def get_kafka_topic_visibility():
         result["error"] = str(exc)
         result["notes"].append("Kafka topic visibility unavailable from dashboard-api.")
         return result
+
+def _safe_os_search(index: str, body: dict[str, Any]) -> list[dict[str, Any]]:
+    try:
+        response = os_post(f"{index}/_search", body, timeout=8)
+        if response.status_code == 404:
+            return []
+        response.raise_for_status()
+        return response.json().get("hits", {}).get("hits", []) or []
+    except Exception:
+        return []
+
+
+def _feature_hash(feature_vector: Any) -> str:
+    try:
+        payload = json.dumps(feature_vector or {}, sort_keys=True, separators=(",", ":"))
+        return hashlib.md5(payload.encode("utf-8")).hexdigest()
+    except Exception:
+        return "unhashable"
+
+
+def ml_feedback_learning_impact() -> dict[str, Any]:
+    """
+    Read-only ML feedback learning evidence for dashboard display.
+
+    This endpoint must not trigger model training, SOC approval actions,
+    snapshot creation, Kafka writes, or production model changes.
+    """
+    latest_eval_hits = _safe_os_search(
+        "sec-ml-feedback-000001",
+        {
+            "size": 1,
+            "_source": [
+                "@timestamp",
+                "evidence_type",
+                "run_id",
+                "model_name",
+                "model_version_before",
+                "feedback_count",
+                "quality_metrics",
+                "validation_status",
+                "promotion_status",
+                "production_model_changed",
+                "blockers",
+                "recommendations",
+                "ml_governance",
+                "candidate_summary",
+            ],
+            "query": {
+                "term": {
+                    "evidence_type": "iforest_feedback_impact_evaluation"
+                }
+            },
+            "sort": [
+                {"@timestamp": {"order": "desc", "unmapped_type": "date"}}
+            ],
+        },
+    )
+
+    snapshot_hits = _safe_os_search(
+        "sec-ml-feedback-000001",
+        {
+            "size": 200,
+            "_source": [
+                "@timestamp",
+                "evidence_type",
+                "snapshot_id",
+                "feedback_id",
+                "alert_id",
+                "analyst_label",
+                "model_name",
+                "model_version",
+                "model_type",
+                "anomaly_score",
+                "is_anomaly",
+                "feature_vector",
+                "alert_context",
+                "ml_usage",
+            ],
+            "query": {
+                "term": {
+                    "evidence_type": "ml_feedback_feature_snapshot"
+                }
+            },
+            "sort": [
+                {"@timestamp": {"order": "desc", "unmapped_type": "date"}}
+            ],
+        },
+    )
+
+    snapshots = [h.get("_source", {}) or {} for h in snapshot_hits]
+    latest_eval = (latest_eval_hits[0].get("_source", {}) or {}) if latest_eval_hits else {}
+
+    label_counts: dict[str, int] = {}
+    feature_hashes: set[str] = set()
+    exact_event_matches = 0
+    matched_snapshots = 0
+
+    for snap in snapshots:
+        label = str(snap.get("analyst_label") or "unknown")
+        label_counts[label] = label_counts.get(label, 0) + 1
+
+        feature_hashes.add(_feature_hash(snap.get("feature_vector")))
+
+        alert_context = snap.get("alert_context") or {}
+        ml_usage = snap.get("ml_usage") or {}
+
+        if alert_context.get("ml_match_method") == "event_id":
+            exact_event_matches += 1
+
+        if ml_usage.get("context_status") == "matched":
+            matched_snapshots += 1
+
+    quality_metrics = latest_eval.get("quality_metrics") or {}
+
+    feedback_count = int(
+        quality_metrics.get("feedback_count")
+        or latest_eval.get("feedback_count")
+        or len(snapshots)
+        or 0
+    )
+
+    true_positive_count = int(
+        quality_metrics.get("true_positive_count")
+        or label_counts.get("true_positive", 0)
+        or 0
+    )
+
+    false_positive_count = int(
+        quality_metrics.get("false_positive_count")
+        or label_counts.get("false_positive", 0)
+        or 0
+    )
+
+    distinct_feature_vectors = int(
+        quality_metrics.get("distinct_feature_vectors")
+        or len(feature_hashes)
+        or 0
+    )
+
+    validation_status = latest_eval.get("validation_status") or "not_evaluated"
+    promotion_status = latest_eval.get("promotion_status") or "not_evaluated"
+    production_model_changed = bool(latest_eval.get("production_model_changed", False))
+
+    blockers = latest_eval.get("blockers") or []
+    recommendations = latest_eval.get("recommendations") or []
+
+    if latest_eval:
+        status = "ready"
+    elif snapshots:
+        status = "snapshots_available_evaluation_missing"
+    else:
+        status = "no_feedback_snapshots"
+
+    if production_model_changed:
+        headline = "Production ML model changed"
+        severity = "warning"
+    elif "blocked" in str(promotion_status).lower() or "blocked" in str(validation_status).lower():
+        headline = "ML promotion blocked by governance"
+        severity = "warning"
+    elif snapshots:
+        headline = "ML feedback captured; manual promotion required"
+        severity = "info"
+    else:
+        headline = "No approved ML feedback snapshots yet"
+        severity = "info"
+
+    return {
+        "schema_version": "raqeeb.pass4c.ml_feedback_learning_impact.v1",
+        "status": status,
+        "timestamp": now_iso(),
+        "source_of_truth": {
+            "feedback_evidence_index": "sec-ml-feedback-000001",
+            "snapshot_evidence_type": "ml_feedback_feature_snapshot",
+            "evaluation_evidence_type": "iforest_feedback_impact_evaluation",
+            "read_only": True,
+            "live_soc_path_used": False,
+            "production_model_changed": production_model_changed,
+        },
+        "summary": {
+            "headline": headline,
+            "severity": severity,
+            "model_name": latest_eval.get("model_name") or (snapshots[0].get("model_name") if snapshots else "not_reported"),
+            "model_version": latest_eval.get("model_version_before") or (snapshots[0].get("model_version") if snapshots else "not_reported"),
+            "latest_run_id": latest_eval.get("run_id"),
+            "feedback_count": feedback_count,
+            "snapshot_count": len(snapshots),
+            "true_positive_count": true_positive_count,
+            "false_positive_count": false_positive_count,
+            "distinct_feature_vectors": distinct_feature_vectors,
+            "exact_event_matches": int(quality_metrics.get("exact_event_matches") or exact_event_matches or 0),
+            "matched_snapshots": int(quality_metrics.get("matched_snapshots") or matched_snapshots or 0),
+            "validation_status": validation_status,
+            "promotion_status": promotion_status,
+            "production_model_changed": production_model_changed,
+        },
+        "blockers": blockers,
+        "recommendations": recommendations,
+        "latest_evaluation": latest_eval,
+        "recent_snapshots": snapshots[:10],
+        "dashboard_story": [
+            "SOC Lead feedback is captured as offline ML feature snapshots.",
+            "The IsolationForest production model is not changed automatically.",
+            "Feedback impact evaluation runs offline and writes governance evidence.",
+            "Promotion is blocked when feedback volume, feature diversity, or ML context quality is insufficient.",
+        ],
+    }
+

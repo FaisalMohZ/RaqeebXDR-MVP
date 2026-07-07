@@ -911,6 +911,11 @@
             <h3>Model Card</h3>
             <div id="model-card-box">Loading...</div>
           </article>
+
+          <article class="card">
+            <h3>ML Feedback Learning Impact</h3>
+            <div id="ml-feedback-impact-box">Loading...</div>
+          </article>
           <article class="card">
             <h3>Tuning Recommendations</h3>
             <div id="tuning-box">Loading...</div>
@@ -2863,11 +2868,12 @@ function rxdrDetectedApiBase() {
     }
 
     async function loadThreat() {
-      const [model, lifecycle, tuning, suppressions] = await Promise.all([
+      const [model, lifecycle, tuning, suppressions, mlFeedbackImpact] = await Promise.all([
         safe("/api/ml/model-card", {}),
         safe("/api/lifecycle/indices", { indices: [] }),
         safe("/api/tuning/recommendations", { recommendations: [] }),
-        safe("/api/suppressions/rules", { rules: [] })
+        safe("/api/suppressions/rules", { rules: [] }),
+        safe("/api/pass4b/ml-feedback/impact", {})
       ]);
 
       const indices = lifecycle.indices || [];
@@ -2881,7 +2887,53 @@ function rxdrDetectedApiBase() {
 
       setHtml("model-card-box", model._error ? errorBox("Model card", model._error) : jsonBlock(model));
 
-      const recs = tuning.recommendations || tuning.items || [];
+      
+
+      const impactSummary = (mlFeedbackImpact || {}).summary || {};
+      const impactBlockers = (mlFeedbackImpact || {}).blockers || [];
+      const impactRecommendations = (mlFeedbackImpact || {}).recommendations || [];
+      const impactStory = (mlFeedbackImpact || {}).dashboard_story || [];
+
+      setHtml("ml-feedback-impact-box", mlFeedbackImpact && mlFeedbackImpact._error
+        ? errorBox("ML feedback impact", mlFeedbackImpact._error)
+        : `
+          ${kv([
+            ["Headline", impactSummary.headline || "not evaluated"],
+            ["Model", `${impactSummary.model_name || "not reported"} / ${impactSummary.model_version || "not reported"}`],
+            ["Latest Run", impactSummary.latest_run_id || "not reported"],
+            ["Feedback Snapshots", impactSummary.snapshot_count ?? "not reported"],
+            ["True Positives", impactSummary.true_positive_count ?? "not reported"],
+            ["False Positives", impactSummary.false_positive_count ?? "not reported"],
+            ["Distinct Feature Vectors", impactSummary.distinct_feature_vectors ?? "not reported"],
+            ["Exact Event Matches", impactSummary.exact_event_matches ?? "not reported"],
+            ["Matched Snapshots", impactSummary.matched_snapshots ?? "not reported"],
+            ["Validation Status", impactSummary.validation_status || "not evaluated"],
+            ["Promotion Status", impactSummary.promotion_status || "not evaluated"],
+            ["Production Model Changed", impactSummary.production_model_changed ? "yes" : "no"]
+          ])}
+
+          <div class="notice" style="margin-top:10px;">
+            <strong>Governance blockers:</strong><br>
+            ${esc(impactBlockers.length ? impactBlockers.join(", ") : "none reported")}
+          </div>
+
+          <div class="notice" style="margin-top:10px;">
+            <strong>Recommendations:</strong><br>
+            ${esc(impactRecommendations.length ? impactRecommendations.join(" | ") : "none reported")}
+          </div>
+
+          <details class="rxdrx-raw" style="margin-top:10px;">
+            <summary>ML feedback learning evidence</summary>
+            <pre>${esc(JSON.stringify({
+              source_of_truth: (mlFeedbackImpact || {}).source_of_truth || {},
+              summary: impactSummary,
+              blockers: impactBlockers,
+              recommendations: impactRecommendations,
+              story: impactStory
+            }, null, 2))}</pre>
+          </details>
+        `);
+const recs = tuning.recommendations || tuning.items || [];
       setHtml("tuning-box", table(recs, [
         { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
         { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },

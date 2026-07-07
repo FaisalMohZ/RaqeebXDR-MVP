@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from .services import (
     collector_gateway_visibility,
     ingestion_funnel,
+    ml_feedback_learning_impact,
     opensearch_evidence_counts,
     soc_queue_reconciliation,
     source_value_classification,
@@ -67,4 +68,8 @@ def kafka_topic_visibility():
                 "Dashboard must not show static Kafka topics as active unless discovered from backend."
             ]
         }
+
+@router.get("/ml-feedback/impact")
+def get_ml_feedback_learning_impact():
+    return ml_feedback_learning_impact()
 
