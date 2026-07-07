@@ -1,10 +1,7 @@
 {
-  "schema_version": "raqeeb.model_card.v1",
-  "model_name": "raqeeb_isolation_forest",
-  "model_version": "0.5.0-iforest",
-  "model_type": "IsolationForest",
-  "trained_at": null,
-  "training_event_count": 0,
+  "artifact_path": "models/raqeeb_iforest_v0_5.joblib",
+  "evaluation_notes": "Phase 5 Block 1 trains a real scikit-learn IsolationForest on existing enriched events stored in sec-events. This is an unsupervised anomaly model and requires later analyst feedback and retraining governance in future phases.",
+  "false_positive_feedback_count": 0,
   "feature_list": [
     "asset_criticality_score",
     "user_privilege_score",
@@ -22,14 +19,32 @@
     "unique_destination_count",
     "source_ip_reputation_score"
   ],
-  "hyperparameters": {},
-  "training_data_scope": "not_trained",
-  "false_positive_feedback_count": 0,
+  "hyperparameters": {
+    "contamination": "auto",
+    "n_estimators": 100,
+    "random_state": 42
+  },
   "known_limitations": [
-    "Model has not been trained in this checkout yet.",
-    "Run scripts/train_iforest_docker.sh after Phase 4 data exists.",
-    "Runtime model artifacts are intentionally ignored and regenerated locally."
+    "Isolation Forest identifies anomalous feature patterns; it does not independently prove malicious intent.",
+    "Small demo datasets may produce unstable thresholds until more representative telemetry is collected.",
+    "Analyst feedback, suppression governance, and retraining queues are intentionally deferred to later phases.",
+    "No SOAR, case workflow, approval workflow, NLP copilot, dashboard expansion, or feedback loop is implemented in Phase 5 Block 1."
   ],
-  "evaluation_notes": "Phase 5 model card skeleton. The Docker training script replaces this locally with a generated model card after successful training.",
-  "artifact_path": "models/raqeeb_iforest_v0_5.joblib"
+  "model_name": "raqeeb_isolation_forest",
+  "model_type": "IsolationForest",
+  "model_version": "0.5.0-iforest",
+  "schema_version": "raqeeb.model_card.v1",
+  "score_summary": {
+    "decision_function_max": 0.10560190306641948,
+    "decision_function_median": 0.10560190306641948,
+    "decision_function_min": -0.2988620721501155,
+    "score_samples_max": -0.3943980969335805,
+    "score_samples_median": -0.3943980969335805,
+    "score_samples_min": -0.7988620721501155,
+    "training_predicted_anomaly_count": 36,
+    "training_predicted_normal_count": 64
+  },
+  "trained_at": "2026-07-06T10:23:29.499378+00:00",
+  "training_data_scope": "OpenSearch index sec-events-000001",
+  "training_event_count": 100
 }
