@@ -9356,6 +9356,36 @@ async def _rxdr20_insert_ml_feedback(conn, review, label, approved_by, reason, c
         *args,
     )
 
+    os_doc = {
+        "schema_version": "raqeeb.ml.approved_feedback.v1",
+        "@timestamp": _rxdr_f1b_now(),
+        "evidence_type": "approved_soc_feedback",
+        "source_table": "ml_feedback_queue",
+        **values,
+        "ml_usage": {
+            "used_for": [
+                "model_evaluation",
+                "future_retraining_candidate",
+                "threshold_tuning",
+                "feedback_governance"
+            ],
+            "production_model_changed": False,
+            "promotion_required": True
+        }
+    }
+
+    try:
+        values["opensearch"] = _rxdr_f2a_index(
+            "sec-ml-feedback-000001",
+            values["feedback_id"],
+            os_doc
+        )
+    except Exception as exc:
+        values["opensearch"] = {
+            "status": "index_failed",
+            "error": str(exc)
+        }
+
     return values
 
 
@@ -9398,6 +9428,35 @@ async def _rxdr20_insert_suppression_candidate(conn, review, approved_by, reason
         """,
         *args,
     )
+
+    os_doc = {
+        "schema_version": "raqeeb.ml.suppression_candidate.v1",
+        "@timestamp": _rxdr_f1b_now(),
+        "evidence_type": "suppression_candidate",
+        "source_table": "suppression_candidates",
+        **values,
+        "ml_usage": {
+            "used_for": [
+                "noise_reduction_review",
+                "suppression_review",
+                "false_positive_reduction"
+            ],
+            "rule_changed": False,
+            "requires_detection_engineering_review": True
+        }
+    }
+
+    try:
+        values["opensearch"] = _rxdr_f2a_index(
+            "sec-suppressions-000001",
+            values["candidate_id"],
+            os_doc
+        )
+    except Exception as exc:
+        values["opensearch"] = {
+            "status": "index_failed",
+            "error": str(exc)
+        }
 
     return values
 
