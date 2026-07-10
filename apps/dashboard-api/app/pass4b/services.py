@@ -861,7 +861,39 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
         },
     )
 
+    approved_feedback_hits = _safe_os_search(
+        "sec-ml-feedback-000001",
+        {
+            "size": 200,
+            "_source": [
+                "@timestamp",
+                "evidence_type",
+                "feedback_id",
+                "alert_id",
+                "case_id",
+                "rule_id",
+                "source_review_id",
+                "analyst_label",
+                "approved_by",
+                "reason",
+                "comment",
+                "status",
+                "training_use",
+                "ml_usage",
+            ],
+            "query": {
+                "term": {
+                    "evidence_type": "approved_soc_feedback"
+                }
+            },
+            "sort": [
+                {"@timestamp": {"order": "desc", "unmapped_type": "date"}}
+            ],
+        },
+    )
+
     snapshots = [h.get("_source", {}) or {} for h in snapshot_hits]
+    approved_feedback = [h.get("_source", {}) or {} for h in approved_feedback_hits]
     latest_eval = (latest_eval_hits[0].get("_source", {}) or {}) if latest_eval_hits else {}
 
     label_counts: dict[str, int] = {}
@@ -884,24 +916,33 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
         if ml_usage.get("context_status") == "matched":
             matched_snapshots += 1
 
+    approved_label_counts: dict[str, int] = {}
+    for fb in approved_feedback:
+        label = str(fb.get("analyst_label") or "unknown")
+        approved_label_counts[label] = approved_label_counts.get(label, 0) + 1
+
     quality_metrics = latest_eval.get("quality_metrics") or {}
+    approved_feedback_count = len(approved_feedback)
 
     feedback_count = int(
         quality_metrics.get("feedback_count")
         or latest_eval.get("feedback_count")
         or len(snapshots)
+        or approved_feedback_count
         or 0
     )
 
     true_positive_count = int(
         quality_metrics.get("true_positive_count")
         or label_counts.get("true_positive", 0)
+        or approved_label_counts.get("true_positive", 0)
         or 0
     )
 
     false_positive_count = int(
         quality_metrics.get("false_positive_count")
         or label_counts.get("false_positive", 0)
+        or approved_label_counts.get("false_positive", 0)
         or 0
     )
 
@@ -922,8 +963,10 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
         status = "ready"
     elif snapshots:
         status = "snapshots_available_evaluation_missing"
+    elif approved_feedback:
+        status = "approved_feedback_available_snapshot_pending"
     else:
-        status = "no_feedback_snapshots"
+        status = "no_feedback"
 
     if production_model_changed:
         headline = "Production ML model changed"
@@ -932,10 +975,13 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
         headline = "ML promotion blocked by governance"
         severity = "warning"
     elif snapshots:
-        headline = "ML feedback captured; manual promotion required"
+        headline = "ML feedback snapshots captured; manual promotion required"
+        severity = "info"
+    elif approved_feedback:
+        headline = "Approved SOC feedback captured; ML snapshot/evaluation pending"
         severity = "info"
     else:
-        headline = "No approved ML feedback snapshots yet"
+        headline = "No approved ML feedback yet"
         severity = "info"
 
     return {
@@ -944,6 +990,7 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
         "timestamp": now_iso(),
         "source_of_truth": {
             "feedback_evidence_index": "sec-ml-feedback-000001",
+            "approved_feedback_evidence_type": "approved_soc_feedback",
             "snapshot_evidence_type": "ml_feedback_feature_snapshot",
             "evaluation_evidence_type": "iforest_feedback_impact_evaluation",
             "read_only": True,
@@ -957,7 +1004,9 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
             "model_version": latest_eval.get("model_version_before") or (snapshots[0].get("model_version") if snapshots else "not_reported"),
             "latest_run_id": latest_eval.get("run_id"),
             "feedback_count": feedback_count,
+            "approved_feedback_count": approved_feedback_count,
             "snapshot_count": len(snapshots),
+            "pending_snapshot_count": max(0, approved_feedback_count - len(snapshots)),
             "true_positive_count": true_positive_count,
             "false_positive_count": false_positive_count,
             "distinct_feature_vectors": distinct_feature_vectors,
@@ -970,6 +1019,7 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
         "blockers": blockers,
         "recommendations": recommendations,
         "latest_evaluation": latest_eval,
+        "recent_feedback": approved_feedback[:10],
         "recent_snapshots": snapshots[:10],
         "dashboard_story": [
             "SOC Lead feedback is captured as offline ML feature snapshots.",
@@ -977,5 +1027,556 @@ def ml_feedback_learning_impact() -> dict[str, Any]:
             "Feedback impact evaluation runs offline and writes governance evidence.",
             "Promotion is blocked when feedback volume, feature diversity, or ML context quality is insufficient.",
         ],
+    }
+
+def _p4c_hits(index: str, body: dict[str, Any], timeout: int = 8) -> list[dict[str, Any]]:
+    try:
+        response = os_post(f"{index}/_search", body, timeout=timeout)
+        if response.status_code == 404:
+            return []
+        response.raise_for_status()
+        return response.json().get("hits", {}).get("hits", []) or []
+    except Exception:
+        return []
+
+
+def _p4c_get(obj: Any, path: str, default: Any = None) -> Any:
+    cur = obj
+    for part in path.split("."):
+        if not isinstance(cur, dict):
+            return default
+        cur = cur.get(part)
+    return cur if cur not in (None, "", [], {}) else default
+
+
+def _p4c_first(obj: dict[str, Any], paths: list[str], default: Any = None) -> Any:
+    for path in paths:
+        val = _p4c_get(obj, path)
+        if val not in (None, "", [], {}):
+            return val
+    return default
+
+
+
+
+def _p4c_find_alert_for_event(event_id: str | None, correlation_id: str | None = None) -> dict[str, Any]:
+    if not event_id and not correlation_id:
+        return {}
+
+    should = []
+
+    if event_id:
+        should.extend([
+            {"term": {"event_id.keyword": event_id}},
+            {"term": {"latest_event_id.keyword": event_id}},
+            {"term": {"event_ids.keyword": event_id}},
+            {"match_phrase": {"event_id": event_id}},
+            {"match_phrase": {"latest_event_id": event_id}},
+        ])
+
+    if correlation_id:
+        should.extend([
+            {"term": {"correlation_id.keyword": correlation_id}},
+            {"match_phrase": {"correlation_id": correlation_id}},
+        ])
+
+    hits = _p4c_hits(
+        "sec-alerts-000001",
+        {
+            "size": 1,
+            "_source": [
+                "display_id",
+                "alert_id",
+                "rule_id",
+                "rule_name",
+                "severity",
+                "risk_score",
+                "risk_band",
+                "event_id",
+                "latest_event_id",
+                "event_ids",
+                "correlation_id",
+                "host",
+                "user",
+                "source",
+            ],
+            "query": {
+                "bool": {
+                    "should": should,
+                    "minimum_should_match": 1,
+                }
+            },
+            "sort": [
+                {"@timestamp": {"order": "desc", "unmapped_type": "date"}}
+            ],
+        },
+    )
+
+    return (hits[0].get("_source", {}) or {}) if hits else {}
+
+def threat_intel_impact() -> dict[str, Any]:
+    """
+    Product-facing threat-intelligence impact view.
+
+    This is read-only. It does not enrich new events or mutate alert state.
+    """
+    total_matches = os_count("sec-ti-matches-000001")
+
+    hits = _p4c_hits(
+        "sec-ti-matches-000001",
+        {
+            "size": 50,
+            "query": {"match_all": {}},
+            "sort": [
+                {"@timestamp": {"order": "desc", "unmapped_type": "date"}},
+                {"created_at": {"order": "desc", "unmapped_type": "date"}},
+                {"processing_timestamp": {"order": "desc", "unmapped_type": "date"}},
+            ],
+        },
+    )
+
+    rows = []
+    type_counts: dict[str, int] = {}
+    feed_counts: dict[str, int] = {}
+    alert_ids: set[str] = set()
+
+    for hit in hits:
+        src = hit.get("_source", {}) or {}
+
+        indicator = _p4c_first(src, [
+            "ioc_value",
+            "indicator.value",
+            "indicator",
+            "ioc.value",
+            "ioc",
+            "threat.indicator.value",
+            "matched_ioc",
+            "value",
+            "ip",
+            "domain",
+            "hash",
+        ], "not_reported")
+
+        indicator_type = _p4c_first(src, [
+            "ioc_type",
+            "indicator.type",
+            "ioc.type",
+            "threat.indicator.type",
+            "type",
+        ], "unknown")
+
+        feed = _p4c_first(src, [
+            "ti_source",
+            "feed.name",
+            "feed",
+            "source.feed",
+            "source_name",
+            "provider",
+            "threat_feed",
+        ], "internal_or_demo_feed")
+
+        confidence = _p4c_first(src, [
+            "confidence",
+            "indicator.confidence",
+            "ioc.confidence",
+            "threat.indicator.confidence",
+            "score",
+        ], "not_reported")
+
+        event_id = src.get("event_id")
+        correlation_id = src.get("correlation_id")
+        linked_alert = _p4c_find_alert_for_event(event_id, correlation_id)
+
+        alert_id = _p4c_first(src, [
+            "alert_id",
+            "display_id",
+            "alert.display_id",
+            "alert.id",
+            "related.alert_id",
+        ], None) or linked_alert.get("display_id") or linked_alert.get("alert_id") or "not_linked"
+
+        rule_id = _p4c_first(src, [
+            "rule_id",
+            "rule.id",
+            "detection.rule_id",
+        ], None) or linked_alert.get("rule_id") or "not_reported"
+
+        risk_impact = _p4c_first(src, [
+            "risk_impact",
+            "risk.score",
+            "risk_score",
+            "score_delta",
+            "risk_contribution",
+        ], None) or linked_alert.get("risk_score") or "not_reported"
+
+        timestamp = src.get("@timestamp") or src.get("created_at") or src.get("processing_timestamp")
+
+        if alert_id != "not_linked":
+            alert_ids.add(str(alert_id))
+
+        type_counts[str(indicator_type)] = type_counts.get(str(indicator_type), 0) + 1
+        feed_counts[str(feed)] = feed_counts.get(str(feed), 0) + 1
+
+        rows.append({
+            "timestamp": timestamp,
+            "indicator": indicator,
+            "indicator_type": indicator_type,
+            "feed": feed,
+            "confidence": confidence,
+            "severity": src.get("severity"),
+            "description": src.get("description"),
+            "event_id": src.get("event_id"),
+            "correlation_id": src.get("correlation_id"),
+            "alert_id": alert_id,
+            "rule_id": rule_id,
+            "rule_name": linked_alert.get("rule_name"),
+            "risk_impact": risk_impact,
+            "host": _p4c_get(linked_alert, "host.name"),
+            "user": _p4c_get(linked_alert, "user.name"),
+            "source_ip": _p4c_get(linked_alert, "source.ip") or src.get("ioc_value"),
+            "raw_id": hit.get("_id"),
+        })
+
+    if total_matches > 0 and not rows:
+        status = "matches_indexed_no_recent_details"
+        headline = "Threat-intelligence matches exist, but detail extraction needs schema normalization"
+    elif total_matches > 0:
+        status = "ready"
+        headline = "Threat-intelligence evidence is available"
+    else:
+        status = "no_matches"
+        headline = "No threat-intelligence matches currently indexed"
+
+    return {
+        "schema_version": "raqeeb.pass4c.threat_intel_impact.v1",
+        "status": status,
+        "timestamp": now_iso(),
+        "summary": {
+            "headline": headline,
+            "total_matches": total_matches,
+            "recent_rows": len(rows),
+            "linked_alerts": len(alert_ids),
+            "indicator_type_counts": type_counts,
+            "feed_counts": feed_counts,
+        },
+        "recent_matches": rows,
+        "product_notes": [
+            "Threat intelligence is shown as match evidence, not as a fake feed dashboard.",
+            "Future hardening should normalize IOC fields into indicator.value, indicator.type, feed.name, confidence, and alert_id.",
+        ],
+    }
+
+
+def suppression_governance() -> dict[str, Any]:
+    """
+    Product-facing suppression governance view.
+
+    This separates active suppression rules from false-positive-driven candidates.
+    """
+    active_rules = os_count("sec-suppression-rules-000001")
+
+    candidate_hits = _p4c_hits(
+        "sec-suppressions-000001",
+        {
+            "size": 20,
+            "query": {"match_all": {}},
+            "sort": [
+                {"@timestamp": {"order": "desc", "unmapped_type": "date"}},
+                {"created_at": {"order": "desc", "unmapped_type": "date"}},
+            ],
+        },
+    )
+
+    candidates = []
+    status_counts: dict[str, int] = {}
+
+    for hit in candidate_hits:
+        src = hit.get("_source", {}) or {}
+        status_value = str(src.get("status") or "candidate")
+        status_counts[status_value] = status_counts.get(status_value, 0) + 1
+
+        candidates.append({
+            "candidate_id": src.get("candidate_id") or hit.get("_id"),
+            "timestamp": src.get("@timestamp") or src.get("created_at"),
+            "alert_id": src.get("alert_id") or src.get("display_id"),
+            "rule_id": src.get("rule_id"),
+            "status": status_value,
+            "reason": src.get("reason") or src.get("evidence_type") or "false_positive_review_candidate",
+            "requires_review": _p4c_get(src, "ml_usage.requires_detection_engineering_review", True),
+            "rule_changed": _p4c_get(src, "ml_usage.rule_changed", False),
+        })
+
+    candidate_count = os_count("sec-suppressions-000001")
+
+    if active_rules > 0:
+        status = "active_rules_present"
+        headline = "Active suppression rules are enforced"
+    elif candidate_count > 0:
+        status = "candidate_review_required"
+        headline = "False-positive patterns are candidates, not active suppressions"
+    else:
+        status = "no_suppression_activity"
+        headline = "No suppression rules or candidates are currently active"
+
+    return {
+        "schema_version": "raqeeb.pass4c.suppression_governance.v1",
+        "status": status,
+        "timestamp": now_iso(),
+        "summary": {
+            "headline": headline,
+            "active_suppression_rules": active_rules,
+            "suppression_candidates": candidate_count,
+            "recent_candidates": len(candidates),
+            "status_counts": status_counts,
+            "enforcement_mode": "manual_review_required" if active_rules == 0 else "active_rules_present",
+        },
+        "recent_candidates": candidates,
+        "product_notes": [
+            "False-positive feedback does not automatically suppress future alerts.",
+            "Suppression candidates require detection engineering approval before enforcement.",
+        ],
+    }
+
+
+
+
+def _p4c_int(value: Any, default: int = 0) -> int:
+    try:
+        if value in (None, "", "not_reported"):
+            return default
+        return int(float(value))
+    except Exception:
+        return default
+
+
+def _p4c_human_bytes(value: Any) -> str:
+    n = _p4c_int(value, 0)
+    if n <= 0:
+        return "not reported"
+    units = ["B", "KB", "MB", "GB", "TB"]
+    size = float(n)
+    unit = 0
+    while size >= 1024 and unit < len(units) - 1:
+        size /= 1024.0
+        unit += 1
+    if unit == 0:
+        return f"{int(size)} {units[unit]}"
+    return f"{size:.2f} {units[unit]}"
+
+
+def _p4c_storage_bytes_from_indices() -> int:
+    total = 0
+    try:
+        for item in index_inventory():
+            for key in [
+                "store_size_bytes",
+                "store.size_in_bytes",
+                "pri.store.size_in_bytes",
+                "store_bytes",
+                "size_bytes",
+            ]:
+                val = item.get(key) if isinstance(item, dict) else None
+                total += _p4c_int(val, 0)
+    except Exception:
+        return 0
+    return total
+
+def product_executive_summary() -> dict[str, Any]:
+    """
+    Product-grade executive overview source of truth.
+
+    No exam wording. No objective checklist. No workflow mutation.
+    """
+    funnel = ingestion_funnel()
+    gateway = collector_gateway_visibility()
+    recon = soc_queue_reconciliation()
+    ml_impact = ml_feedback_learning_impact()
+    ti = threat_intel_impact()
+    suppressions = suppression_governance()
+
+    f = funnel.get("funnel", {}) or {}
+    gw = gateway.get("collector_gateway", {}) or {}
+    soc_counts = recon.get("counts", {}) or {}
+    ml_summary = ml_impact.get("summary", {}) or {}
+    ti_summary = ti.get("summary", {}) or {}
+    sup_summary = suppressions.get("summary", {}) or {}
+
+    raw_count = int(f.get("raw_logs_preserved") or gw.get("raw_event_count") or 0)
+    normalized_count = int(f.get("normalized_events") or 0)
+    alerts_count = int(f.get("alerts_generated") or 0)
+    active_alerts = int(f.get("active_alerts") or soc_counts.get("executive_active_alerts") or 0)
+    dlq_count = int(f.get("dlq_rejected") or gw.get("dlq_count") or 0)
+    publish_failed = int(f.get("publish_failed") or gw.get("publish_failed_count") or 0)
+
+    detections = os_count("sec-detections-000001")
+    risk_records = os_count("sec-risk-000001")
+    xai_count = os_count("sec-xai-000001")
+    ml_findings = os_count("sec-ml-000001")
+    ti_matches = int(ti_summary.get("total_matches") or 0)
+
+    response_actions = (
+        os_count("sec-response-actions-000001")
+        + os_count("sec-soar-actions-000001")
+        + os_count("sec-actions-000001")
+    )
+
+    compliance_records = (
+        os_count("sec-compliance-000001")
+        + os_count("sec-compliance-reports-000001")
+        + os_count("sec-audit-000001")
+    )
+
+    lifecycle = storage_lifecycle_cost()
+    lifecycle_summary = lifecycle.get("summary", {}) or {}
+    storage_bytes_raw = (
+        lifecycle_summary.get("total_store_bytes")
+        or lifecycle_summary.get("total_store_size_bytes")
+        or lifecycle_summary.get("store_bytes")
+        or _p4c_storage_bytes_from_indices()
+    )
+    storage_bytes = _p4c_human_bytes(storage_bytes_raw)
+
+    platform_status = "healthy" if dlq_count == 0 and publish_failed == 0 else "attention_required"
+
+    kpis = [
+        {
+            "id": "open_alerts",
+            "label": "Open Alerts",
+            "value": active_alerts,
+            "subtext": f"{alerts_count} generated total",
+            "state": "bad" if active_alerts >= 10 else "warn" if active_alerts else "good",
+        },
+        {
+            "id": "pipeline_volume",
+            "label": "Pipeline Volume",
+            "value": normalized_count,
+            "subtext": f"{raw_count} raw events preserved",
+            "state": "good" if normalized_count > 0 else "warn",
+        },
+        {
+            "id": "dlq",
+            "label": "DLQ / Publish Failures",
+            "value": f"{dlq_count}/{publish_failed}",
+            "subtext": "rejected / failed",
+            "state": "good" if dlq_count == 0 and publish_failed == 0 else "bad",
+        },
+        {
+            "id": "risk_xai",
+            "label": "Risk / XAI Evidence",
+            "value": f"{risk_records}/{xai_count}",
+            "subtext": "risk records / explanations",
+            "state": "good" if risk_records and xai_count else "warn",
+        },
+        {
+            "id": "threat_intel",
+            "label": "Threat Intel Matches",
+            "value": ti_matches,
+            "subtext": f"{ti_summary.get('linked_alerts', 0)} linked alerts",
+            "state": "good" if ti_matches else "warn",
+        },
+        {
+            "id": "ml_governance",
+            "label": "ML Governance",
+            "value": "Blocked" if "blocked" in str(ml_summary.get("promotion_status", "")).lower() else "Ready",
+            "subtext": f"{ml_summary.get('snapshot_count', 0)} snapshots · manual promotion",
+            "state": "warn" if "blocked" in str(ml_summary.get("promotion_status", "")).lower() else "good",
+        },
+        {
+            "id": "suppressions",
+            "label": "Suppression Review",
+            "value": f"{sup_summary.get('suppression_candidates', 0)}/{sup_summary.get('active_suppression_rules', 0)}",
+            "subtext": "candidates / active rules",
+            "state": "warn" if sup_summary.get("suppression_candidates", 0) else "info",
+        },
+        {
+            "id": "response",
+            "label": "Governed Response",
+            "value": response_actions,
+            "subtext": "recorded response actions",
+            "state": "good" if response_actions else "warn",
+        },
+        {
+            "id": "compliance",
+            "label": "Compliance Evidence",
+            "value": compliance_records,
+            "subtext": "audit/compliance records",
+            "state": "good" if compliance_records else "warn",
+        },
+        {
+            "id": "storage",
+            "label": "Storage Footprint",
+            "value": storage_bytes,
+            "subtext": "security index footprint",
+            "state": "info",
+        },
+    ]
+
+    operational_summary = {
+        "pipeline": {
+            "raw_events": raw_count,
+            "normalized_events": normalized_count,
+            "alerts_generated": alerts_count,
+            "active_alerts": active_alerts,
+            "dlq_rejected": dlq_count,
+            "publish_failed": publish_failed,
+            "conversion_rate_percent": f.get("alert_conversion_rate_percent", 0),
+        },
+        "analytics": {
+            "detections": detections,
+            "risk_records": risk_records,
+            "xai_explanations": xai_count,
+            "ml_findings": ml_findings,
+            "threat_intel_matches": ti_matches,
+        },
+        "governance": {
+            "ml_promotion_status": ml_summary.get("promotion_status", "not_evaluated"),
+            "production_model_changed": ml_summary.get("production_model_changed", False),
+            "feedback_snapshots": ml_summary.get("snapshot_count", 0),
+            "suppression_candidates": sup_summary.get("suppression_candidates", 0),
+            "active_suppression_rules": sup_summary.get("active_suppression_rules", 0),
+            "response_actions": response_actions,
+            "compliance_records": compliance_records,
+        },
+    }
+
+    product_alerts = []
+    if ml_summary.get("production_model_changed") is False:
+        product_alerts.append("ML model governance is safe: production model was not changed automatically.")
+    if "blocked" in str(ml_summary.get("promotion_status", "")).lower():
+        product_alerts.append("ML promotion is blocked until feedback quality improves.")
+    if sup_summary.get("suppression_candidates", 0) and not sup_summary.get("active_suppression_rules", 0):
+        product_alerts.append("False-positive patterns are held as suppression candidates, not active suppressions.")
+    if response_actions == 0:
+        product_alerts.append("Governed response action evidence is not yet populated.")
+    if compliance_records == 0:
+        product_alerts.append("Compliance evidence is not yet populated.")
+
+    return {
+        "schema_version": "raqeeb.pass4c.product_executive_summary.v1",
+        "status": platform_status,
+        "timestamp": now_iso(),
+        "headline": "Raqeeb XDR operational control plane",
+        "kpis": kpis,
+        "operational_summary": operational_summary,
+        "threat_intel": ti,
+        "ml_feedback": ml_impact,
+        "suppression_governance": suppressions,
+        "product_alerts": product_alerts,
+        "source_of_truth": {
+            "read_only": True,
+            "mutates_soc_workflow": False,
+            "mutates_ml_model": False,
+            "mutates_suppression_rules": False,
+            "uses_live_indices": [
+                "sec-raw-events-000001",
+                "sec-events-000001",
+                "sec-alerts-000001",
+                "sec-risk-000001",
+                "sec-xai-000001",
+                "sec-ti-matches-000001",
+                "sec-ml-feedback-000001",
+                "sec-suppressions-000001",
+            ],
+        },
     }
 

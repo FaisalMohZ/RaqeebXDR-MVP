@@ -748,7 +748,7 @@
 <section class="view" id="view-executive">
         <div class="hero">
           <h2>Executive Overview</h2>
-          <p>Leadership posture based on alerts, cases, governed response, compliance, lifecycle, connectors, tuning, and suppressions.</p>
+          <p>Live operational posture across ingestion, alerts, risk analytics, threat intelligence, ML governance, suppressions, response, and compliance.</p>
         </div>
 
         <div class="grid four" id="executive-cards"></div>
@@ -899,13 +899,18 @@
 
         <div class="hero">
           <h2>Threat Intel & ML/XAI</h2>
-          <p>Threat-intel matches, model card, XAI index evidence, tuning recommendations, and suppressions.</p>
+          <p>Threat intelligence correlation, ML/XAI evidence, feedback governance, and suppression review.</p>
         </div>
 
         <div class="grid two">
-          <article class="card">
+          <article class="card" style="grid-column:1/-1">
             <h3>Signal Counts</h3>
             <div id="threat-signal-counts">Loading...</div>
+          </article>
+
+          <article class="card" style="grid-column:1/-1">
+            <h3>Threat Intelligence Impact</h3>
+            <div id="threat-intel-impact-box">Loading...</div>
           </article>
           <article class="card">
             <h3>Model Card</h3>
@@ -921,7 +926,7 @@
             <div id="tuning-box">Loading...</div>
           </article>
           <article class="card">
-            <h3>Suppression Rules</h3>
+            <h3>Suppression Governance</h3>
             <div id="suppression-box">Loading...</div>
           </article>
         </div>
@@ -1415,62 +1420,81 @@ function rxdrDetectedApiBase() {
     }
 
     async function loadExecutive() {
-      const [soc, cases, actions, compliance, lifecycle, connectors, tuning, suppressions] = await Promise.all([
-        safe("/api/soc/workbench?limit=10", { count: null, alerts: [] }),
-        safe("/api/cases?limit=10", { count: null, cases: [] }),
-        safe("/api/response/actions?limit=25", { count: null, actions: [] }),
-        safe("/api/compliance/summary?limit=5", { count: null, evaluations: [] }),
-        safe("/api/lifecycle/indices", { count: null, indices: [] }),
-        safe("/api/connectors/health", { checks: [] }),
-        safe("/api/tuning/recommendations", { recommendations: [] }),
-        safe("/api/suppressions/rules", { rules: [] })
-      ]);
+  const [product, soc] = await Promise.all([
+    safe("/api/pass4b/product/executive-summary", { kpis: [], operational_summary: {}, product_alerts: [] }),
+    safe("/api/soc/workbench?limit=10", { count: 0, alerts: [] })
+  ]);
 
-      const latestCompliance = compliance.evaluations?.[0] || {};
-      const alerts = soc.alerts || [];
-      const high = alerts.filter(a => String(a.severity).toLowerCase() === "high").length;
-      const activeCases = (cases.cases || []).filter(c => !["closed", "resolved"].includes(String(c.status).toLowerCase())).length;
-      const connectorCount = (connectors.checks || connectors.connectors || []).length;
-      const tuningCount = (tuning.recommendations || tuning.items || []).length;
-      const suppressionCount = (suppressions.rules || suppressions.suppressions || suppressions.items || []).length;
+  if (product._error) {
+    setHtml("executive-cards", errorBox("Executive Overview", product._error));
+    setHtml("executive-summary", errorBox("Executive Overview", product._error));
+    setHtml("executive-alerts", table((soc.alerts || []).slice(0, 5), [
+      { label: "Alert", value: a => a.display_id || a.alert_id || "n/a" },
+      { label: "Severity", html: a => badge(a.severity || "unknown", a.severity === "high" ? "bad" : "info") },
+      { label: "Status", value: a => a.status || "new" },
+      { label: "Risk", value: a => a.risk_score ?? "" }
+    ], "No active alerts returned."));
+    return;
+  }
 
-      const cards = [
-        ["Open Alerts", soc.count ?? "Unavailable", `${high} high severity`, "bad"],
-        ["Active Cases", cases.count ?? "Unavailable", `${activeCases} active`, "warn"],
-        ["Governed Actions", actions.count ?? "Unavailable", "human-approved simulated response", "info"],
-        ["Compliance Score", latestCompliance.score ?? "Unavailable", `${latestCompliance.passed_controls ?? 0} controls passed`, "good"],
-        ["Lifecycle Indices", lifecycle.count ?? "Unavailable", `${lifecycle.total_docs ?? "?"} docs`, "info"],
-        ["Storage Footprint", lifecycle.total_store_bytes ?? "Unavailable", "OpenSearch store bytes", "info"],
-        ["Connectors", connectorCount || "Unavailable", "connector health records", "good"],
-        ["Tuning/Suppressions", `${tuningCount}/${suppressionCount}`, "recommendations / rules", "warn"]
-      ];
+  const kpis = product.kpis || [];
+  const stateKind = s => s === "bad" ? "bad" : s === "warn" ? "warn" : s === "good" ? "good" : "info";
 
-      setHtml("executive-cards", cards.map(([title, value, sub, kind]) => `
-        <article class="card">
-          <h3>${esc(title)}</h3>
-          <div class="metric">${esc(value)}</div>
-          <div class="muted">${esc(sub)}</div>
-          <div style="margin-top:10px">${badge(kind, kind)}</div>
-        </article>
-      `).join(""));
+  setHtml("executive-cards", kpis.map(k => `
+    <article class="card">
+      <h3>${esc(k.label || k.id || "Metric")}</h3>
+      <div class="metric">${esc(k.value ?? "not reported")}</div>
+      <div class="muted small">${esc(k.subtext || "")}</div>
+      <div style="margin-top:8px">${badge(k.state || "info", stateKind(k.state))}</div>
+    </article>
+  `).join(""));
 
-      setHtml("executive-summary", kv([
-        ["Alerts", soc.count ?? soc._error ?? "Unavailable"],
-        ["Cases", cases.count ?? cases._error ?? "Unavailable"],
-        ["Response actions", actions.count ?? actions._error ?? "Unavailable"],
-        ["Compliance evaluations", compliance.count ?? compliance._error ?? "Unavailable"],
-        ["Lifecycle indices", lifecycle.count ?? lifecycle._error ?? "Unavailable"],
-        ["Tuning recommendations", tuningCount],
-        ["Suppression rules", suppressionCount]
-      ]));
+  const pipe = ((product.operational_summary || {}).pipeline) || {};
+  const analytics = ((product.operational_summary || {}).analytics) || {};
+  const gov = ((product.operational_summary || {}).governance) || {};
+  const alerts = product.product_alerts || [];
 
-      setHtml("executive-alerts", table(alerts.slice(0, 5), [
-        { label: "Alert", value: a => a.display_id },
-        { label: "Severity", html: a => badge(a.severity, a.severity === "high" ? "bad" : "info") },
-        { label: "Rule", value: a => a.rule_name },
-        { label: "Risk", value: a => a.risk_score ?? "" }
-      ], "No alerts returned."));
-    }
+  setHtml("executive-summary", `
+    ${kv([
+      ["Platform Status", product.status || "unknown"],
+      ["Raw / Normalized Events", `${pipe.raw_events ?? 0} / ${pipe.normalized_events ?? 0}`],
+      ["Alerts Generated / Active", `${pipe.alerts_generated ?? 0} / ${pipe.active_alerts ?? 0}`],
+      ["DLQ / Publish Failed", `${pipe.dlq_rejected ?? 0} / ${pipe.publish_failed ?? 0}`],
+      ["Risk / XAI Evidence", `${analytics.risk_records ?? 0} / ${analytics.xai_explanations ?? 0}`],
+      ["Threat Intel Matches", analytics.threat_intel_matches ?? 0],
+      ["ML Findings", analytics.ml_findings ?? 0],
+      ["ML Promotion", gov.ml_promotion_status || "not evaluated"],
+      ["Production Model Changed", gov.production_model_changed ? "yes" : "no"],
+      ["Feedback Snapshots", gov.feedback_snapshots ?? 0],
+      ["Suppression Candidates / Active Rules", `${gov.suppression_candidates ?? 0} / ${gov.active_suppression_rules ?? 0}`],
+      ["Governed Response Actions", gov.response_actions ?? 0],
+      ["Compliance Evidence", gov.compliance_records ?? 0]
+    ])}
+    ${alerts.length ? `
+      <div class="notice" style="margin-top:10px;">
+        <strong>Operational Notes</strong><br>
+        ${alerts.map(a => esc(a)).join("<br>")}
+      </div>
+    ` : ""}
+    <details class="rxdrx-raw" style="margin-top:10px;">
+      <summary>Executive source evidence</summary>
+      <pre>${esc(JSON.stringify({
+        operational_summary: product.operational_summary || {},
+        source_of_truth: product.source_of_truth || {}
+      }, null, 2))}</pre>
+    </details>
+  `);
+
+  const activeAlerts = soc.alerts || [];
+  setHtml("executive-alerts", table(activeAlerts.slice(0, 5), [
+    { label: "Alert", value: a => a.display_id || a.alert_id || "n/a" },
+    { label: "Severity", html: a => badge(a.severity || "unknown", a.severity === "high" ? "bad" : "info") },
+    { label: "Status", value: a => a.status || "new" },
+    { label: "Risk", value: a => a.risk_score ?? "" }
+  ], "No active alerts returned."));
+}
+
+
 
     async function loadSoc() {
       try {
@@ -2868,86 +2892,195 @@ function rxdrDetectedApiBase() {
     }
 
     async function loadThreat() {
-      const [model, lifecycle, tuning, suppressions, mlFeedbackImpact] = await Promise.all([
-        safe("/api/ml/model-card", {}),
-        safe("/api/lifecycle/indices", { indices: [] }),
-        safe("/api/tuning/recommendations", { recommendations: [] }),
-        safe("/api/suppressions/rules", { rules: [] }),
-        safe("/api/pass4b/ml-feedback/impact", {})
-      ]);
+  const [
+    model,
+    lifecycle,
+    tuning,
+    mlFeedbackImpact,
+    tiImpact,
+    suppressionGov
+  ] = await Promise.all([
+    safe("/api/ml/model-card", {}),
+    safe("/api/lifecycle/indices", { indices: [] }),
+    safe("/api/tuning/recommendations", { recommendations: [] }),
+    safe("/api/pass4b/ml-feedback/impact", {}),
+    safe("/api/pass4b/threat-intel/impact", { summary: {}, recent_matches: [] }),
+    safe("/api/pass4b/suppression/governance", { summary: {}, recent_candidates: [] })
+  ]);
 
-      const indices = lifecycle.indices || [];
-      const byName = name => indices.find(i => i.index === name) || {};
-      setHtml("threat-signal-counts", kv([
-        ["TI matches", byName("sec-ti-matches-000001").docs_count ?? "not reported"],
-        ["ML findings", byName("sec-ml-000001").docs_count ?? "not reported"],
-        ["XAI explanations", byName("sec-xai-000001").docs_count ?? "not reported"],
-        ["NLP findings", byName("sec-nlp-000001").docs_count ?? "not reported"]
-      ]));
+  const indices = lifecycle.indices || [];
+  const byName = name => indices.find(i => i.index === name) || {};
+  const tiSummary = (tiImpact || {}).summary || {};
+  const supSummary = (suppressionGov || {}).summary || {};
+  const impactSummary = (mlFeedbackImpact || {}).summary || {};
 
-      setHtml("model-card-box", model._error ? errorBox("Model card", model._error) : jsonBlock(model));
+  const threatMini = (label, value, subtext = "") => `
+    <div style="border:1px solid rgba(96,165,250,.25);border-radius:12px;padding:10px;background:rgba(15,23,42,.55);min-height:72px;">
+      <div class="muted small" style="text-transform:uppercase;font-weight:800;letter-spacing:.04em;">${esc(label)}</div>
+      <div style="font-size:22px;font-weight:900;margin-top:4px;">${esc(value ?? "not reported")}</div>
+      ${subtext ? `<div class="muted small" style="margin-top:3px;">${esc(subtext)}</div>` : ""}
+    </div>
+  `;
 
-      
+  setHtml("threat-signal-counts", `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;">
+      ${threatMini("TI Matches", tiSummary.total_matches ?? byName("sec-ti-matches-000001").docs_count ?? "not reported", `${tiSummary.linked_alerts ?? 0} linked alerts`)}
+      ${threatMini("ML Findings", byName("sec-ml-000001").docs_count ?? "not reported", "IsolationForest scores")}
+      ${threatMini("XAI Evidence", byName("sec-xai-000001").docs_count ?? "not reported", "risk explanations")}
+      ${threatMini("ML Feedback", `${impactSummary.approved_feedback_count ?? impactSummary.feedback_count ?? 0}/${impactSummary.snapshot_count ?? 0}`, "approved / snapshots")}
+      ${threatMini("Suppressions", `${supSummary.suppression_candidates ?? 0}/${supSummary.active_suppression_rules ?? 0}`, "candidates / active")}
+    </div>
+  `);
 
-      const impactSummary = (mlFeedbackImpact || {}).summary || {};
-      const impactBlockers = (mlFeedbackImpact || {}).blockers || [];
-      const impactRecommendations = (mlFeedbackImpact || {}).recommendations || [];
-      const impactStory = (mlFeedbackImpact || {}).dashboard_story || [];
+  const tiRawRows = tiImpact.recent_matches || [];
+  const tiGroups = {};
+  for (const r of tiRawRows) {
+    const key = [
+      r.indicator || "n/a",
+      r.indicator_type || "n/a",
+      r.feed || "n/a",
+      r.alert_id || "not linked",
+      r.rule_name || r.rule_id || "n/a"
+    ].join("|");
 
-      setHtml("ml-feedback-impact-box", mlFeedbackImpact && mlFeedbackImpact._error
-        ? errorBox("ML feedback impact", mlFeedbackImpact._error)
-        : `
-          ${kv([
-            ["Headline", impactSummary.headline || "not evaluated"],
-            ["Model", `${impactSummary.model_name || "not reported"} / ${impactSummary.model_version || "not reported"}`],
-            ["Latest Run", impactSummary.latest_run_id || "not reported"],
-            ["Feedback Snapshots", impactSummary.snapshot_count ?? "not reported"],
-            ["True Positives", impactSummary.true_positive_count ?? "not reported"],
-            ["False Positives", impactSummary.false_positive_count ?? "not reported"],
-            ["Distinct Feature Vectors", impactSummary.distinct_feature_vectors ?? "not reported"],
-            ["Exact Event Matches", impactSummary.exact_event_matches ?? "not reported"],
-            ["Matched Snapshots", impactSummary.matched_snapshots ?? "not reported"],
-            ["Validation Status", impactSummary.validation_status || "not evaluated"],
-            ["Promotion Status", impactSummary.promotion_status || "not evaluated"],
-            ["Production Model Changed", impactSummary.production_model_changed ? "yes" : "no"]
-          ])}
-
-          <div class="notice" style="margin-top:10px;">
-            <strong>Governance blockers:</strong><br>
-            ${esc(impactBlockers.length ? impactBlockers.join(", ") : "none reported")}
-          </div>
-
-          <div class="notice" style="margin-top:10px;">
-            <strong>Recommendations:</strong><br>
-            ${esc(impactRecommendations.length ? impactRecommendations.join(" | ") : "none reported")}
-          </div>
-
-          <details class="rxdrx-raw" style="margin-top:10px;">
-            <summary>ML feedback learning evidence</summary>
-            <pre>${esc(JSON.stringify({
-              source_of_truth: (mlFeedbackImpact || {}).source_of_truth || {},
-              summary: impactSummary,
-              blockers: impactBlockers,
-              recommendations: impactRecommendations,
-              story: impactStory
-            }, null, 2))}</pre>
-          </details>
-        `);
-const recs = tuning.recommendations || tuning.items || [];
-      setHtml("tuning-box", table(recs, [
-        { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
-        { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
-        { label: "Status", value: r => r.status || r.state || "candidate" }
-      ], "No tuning recommendations returned."));
-
-      const rules = suppressions.rules || suppressions.suppressions || suppressions.items || [];
-      setHtml("suppression-box", table(rules, [
-        { label: "Suppression", value: r => r.suppression_id || r.id || "n/a" },
-        { label: "Rule", value: r => r.rule_id || r.rule || "n/a" },
-        { label: "Active", value: r => r.active ?? r.status ?? "n/a" },
-        { label: "Hits", value: r => r.hit_count ?? 0 }
-      ], "No suppression rules returned."));
+    if (!tiGroups[key]) {
+      tiGroups[key] = {
+        ...r,
+        match_count: 0,
+        first_seen: r.timestamp || null,
+        last_seen: r.timestamp || null
+      };
     }
+
+    tiGroups[key].match_count += 1;
+
+    if (r.timestamp) {
+      if (!tiGroups[key].first_seen || r.timestamp < tiGroups[key].first_seen) tiGroups[key].first_seen = r.timestamp;
+      if (!tiGroups[key].last_seen || r.timestamp > tiGroups[key].last_seen) tiGroups[key].last_seen = r.timestamp;
+    }
+  }
+
+  const tiRows = Object.values(tiGroups)
+    .sort((a, b) => (b.match_count || 0) - (a.match_count || 0))
+    .slice(0, 10);
+
+  setHtml("threat-intel-impact-box", tiImpact && tiImpact._error
+    ? errorBox("Threat intel impact", tiImpact._error)
+    : `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;">
+        ${threatMini("Status", tiImpact.status || "unknown")}
+        ${threatMini("Event Matches", tiSummary.total_matches ?? 0)}
+        ${threatMini("Linked Alerts", tiSummary.linked_alerts ?? 0)}
+        ${threatMini("Unique IOCs", tiRows.length)}
+        ${threatMini("Feeds", Object.keys(tiSummary.feed_counts || {}).join(", ") || "not reported")}
+      </div>
+      <div class="notice" style="margin-top:10px;">
+        Local MISP-compatible / OSINT-style feed adapter is active. Live MISP/OpenCTI integration remains a future connector.
+      </div>
+      ${table(tiRows, [
+        { label: "IOC", value: r => r.indicator || "n/a" },
+        { label: "Type", value: r => r.indicator_type || "n/a" },
+        { label: "Feed", value: r => r.feed || "n/a" },
+        { label: "Confidence", value: r => r.confidence ?? "n/a" },
+        { label: "Matches", value: r => r.match_count ?? 1 },
+        { label: "Alert", value: r => r.alert_id || "not linked" },
+        { label: "Rule", value: r => r.rule_name || r.rule_id || "n/a" },
+        { label: "Risk", value: r => r.risk_impact ?? "n/a" },
+        { label: "Host/User", value: r => `${r.host || "n/a"} / ${r.user || "n/a"}` }
+      ], "No recent threat-intelligence matches returned.")}
+    `);
+
+  const modelCard = model.model_card || {};
+  setHtml("model-card-box", model._error
+    ? errorBox("Model card", model._error)
+    : `
+      ${kv([
+        ["Status", model.status || "unknown"],
+        ["Model", `${model.model_name || modelCard.model_name || "not reported"} / ${model.model_version || modelCard.model_version || "not reported"}`],
+        ["Type", model.model_type || modelCard.model_type || "not reported"],
+        ["Training Events", modelCard.training_event_count ?? "not reported"],
+        ["Training Scope", modelCard.training_data_scope || "not reported"],
+        ["Trained At", modelCard.trained_at || "not reported"],
+        ["Predicted Anomalies", modelCard.score_summary?.training_predicted_anomaly_count ?? "not reported"],
+        ["Predicted Normal", modelCard.score_summary?.training_predicted_normal_count ?? "not reported"]
+      ])}
+
+      <div class="notice" style="margin-top:10px;">
+        IsolationForest is used as an unsupervised anomaly model. It supports anomaly scoring, but it does not automatically learn false-positive labels without governed retraining.
+      </div>
+
+      <details class="rxdrx-raw" style="margin-top:10px;">
+        <summary>Full model card evidence</summary>
+        <pre style="max-height:260px;overflow:auto;">${esc(JSON.stringify(model, null, 2))}</pre>
+      </details>
+    `);
+
+  const impactBlockers = (mlFeedbackImpact || {}).blockers || [];
+  const impactRecommendations = (mlFeedbackImpact || {}).recommendations || [];
+
+  setHtml("ml-feedback-impact-box", mlFeedbackImpact && mlFeedbackImpact._error
+    ? errorBox("ML feedback impact", mlFeedbackImpact._error)
+    : `
+      ${kv([
+        ["Decision", impactSummary.headline || "not evaluated"],
+        ["Model", `${impactSummary.model_name || "not reported"} / ${impactSummary.model_version || "not reported"}`],
+        ["Approved Feedback", impactSummary.approved_feedback_count ?? impactSummary.feedback_count ?? 0],
+        ["Feature Snapshots", impactSummary.snapshot_count ?? 0],
+        ["Pending Snapshots", impactSummary.pending_snapshot_count ?? 0],
+        ["True / False Positives", `${impactSummary.true_positive_count ?? 0} / ${impactSummary.false_positive_count ?? 0}`],
+        ["Distinct Feature Vectors", impactSummary.distinct_feature_vectors ?? "not reported"],
+        ["Exact Event Matches", impactSummary.exact_event_matches ?? "not reported"],
+        ["Validation", impactSummary.validation_status || "not evaluated"],
+        ["Promotion", impactSummary.promotion_status || "not evaluated"],
+        ["Production Model Changed", impactSummary.production_model_changed ? "yes" : "no"]
+      ])}
+      <div class="notice" style="margin-top:10px;">
+        <strong>Why this matters</strong><br>
+        SOC feedback is captured immediately as approved feedback. Feature snapshots and model-impact evaluation are governed offline; production model changes require manual promotion.
+      </div>
+      <div class="notice" style="margin-top:10px;">
+        <strong>Governance blockers:</strong><br>
+        ${esc(impactBlockers.length ? impactBlockers.join(", ") : "none reported")}
+      </div>
+      <div class="notice" style="margin-top:10px;">
+        <strong>Recommendations:</strong><br>
+        ${esc(impactRecommendations.length ? impactRecommendations.join(" | ") : "none reported")}
+      </div>
+    `);
+
+  const recs = tuning.recommendations || tuning.items || [];
+  setHtml("tuning-box", table(recs, [
+    { label: "Rule", value: r => r.rule_id || r.id || "n/a" },
+    { label: "Reason", value: r => r.reason || r.summary || r.description || "n/a" },
+    { label: "Status", value: r => r.status || r.state || "candidate" }
+  ], "No tuning recommendations returned."));
+
+  const candidates = (suppressionGov.recent_candidates || []).slice(0, 10);
+  setHtml("suppression-box", suppressionGov && suppressionGov._error
+    ? errorBox("Suppression governance", suppressionGov._error)
+    : `
+      ${kv([
+        ["Status", suppressionGov.status || "unknown"],
+        ["Decision", supSummary.headline || "not evaluated"],
+        ["Suppression Candidates", supSummary.suppression_candidates ?? 0],
+        ["Active Suppression Rules", supSummary.active_suppression_rules ?? 0],
+        ["Enforcement Mode", supSummary.enforcement_mode || "manual_review_required"]
+      ])}
+      <div class="notice" style="margin-top:10px;">
+        False-positive feedback is held as suppression candidate evidence. It does not become an active rule until detection engineering approves it.
+      </div>
+      ${table(candidates, [
+        { label: "Candidate", value: r => r.candidate_id || "n/a" },
+        { label: "Alert", value: r => r.alert_id || "n/a" },
+        { label: "Rule", value: r => r.rule_id || "n/a" },
+        { label: "Status", value: r => r.status || "candidate" },
+        { label: "Reason", value: r => r.reason || "n/a" },
+        { label: "Rule Changed", value: r => r.rule_changed ? "yes" : "no" }
+      ], "No suppression candidates returned.")}
+    `);
+}
+
+
 
     async function loadCompliance() {
       const [summary, controls, lifecycle, indices] = await Promise.all([

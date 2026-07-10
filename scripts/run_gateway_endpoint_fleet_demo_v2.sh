@@ -124,6 +124,16 @@ def make_event(ep_key, seq, dataset, action, outcome, message, severity="info", 
             "ip": source_ip
         },
         "source_ip": source_ip,
+        "destination": {
+            "ip": "185.199.110.153" if seq in (6, 7, 8) else None,
+            "domain": "c2-demo.test" if seq in (8, 9) else ("evil-login.test" if seq in (2, 3, 4, 5) else None)
+        },
+        "domain": "evil-login.test" if seq in (2, 3, 4, 5) else ("c2-demo.test" if seq in (8, 9) else None),
+        "file": {
+            "hash": {
+                "md5": "44d88612fea8a8f36de82e1278abb02f" if seq in (8, 9) else None
+            }
+        },
         "event": {
             "module": "endpoint",
             "dataset": dataset,
@@ -148,10 +158,10 @@ def make_event(ep_key, seq, dataset, action, outcome, message, severity="info", 
 
 # RXDR-RULE-0001
 events += [
-    make_event("finance", 1, "auth", "login", "failure", "multiple failed logins observed for finance.user", "high", "10.10.10.5", "finance.user", "high"),
-    make_event("finance", 2, "auth", "login", "failure", "failed login count threshold exceeded for finance.user", "high", "10.10.10.5", "finance.user", "high"),
-    make_event("finance", 3, "auth", "login", "failure", "multiple failed logins observed from source 10.10.10.5", "high", "10.10.10.5", "finance.user", "high"),
-    make_event("finance", 4, "auth", "login", "success", "brute force success after failed login count for finance.user", "high", "10.10.10.5", "finance.user", "high"),
+    make_event("finance", 1, "auth", "login", "failure", "multiple failed logins observed for finance.user from suspicious source 10.10.10.5", "high", "10.10.10.5", "finance.user", "high"),
+    make_event("finance", 2, "auth", "login", "failure", "failed login count threshold exceeded for finance.user referencing evil-login.test referencing evil-login.test", "high", "10.10.10.5", "finance.user", "high"),
+    make_event("finance", 3, "auth", "login", "failure", "multiple failed logins observed from source 10.10.10.5 and phishing domain evil-login.test", "high", "10.10.10.5", "finance.user", "high"),
+    make_event("finance", 4, "auth", "login", "success", "brute force success after failed login count for finance.user from evil-login.test from evil-login.test", "high", "10.10.10.5", "finance.user", "high"),
 ]
 
 # RXDR-RULE-0002
@@ -181,7 +191,7 @@ events += [
 
 # RXDR-RULE-0015
 events += [
-    make_event("finance", 5, "identity", "login", "success", "impossible travel identity signal suspicious sign-in geography impossible travel login", "medium", "10.10.10.5", "finance.user", "high"),
+    make_event("finance", 5, "identity", "login", "success", "impossible travel identity signal suspicious sign-in geography impossible travel login via evil-login.test via evil-login.test", "medium", "10.10.10.5", "finance.user", "high"),
 ]
 
 # RXDR-RULE-0007, 0008, 0012

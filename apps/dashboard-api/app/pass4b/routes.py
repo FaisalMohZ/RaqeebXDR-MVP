@@ -4,6 +4,9 @@ from .services import (
     collector_gateway_visibility,
     ingestion_funnel,
     ml_feedback_learning_impact,
+    suppression_governance,
+    threat_intel_impact,
+    product_executive_summary,
     opensearch_evidence_counts,
     soc_queue_reconciliation,
     source_value_classification,
@@ -72,4 +75,18 @@ def kafka_topic_visibility():
 @router.get("/ml-feedback/impact")
 def get_ml_feedback_learning_impact():
     return ml_feedback_learning_impact()
+
+@router.get("/product/executive-summary")
+def get_product_executive_summary():
+    return product_executive_summary()
+
+
+@router.get("/threat-intel/impact")
+def get_threat_intel_impact():
+    return threat_intel_impact()
+
+
+@router.get("/suppression/governance")
+def get_suppression_governance():
+    return suppression_governance()
 

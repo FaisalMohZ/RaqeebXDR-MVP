@@ -27,6 +27,29 @@ stats = {
 }
 
 
+
+
+def _rxdr_get_path(obj, path, default=None):
+    cur = obj
+    for part in path.split("."):
+        if not isinstance(cur, dict):
+            return default
+        cur = cur.get(part)
+    return cur if cur not in (None, "", [], {}) else default
+
+
+def _rxdr_add_value(values, ioc_type, value):
+    if value is None:
+        return
+    if isinstance(value, list):
+        for item in value:
+            _rxdr_add_value(values, ioc_type, item)
+        return
+    value = str(value).strip().strip(",.;:()[]{}<>\"'").lower()
+    if not value:
+        return
+    values.append((ioc_type, value))
+
 def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
@@ -124,3 +147,57 @@ def health():
 @app.get("/stats")
 def get_stats():
     return stats
+
+def extract_event_values(event: dict):
+    values = []
+
+    # Structured source/destination/network fields.
+    for path, ioc_type in [
+        ("source.ip", "ip"),
+        ("source_ip", "ip"),
+        ("src_ip", "ip"),
+        ("destination.ip", "ip"),
+        ("destination_ip", "ip"),
+        ("dest_ip", "ip"),
+        ("dst_ip", "ip"),
+        ("dns.question.name", "domain"),
+        ("domain", "domain"),
+        ("url.domain", "domain"),
+        ("destination.domain", "domain"),
+        ("http.request.referrer", "domain"),
+        ("file.hash.md5", "hash"),
+        ("file.hash.sha1", "hash"),
+        ("file.hash.sha256", "hash"),
+        ("hash", "hash"),
+        ("process.hash.md5", "hash"),
+        ("process.hash.sha256", "hash"),
+    ]:
+        _rxdr_add_value(values, ioc_type, _rxdr_get_path(event, path))
+
+    # Message token extraction for demo logs.
+    message = str(event.get("message") or event.get("event", {}).get("original") or "").lower()
+    for raw in message.replace(",", " ").replace(";", " ").split():
+        token = raw.strip().strip(".,;:()[]{}<>\"'")
+        if not token:
+            continue
+
+        if token.count(".") >= 1 and any(c.isalpha() for c in token):
+            _rxdr_add_value(values, "domain", token)
+
+        if token.count(".") == 3 and all(part.isdigit() for part in token.split(".")):
+            _rxdr_add_value(values, "ip", token)
+
+        if len(token) in (32, 40, 64) and all(c in "0123456789abcdef" for c in token):
+            _rxdr_add_value(values, "hash", token)
+
+    # Deduplicate while preserving order.
+    seen = set()
+    unique = []
+    for item in values:
+        if item in seen:
+            continue
+        seen.add(item)
+        unique.append(item)
+
+    return unique
+

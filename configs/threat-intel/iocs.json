@@ -1,23 +1,58 @@
 {
-  "schema_version": "raqeeb.threat_intel.v1",
+  "schema_version": "raqeeb.threat_intel.feed.v2",
+  "feed_name": "misp-compatible-local-feed",
+  "feed_type": "local_misp_compatible",
+  "description": "Local MISP/OpenCTI-style IOC feed used for offline demo correlation. This is not a live MISP/OpenCTI server.",
   "iocs": [
     {
-      "ioc_id": "ioc-demo-ip-001",
+      "id": "ioc-demo-ip-001",
       "type": "ip",
       "value": "10.10.10.5",
-      "source": "internal-demo-feed",
+      "source": "misp-compatible-local-feed",
       "confidence": 90,
       "severity": "high",
-      "description": "Demo suspicious source IP"
+      "description": "Suspicious source IP associated with credential access activity",
+      "category": "Network activity"
     },
     {
-      "ioc_id": "ioc-demo-domain-001",
+      "id": "ioc-demo-domain-001",
       "type": "domain",
-      "value": "evil.example",
-      "source": "internal-demo-feed",
+      "value": "evil-login.test",
+      "source": "misp-compatible-local-feed",
       "confidence": 85,
+      "severity": "high",
+      "description": "Suspicious login phishing domain used in identity attack simulation",
+      "category": "Network activity"
+    },
+    {
+      "id": "ioc-demo-ip-002",
+      "type": "ip",
+      "value": "185.199.110.153",
+      "source": "osint-local-feed",
+      "confidence": 75,
       "severity": "medium",
-      "description": "Demo suspicious domain"
+      "description": "Suspicious outbound destination used for exfiltration simulation",
+      "category": "Network activity"
+    },
+    {
+      "id": "ioc-demo-domain-002",
+      "type": "domain",
+      "value": "c2-demo.test",
+      "source": "osint-local-feed",
+      "confidence": 80,
+      "severity": "high",
+      "description": "Demo command-and-control domain",
+      "category": "Network activity"
+    },
+    {
+      "id": "ioc-demo-hash-001",
+      "type": "hash",
+      "value": "44d88612fea8a8f36de82e1278abb02f",
+      "source": "osint-local-feed",
+      "confidence": 95,
+      "severity": "critical",
+      "description": "Demo malware hash used for endpoint execution simulation",
+      "category": "Payload delivery"
     }
   ]
 }
