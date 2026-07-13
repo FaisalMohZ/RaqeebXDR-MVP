@@ -7174,6 +7174,1062 @@ function rxdrPass2EIsCasesView() {
 
 
 
+
+<!-- RXDR AUTOMATION ARCHIVE VISIBILITY -->
+<script>
+(function () {
+  "use strict";
+
+  const apiBase = function () {
+    return (
+      window.location.protocol +
+      "//" +
+      window.location.hostname +
+      ":8080"
+    );
+  };
+
+  const escAuto = function (value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  };
+
+  const normalizeId = function (value) {
+    return String(value || "").trim().toUpperCase();
+  };
+
+  async function getAutoJson(path) {
+    const response = await fetch(apiBase() + path);
+
+    if (!response.ok) {
+      throw new Error(
+        path + " failed with HTTP " + response.status
+      );
+    }
+
+    return await response.json();
+  }
+
+  function deepValue(value, candidateKeys, depth) {
+    depth = depth || 0;
+
+    if (depth > 8 || value === null || value === undefined) {
+      return null;
+    }
+
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = deepValue(
+          item,
+          candidateKeys,
+          depth + 1
+        );
+
+        if (found !== null && found !== undefined) {
+          return found;
+        }
+      }
+
+      return null;
+    }
+
+    if (typeof value !== "object") {
+      return null;
+    }
+
+    for (const key of candidateKeys) {
+      if (
+        Object.prototype.hasOwnProperty.call(value, key) &&
+        value[key] !== null &&
+        value[key] !== undefined &&
+        value[key] !== ""
+      ) {
+        return value[key];
+      }
+    }
+
+    for (const child of Object.values(value)) {
+      const found = deepValue(
+        child,
+        candidateKeys,
+        depth + 1
+      );
+
+      if (found !== null && found !== undefined) {
+        return found;
+      }
+    }
+
+    return null;
+  }
+
+  function ensureAutomationPanels() {
+    const responseView =
+      document.getElementById("view-response");
+
+    if (
+      responseView &&
+      !document.getElementById(
+        "rxdr-automated-playbook-escalations"
+      )
+    ) {
+      const responseContainer =
+        responseView.querySelector(".grid.two") ||
+        responseView;
+
+      responseContainer.insertAdjacentHTML(
+        "beforeend",
+        `
+        <article
+          class="card"
+          id="rxdr-automated-playbook-escalations"
+          style="grid-column:1/-1"
+        >
+          <h3>Automated Playbook Escalations</h3>
+          <div class="muted small">
+            Alerts that qualified through risk, ML/XAI and
+            repeated-detection policy. Existing approval controls
+            remain in the Active Response Queue.
+          </div>
+          <div id="rxdr-automation-summary" style="margin-top:12px">
+            Loading automation evidence...
+          </div>
+          <div
+            id="rxdr-automation-table"
+            style="margin-top:12px;overflow:auto"
+          >
+            Loading automated playbook records...
+          </div>
+        </article>
+        `
+      );
+    }
+
+    const complianceView =
+      document.getElementById("view-compliance");
+
+    if (
+      complianceView &&
+      !document.getElementById(
+        "rxdr-archive-storage-evidence"
+      )
+    ) {
+      complianceView.insertAdjacentHTML(
+        "beforeend",
+        `
+        <article
+          class="card"
+          id="rxdr-archive-storage-evidence"
+          style="margin-top:16px"
+        >
+          <h3>Archive Storage Evidence</h3>
+          <div class="muted small">
+            Verified raw-log, normalized-log and closed-investigation
+            preservation in MinIO.
+          </div>
+          <div
+            id="rxdr-archive-summary"
+            style="margin-top:12px"
+          >
+            Loading archive evidence...
+          </div>
+          <div
+            id="rxdr-archive-table"
+            style="margin-top:12px;overflow:auto"
+          >
+            Loading archive records...
+          </div>
+        </article>
+        `
+      );
+    }
+  }
+
+  function actionFor(actions, caseId, playbookId) {
+    return actions.find(function (action) {
+      return (
+        String(action.case_id || "") === String(caseId) &&
+        String(action.playbook_id || "") === playbookId
+      );
+    }) || null;
+  }
+
+  function responseState(containment, forensic) {
+    if (
+      containment &&
+      String(containment.approval_status || "").toLowerCase()
+        === "approved"
+    ) {
+      return "Containment approved";
+    }
+
+    if (
+      containment &&
+      String(containment.status || "").toLowerCase()
+        === "rejected"
+    ) {
+      return "Containment rejected";
+    }
+
+    if (containment) {
+      return "SOC Lead approval pending";
+    }
+
+    if (forensic) {
+      return "Forensics executed";
+    }
+
+    return "Policy qualified";
+  }
+
+  function automationBadge(state) {
+    const lower = String(state || "").toLowerCase();
+
+    const kind =
+      lower.includes("approved") ||
+      lower.includes("executed")
+        ? "good"
+        : lower.includes("rejected")
+          ? "bad"
+          : "warn";
+
+    return `<span class="badge ${kind}">${escAuto(state)}</span>`;
+  }
+
+  function decorateSocTables(automationByAlert) {
+    const rows = document.querySelectorAll(
+      "tr[data-buyer-alert]"
+    );
+
+    document
+      .querySelectorAll(
+        "th[data-rxdr-automation-header], " +
+        "td[data-rxdr-automation-cell]"
+      )
+      .forEach(function (element) {
+        element.remove();
+      });
+
+    rows.forEach(function (row) {
+      const table = row.closest("table");
+
+      if (!table) return;
+
+      const headers = Array.from(
+        table.querySelectorAll("thead th")
+      ).map(function (header) {
+        return String(header.textContent || "")
+          .trim()
+          .toLowerCase();
+      });
+
+      const actionStateIndex = headers.findIndex(
+        function (header) {
+          return header === "action state";
+        }
+      );
+
+      if (actionStateIndex < 0) return;
+
+      const actionCell = row.children[actionStateIndex];
+
+      if (!actionCell) return;
+
+      actionCell
+        .querySelectorAll("[data-rxdr-automation-inline]")
+        .forEach(function (element) {
+          element.remove();
+        });
+
+      const alertId = normalizeId(
+        row.getAttribute("data-buyer-alert")
+      );
+
+      const automation = automationByAlert.get(alertId);
+
+      if (!automation) return;
+
+      const badgeElement = document.createElement("span");
+
+      badgeElement.setAttribute(
+        "data-rxdr-automation-inline",
+        "true"
+      );
+
+      badgeElement.className = "badge warn";
+
+      badgeElement.style.display = "block";
+      badgeElement.style.margin = "5px 0 0";
+      badgeElement.style.whiteSpace = "normal";
+      badgeElement.style.maxWidth = "190px";
+
+      badgeElement.textContent =
+        "Ansible · " + automation.displayState;
+
+      actionCell.appendChild(badgeElement);
+    });
+  }
+
+  async function loadAutomationArchiveVisibility() {
+    ensureAutomationPanels();
+
+    const summaryBox =
+      document.getElementById("rxdr-automation-summary");
+    const tableBox =
+      document.getElementById("rxdr-automation-table");
+    const archiveSummary =
+      document.getElementById("rxdr-archive-summary");
+    const archiveTable =
+      document.getElementById("rxdr-archive-table");
+
+    try {
+      const [casePayload, actionPayload, visibility] =
+        await Promise.all([
+          getAutoJson("/api/cases?limit=500"),
+          getAutoJson("/api/response/actions?limit=500"),
+          getAutoJson(
+            "/api/pass4b/automation-archive/visibility"
+          ),
+        ]);
+
+      const cases =
+        casePayload.cases ||
+        casePayload.items ||
+        casePayload.results ||
+        [];
+
+      const actions = actionPayload.actions || [];
+
+      const automationCases = cases.filter(function (item) {
+        return (
+          String(item.requested_by || "").toLowerCase()
+          === "ansible-policy-runner"
+        );
+      });
+
+      const rows = await Promise.all(
+        automationCases.slice(0, 20).map(async function (item) {
+          const caseId = item.case_id || item.id || "";
+          const alertId =
+            item.source_alert_id ||
+            item.alert_id ||
+            item.linked_alert_id ||
+            "";
+
+          const forensic = actionFor(
+            actions,
+            caseId,
+            "PBK-COLLECT-FORENSICS-SIM"
+          );
+
+          const containment = actionFor(
+            actions,
+            caseId,
+            "PBK-BLOCK-IP-SIM"
+          );
+
+          let context = {};
+
+          if (alertId) {
+            try {
+              context = await getAutoJson(
+                "/api/selected-alert/context?alert_id=" +
+                encodeURIComponent(alertId)
+              );
+            } catch (error) {
+              context = {};
+            }
+          }
+
+          const risk =
+            deepValue(
+              context,
+              ["risk_score", "final_risk_score"],
+              0
+            ) ??
+            item.risk_score ??
+            "not reported";
+
+          const anomalyScore = deepValue(
+            context,
+            ["anomaly_score", "ml_anomaly_score"],
+            0
+          );
+
+          const isAnomaly = deepValue(
+            context,
+            ["is_anomaly", "ml_is_anomaly"],
+            0
+          );
+
+          const xaiValue =
+            deepValue(
+              context,
+              [
+                "risk_explanation",
+                "xai_explanation",
+                "top_risk_drivers",
+                "risk_components",
+              ],
+              0
+            ) !== null;
+
+          const displayState = responseState(
+            containment,
+            forensic
+          );
+
+          return {
+            caseId,
+            alertId,
+            risk,
+            anomalyScore,
+            isAnomaly,
+            xaiValue,
+            forensic,
+            containment,
+            displayState,
+          };
+        })
+      );
+
+      const automationByAlert = new Map();
+
+      function alertAliases(value) {
+        const full = normalizeId(value);
+        const aliases = new Set();
+
+        if (!full) return aliases;
+
+        aliases.add(full);
+
+        const compact = full.replace(/^RXDR-ALERT-/, "");
+        const suffix = compact.slice(-8);
+
+        if (suffix) {
+          aliases.add("RXDR-ALERT-" + suffix);
+        }
+
+        return aliases;
+      }
+
+      rows.forEach(function (row) {
+        alertAliases(row.alertId).forEach(function (alias) {
+          automationByAlert.set(alias, row);
+        });
+      });
+
+      decorateSocTables(automationByAlert);
+
+      const pending = rows.filter(function (row) {
+        return (
+          row.containment &&
+          String(
+            row.containment.approval_status || ""
+          ).toLowerCase() === "pending"
+        );
+      }).length;
+
+      const executed = rows.filter(function (row) {
+        return (
+          row.forensic &&
+          String(row.forensic.status || "").toLowerCase()
+            === "executed_simulated"
+        );
+      }).length;
+
+      if (summaryBox) {
+        summaryBox.innerHTML = `
+          <div class="rxdr-card-grid">
+            <div class="rxdr-card">
+              <span>Policy-qualified alerts</span>
+              <b>${escAuto(rows.length)}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Forensics executed</span>
+              <b>${escAuto(executed)}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Containment pending</span>
+              <b>${escAuto(pending)}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Destructive actions</span>
+              <b>0</b>
+            </div>
+          </div>
+        `;
+      }
+
+      if (tableBox) {
+        tableBox.innerHTML = rows.length
+          ? `
+            <table>
+              <thead>
+                <tr>
+                  <th>Alert</th>
+                  <th>Case</th>
+                  <th>Risk</th>
+                  <th>ML</th>
+                  <th>XAI</th>
+                  <th>Forensics</th>
+                  <th>Containment</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map(function (row) {
+                  const mlText =
+                    row.anomalyScore !== null &&
+                    row.anomalyScore !== undefined
+                      ? (
+                          (row.isAnomaly === true
+                            ? "Anomaly · "
+                            : "") +
+                          Number(row.anomalyScore).toFixed(4)
+                        )
+                      : (
+                          row.isAnomaly === true
+                            ? "Anomaly"
+                            : "Linked"
+                        );
+
+                  return `
+                    <tr>
+                      <td>${escAuto(row.alertId)}</td>
+                      <td>${escAuto(row.caseId)}</td>
+                      <td>${escAuto(row.risk)}</td>
+                      <td>${escAuto(mlText)}</td>
+                      <td>${row.xaiValue ? "Available" : "Linked"}</td>
+                      <td>${escAuto(
+                        row.forensic
+                          ? row.forensic.status
+                          : "not created"
+                      )}</td>
+                      <td>${escAuto(
+                        row.containment
+                          ? row.containment.approval_status
+                          : "not created"
+                      )}</td>
+                      <td>${automationBadge(row.displayState)}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          `
+          : `
+            <div class="notice">
+              No Ansible-created cases are currently available.
+            </div>
+          `;
+      }
+
+      const logArchives =
+        visibility.log_archives || [];
+
+      const caseArchives =
+        visibility.case_archives || [];
+
+      const latestLog =
+        visibility.latest_log_archive || {};
+
+      const latestCase =
+        visibility.latest_case_archive || {};
+
+      if (archiveSummary) {
+        archiveSummary.innerHTML = `
+          <div class="rxdr-card-grid">
+            <div class="rxdr-card">
+              <span>Log archive runs</span>
+              <b>${escAuto(logArchives.length)}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Raw archived</span>
+              <b>${escAuto(
+                latestLog.raw_document_count ?? 0
+              )}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Normalized archived</span>
+              <b>${escAuto(
+                latestLog.normalized_document_count ?? 0
+              )}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Closed investigations</span>
+              <b>${escAuto(caseArchives.length)}</b>
+            </div>
+            <div class="rxdr-card">
+              <span>Latest archive verified</span>
+              <b>${escAuto(
+                (
+                  latestLog.archive_verified ||
+                  latestCase.archive_verified
+                )
+                  ? "Yes"
+                  : "No"
+              )}</b>
+            </div>
+          </div>
+        `;
+      }
+
+      const archiveRows = [];
+
+      logArchives.forEach(function (item) {
+        archiveRows.push({
+          type: "Log archive",
+          id: item.archive_id || "",
+          reference:
+            (item.demo_run_ids || []).join(", "),
+          bucket: item.bucket || "",
+          records:
+            item.total_documents ??
+            (
+              Number(item.raw_document_count || 0) +
+              Number(
+                item.normalized_document_count || 0
+              )
+            ),
+          disposition: "Raw + normalized telemetry",
+          verified: item.archive_verified,
+        });
+      });
+
+      caseArchives.forEach(function (item) {
+        archiveRows.push({
+          type: "Closed investigation",
+          id:
+            item.archive_evidence_id ||
+            item.case_id ||
+            "",
+          reference:
+            item.alert_id ||
+            item.case_id ||
+            "",
+          bucket: item.bucket || "",
+          records:
+            (
+              Number(item.response_action_count || 0) +
+              Number(item.evidence_count || 0) +
+              Number(item.audit_record_count || 0) +
+              Number(item.ml_feedback_count || 0)
+            ),
+          disposition:
+            item.soc_disposition ||
+            item.alert_workflow_status ||
+            item.case_status ||
+            "closed",
+          verified: item.archive_verified,
+        });
+      });
+
+      if (archiveTable) {
+        archiveTable.innerHTML = archiveRows.length
+          ? `
+            <table>
+              <thead>
+                <tr>
+                  <th>Archive Type</th>
+                  <th>Identifier</th>
+                  <th>Reference</th>
+                  <th>Bucket</th>
+                  <th>Records</th>
+                  <th>Disposition</th>
+                  <th>Verified</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${archiveRows.map(function (row) {
+                  return `
+                    <tr>
+                      <td>${escAuto(row.type)}</td>
+                      <td>${escAuto(row.id)}</td>
+                      <td>${escAuto(row.reference)}</td>
+                      <td>${escAuto(row.bucket)}</td>
+                      <td>${escAuto(row.records)}</td>
+                      <td>${escAuto(row.disposition)}</td>
+                      <td>${row.verified ? "Yes" : "No"}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          `
+          : `
+            <div class="notice">
+              No MinIO archive evidence is currently indexed.
+            </div>
+          `;
+      }
+    } catch (error) {
+      if (summaryBox) {
+        summaryBox.innerHTML =
+          '<div class="error">' +
+          escAuto(error.message || error) +
+          "</div>";
+      }
+
+      if (archiveSummary) {
+        archiveSummary.innerHTML =
+          '<div class="error">' +
+          escAuto(error.message || error) +
+          "</div>";
+      }
+    }
+  }
+
+  window.addEventListener("load", function () {
+    setTimeout(loadAutomationArchiveVisibility, 800);
+
+  });
+
+})();
+</script>
+
+
+<!-- RXDR AUTOMATION CONSISTENCY FIX V2 -->
+<script>
+(function () {
+  "use strict";
+
+  function apiBase() {
+    return (
+      window.location.protocol +
+      "//" +
+      window.location.hostname +
+      ":8080"
+    );
+  }
+
+  function normalizeAlertId(value) {
+    return String(value || "")
+      .trim()
+      .toUpperCase();
+  }
+
+  function alertAliases(value) {
+    const full = normalizeAlertId(value);
+    const result = new Set();
+
+    if (!full) return result;
+
+    result.add(full);
+
+    const compact = full.replace(/^RXDR-ALERT-/, "");
+    const suffix = compact.slice(-8);
+
+    if (suffix) {
+      result.add("RXDR-ALERT-" + suffix);
+    }
+
+    return result;
+  }
+
+  async function fetchJson(path) {
+    const response = await fetch(apiBase() + path);
+
+    if (!response.ok) {
+      throw new Error(
+        path + " failed with HTTP " + response.status
+      );
+    }
+
+    return await response.json();
+  }
+
+  function extractAlertId(container) {
+    if (!container) return "";
+
+    const match = String(container.textContent || "").match(
+      /RXDR-ALERT-[A-Z0-9-]{8,}/i
+    );
+
+    return match ? match[0] : "";
+  }
+
+  function replaceExactText(container, oldText, newText) {
+    if (!container) return;
+
+    container
+      .querySelectorAll("td, div, span, b, strong")
+      .forEach(function (element) {
+        if (
+          String(element.textContent || "")
+            .trim()
+            .toLowerCase() === oldText.toLowerCase()
+        ) {
+          element.textContent = newText;
+        }
+      });
+  }
+
+  function repairSelectedAlertCase(
+    section,
+    caseByAlert
+  ) {
+    if (!section) return;
+
+    const alertId = extractAlertId(section);
+
+    if (!alertId) return;
+
+    let linkedCase = null;
+
+    alertAliases(alertId).forEach(function (alias) {
+      if (!linkedCase && caseByAlert.has(alias)) {
+        linkedCase = caseByAlert.get(alias);
+      }
+    });
+
+    if (!linkedCase) return;
+
+    const caseId =
+      linkedCase.case_id ||
+      linkedCase.id ||
+      "";
+
+    const status =
+      linkedCase.case_status ||
+      linkedCase.status ||
+      "open";
+
+    replaceExactText(
+      section,
+      "no case linked",
+      caseId + " (" + status + ")"
+    );
+
+    section
+      .querySelectorAll("td, div, span")
+      .forEach(function (element) {
+        const value = String(
+          element.textContent || ""
+        ).trim();
+
+        if (
+          /^Open cases for this alert:\s*0$/i.test(value)
+        ) {
+          element.textContent =
+            "Linked case: " +
+            caseId +
+            " (" +
+            status +
+            ")";
+        }
+      });
+
+    section
+      .querySelectorAll("button")
+      .forEach(function (button) {
+        if (
+          /Create Case from Selected Alert/i.test(
+            button.textContent || ""
+          )
+        ) {
+          button.disabled = true;
+          button.textContent =
+            "Case already linked";
+          button.title = caseId;
+        }
+      });
+  }
+
+  function repairRequestedBy(
+    casesById
+  ) {
+    const responseView =
+      document.getElementById("view-response");
+
+    if (!responseView) return;
+
+    responseView
+      .querySelectorAll("table tbody tr")
+      .forEach(function (row) {
+        const caseMatch = String(
+          row.textContent || ""
+        ).match(/CASE-[A-Z0-9]+/i);
+
+        if (!caseMatch) return;
+
+        const linkedCase =
+          casesById.get(caseMatch[0].toUpperCase());
+
+        if (
+          !linkedCase ||
+          String(
+            linkedCase.requested_by || ""
+          ).toLowerCase() !==
+            "ansible-policy-runner"
+        ) {
+          return;
+        }
+
+        const table = row.closest("table");
+
+        if (!table) return;
+
+        const headers = Array.from(
+          table.querySelectorAll("thead th")
+        ).map(function (header) {
+          return String(header.textContent || "")
+            .trim()
+            .toLowerCase();
+        });
+
+        const requestedIndex =
+          headers.findIndex(function (header) {
+            return header === "requested";
+          });
+
+        if (
+          requestedIndex >= 0 &&
+          row.children[requestedIndex]
+        ) {
+          row.children[
+            requestedIndex
+          ].textContent =
+            "ansible-policy-runner";
+        }
+      });
+
+    responseView
+      .querySelectorAll("div, span, b, strong")
+      .forEach(function (element) {
+        if (
+          String(element.textContent || "")
+            .trim()
+            .toLowerCase() !==
+          "l2-analyst-01"
+        ) {
+          return;
+        }
+
+        const card =
+          element.closest("article") ||
+          element.parentElement;
+
+        const caseMatch = String(
+          card?.textContent || ""
+        ).match(/CASE-[A-Z0-9]+/i);
+
+        if (!caseMatch) return;
+
+        const linkedCase =
+          casesById.get(caseMatch[0].toUpperCase());
+
+        if (
+          linkedCase &&
+          String(
+            linkedCase.requested_by || ""
+          ).toLowerCase() ===
+            "ansible-policy-runner"
+        ) {
+          element.textContent =
+            "ansible-policy-runner";
+        }
+      });
+  }
+
+  function clarifyResponseCards() {
+    const responseView =
+      document.getElementById("view-response");
+
+    if (!responseView) return;
+
+    responseView
+      .querySelectorAll("span, div")
+      .forEach(function (element) {
+        const text = String(
+          element.textContent || ""
+        ).trim().toUpperCase();
+
+        if (text === "TOTAL CASES") {
+          element.textContent = "ALL CASES";
+        }
+
+        if (text === "ACTIVE ACTIONS") {
+          element.textContent =
+            "PENDING ACTIONS · SELECTED CASE";
+        }
+      });
+  }
+
+  async function reconcileAutomationUi() {
+    try {
+      const casePayload = await fetchJson(
+        "/api/cases?limit=500"
+      );
+
+      const cases =
+        casePayload.cases ||
+        casePayload.items ||
+        casePayload.results ||
+        [];
+
+      const caseByAlert = new Map();
+      const casesById = new Map();
+
+      cases.forEach(function (item) {
+        const caseId =
+          item.case_id ||
+          item.id ||
+          "";
+
+        if (caseId) {
+          casesById.set(
+            String(caseId).toUpperCase(),
+            item
+          );
+        }
+
+        const sourceAlert =
+          item.source_alert_id ||
+          item.alert_id ||
+          item.linked_alert_id ||
+          "";
+
+        alertAliases(sourceAlert).forEach(
+          function (alias) {
+            caseByAlert.set(alias, item);
+          }
+        );
+      });
+
+      repairSelectedAlertCase(
+        document.getElementById(
+          "view-investigation"
+        ),
+        caseByAlert
+      );
+
+      repairSelectedAlertCase(
+        document.getElementById("view-cases"),
+        caseByAlert
+      );
+
+      repairRequestedBy(casesById);
+      clarifyResponseCards();
+    } catch (error) {
+      console.warn(
+        "Automation UI reconciliation failed safely",
+        error
+      );
+    }
+  }
+
+  window.addEventListener("load", function () {
+    setTimeout(reconcileAutomationUi, 1000);
+  });
+
+})();
+</script>
+
 </body>
 </html>
 

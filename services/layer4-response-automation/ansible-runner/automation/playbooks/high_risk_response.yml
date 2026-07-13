@@ -1,0 +1,103 @@
+---
+- name: Raqeeb evidence-driven response
+  hosts: localhost
+  gather_facts: false
+
+  tasks:
+    - name: Record policy decision in case notes
+      ansible.builtin.uri:
+        url: "{{ api_url }}/api/cases/{{ case_id }}/notes"
+        method: POST
+        body_format: json
+        body:
+          actor: ansible-policy-runner
+          author: ansible-policy-runner
+          note: >-
+            Automated policy matched alert {{ alert_id }}.
+            Risk={{ risk_score }}, XAI records={{ xai_count }},
+            related detections={{ related_detection_count }},
+            ML anomaly={{ ml_is_anomaly }},
+            ML score={{ ml_anomaly_score }}.
+        status_code: [200, 201]
+
+    - name: Record automation evidence
+      ansible.builtin.uri:
+        url: "{{ api_url }}/api/cases/{{ case_id }}/evidence"
+        method: POST
+        body_format: json
+        body:
+          actor: ansible-policy-runner
+          collected_by: ansible-policy-runner
+          title: Evidence-driven Ansible response
+          evidence_type: response_automation
+          description: >-
+            Alert {{ alert_id }} passed risk, XAI and repetition policy.
+            Automatic forensic collection is simulated.
+            Containment remains subject to SOC Lead approval.
+          source: ansible-playbook
+        status_code: [200, 201]
+
+    - name: Create automatic forensic collection action
+      ansible.builtin.uri:
+        url: "{{ api_url }}/api/cases/{{ case_id }}/response-actions"
+        method: POST
+        body_format: json
+        body:
+          actor: ansible-policy-runner
+          requested_by: ansible-policy-runner
+          playbook_id: PBK-COLLECT-FORENSICS-SIM
+          reason: >-
+            Policy-qualified activity: risk={{ risk_score }},
+            XAI={{ xai_count }},
+            repeated detections={{ related_detection_count }}.
+          target: "{{ target }}"
+        status_code: [200, 201]
+      register: forensic_create
+      when: create_forensics | bool
+
+    - name: Execute simulated forensic collection
+      ansible.builtin.uri:
+        url: >-
+          {{ api_url }}/api/response/actions/{{
+          forensic_create.json.action.action_id }}/execute
+        method: POST
+        body_format: json
+        body:
+          actor: ansible-policy-runner
+          execution_note: >-
+            Automatically executed simulated forensic collection.
+            No endpoint or production security control was modified.
+        status_code: [200, 201]
+      register: forensic_execute
+      when: create_forensics | bool
+
+    - name: Prepare simulated IP containment for SOC Lead approval
+      ansible.builtin.uri:
+        url: "{{ api_url }}/api/cases/{{ case_id }}/response-actions"
+        method: POST
+        body_format: json
+        body:
+          actor: ansible-policy-runner
+          requested_by: ansible-policy-runner
+          playbook_id: PBK-BLOCK-IP-SIM
+          reason: >-
+            Containment prepared by automation because the alert passed
+            risk, XAI and repetition policy. Execution requires approval.
+          target: "{{ target }}"
+        status_code: [200, 201]
+      register: containment_create
+      when:
+        - create_containment | bool
+        - source_ip | length > 0
+
+    - name: Display response outcome
+      ansible.builtin.debug:
+        msg:
+          alert_id: "{{ alert_id }}"
+          case_id: "{{ case_id }}"
+          risk_score: "{{ risk_score }}"
+          xai_count: "{{ xai_count }}"
+          related_detection_count: "{{ related_detection_count }}"
+          automatic_forensics_created: "{{ create_forensics }}"
+          containment_prepared: "{{ create_containment and source_ip | length > 0 }}"
+          destructive_execution: false

@@ -1580,3 +1580,109 @@ def product_executive_summary() -> dict[str, Any]:
         },
     }
 
+
+
+
+def automation_archive_visibility() -> dict[str, Any]:
+    """
+    Read-only visibility for automated response evidence and MinIO archive
+    manifests. This does not create actions, move SOC queues, close cases,
+    retrain models, or write to MinIO.
+    """
+    body = {
+        "size": 500,
+        "query": {"match_all": {}},
+        "sort": [
+            {
+                "@timestamp": {
+                    "order": "desc",
+                    "unmapped_type": "date",
+                }
+            },
+            {
+                "collected_at": {
+                    "order": "desc",
+                    "unmapped_type": "date",
+                }
+            },
+        ],
+    }
+
+    documents: list[dict[str, Any]] = []
+    error = None
+
+    try:
+        response = os_post(
+            "sec-evidence-000001/_search",
+            body,
+            timeout=10,
+        )
+
+        if response.status_code != 404:
+            response.raise_for_status()
+
+            for hit in (
+                response.json()
+                .get("hits", {})
+                .get("hits", [])
+            ):
+                source = hit.get("_source", {}) or {}
+                source["_document_id"] = hit.get("_id")
+                documents.append(source)
+
+    except Exception as exc:
+        error = str(exc)
+
+    automation = [
+        document
+        for document in documents
+        if str(document.get("evidence_type") or "").strip()
+        == "response_automation"
+    ]
+
+    log_archives = [
+        document
+        for document in documents
+        if str(document.get("evidence_type") or "").strip()
+        == "minio_log_archive_manifest"
+    ]
+
+    case_archives = [
+        document
+        for document in documents
+        if str(document.get("evidence_type") or "").strip()
+        == "minio_closed_case_archive_manifest"
+    ]
+
+    latest_log = log_archives[0] if log_archives else {}
+    latest_case = case_archives[0] if case_archives else {}
+
+    return {
+        "schema_version": (
+            "raqeeb.automation.archive.visibility.v1"
+        ),
+        "status": "ready" if error is None else "degraded",
+        "timestamp": now_iso(),
+        "summary": {
+            "automation_evidence_records": len(automation),
+            "log_archive_runs": len(log_archives),
+            "closed_investigation_archives": len(case_archives),
+            "latest_log_archive_verified": bool(
+                latest_log.get("archive_verified")
+            ),
+            "latest_case_archive_verified": bool(
+                latest_case.get("archive_verified")
+            ),
+        },
+        "automation_evidence": automation[:20],
+        "log_archives": log_archives[:20],
+        "case_archives": case_archives[:20],
+        "latest_log_archive": latest_log,
+        "latest_case_archive": latest_case,
+        "error": error,
+        "notes": [
+            "Visibility is read-only.",
+            "SOC workflow and response approval routes are unchanged.",
+            "Archive documents are read from sec-evidence-000001.",
+        ],
+    }

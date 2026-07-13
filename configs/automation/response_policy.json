@@ -1,0 +1,12 @@
+{
+  "schema_version": "raqeeb.response.policy.v1",
+  "minimum_risk_score": 65,
+  "immediate_high_risk_score": 75,
+  "allowed_severities": ["high", "critical"],
+  "xai_evidence_required": true,
+  "minimum_related_detections": 2,
+  "maximum_alerts_per_run": 2,
+  "automatic_action": "PBK-COLLECT-FORENSICS-SIM",
+  "approval_required_action": "PBK-BLOCK-IP-SIM",
+  "destructive_execution": false
+}

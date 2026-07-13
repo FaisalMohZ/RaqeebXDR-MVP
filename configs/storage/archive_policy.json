@@ -1,0 +1,13 @@
+{
+  "schema_version": "raqeeb.storage.archive.policy.v1",
+  "bucket": "raqeeb-log-archive",
+  "source_indices": [
+    "sec-raw-events-000001",
+    "sec-events-000001"
+  ],
+  "compression": "gzip",
+  "archive_mode": "asynchronous_batch",
+  "hot_store": "opensearch",
+  "archive_store": "minio",
+  "evidence_index": "sec-evidence-000001"
+}

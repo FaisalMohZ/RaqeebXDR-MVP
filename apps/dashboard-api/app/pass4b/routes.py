@@ -90,3 +90,10 @@ def get_threat_intel_impact():
 def get_suppression_governance():
     return suppression_governance()
 
+
+
+
+@router.get("/automation-archive/visibility")
+def get_automation_archive_visibility():
+    from .services import automation_archive_visibility
+    return automation_archive_visibility()

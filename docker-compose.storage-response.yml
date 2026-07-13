@@ -1,0 +1,32 @@
+services:
+  archive-worker:
+    build:
+      context: ./services/layer3-storage-ml-analytics/archive
+    environment:
+      OPENSEARCH_URL: http://opensearch:9200
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-raqeebadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-raqeebadmin123}
+      ARCHIVE_BUCKET: raqeeb-log-archive
+      ARCHIVE_INDICES: sec-raw-events-000001,sec-events-000001
+      EVIDENCE_INDEX: sec-evidence-000001
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      minio:
+        condition: service_started
+
+  ansible-runner:
+    build:
+      context: ./services/layer4-response-automation/ansible-runner
+    environment:
+      API_URL: http://dashboard-api:8080
+      OPENSEARCH_URL: http://opensearch:9200
+      MINIMUM_RISK_SCORE: "65"
+      IMMEDIATE_HIGH_RISK_SCORE: "75"
+      MAX_ALERTS_PER_RUN: "2"
+    depends_on:
+      dashboard-api:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
