@@ -11,6 +11,7 @@ import yaml
 from fastapi import FastAPI
 from kafka import KafkaConsumer, KafkaProducer
 from .alert_risk import compute_alert_risk_profile
+from .structured_matcher import match_structured_rule
 
 app = FastAPI(title="Raqeeb XDR Layer 3 Detection", version="0.4.1")
 
@@ -65,6 +66,9 @@ def nested_str(value, *path):
 
 
 def rule_matches(rule, event):
+    if str(rule.get("match_mode") or "").lower() == "structured":
+        return match_structured_rule(rule, event)
+
     conditions = rule.get("conditions", {})
     wanted_dataset = str(conditions.get("event_dataset", "")).lower()
     if wanted_dataset and wanted_dataset != event_dataset(event):
@@ -155,6 +159,17 @@ def merge_event_ids(existing, event):
             prior.extend(str(x) for x in existing.get("event_ids") if x)
         elif existing.get("event_id"):
             prior.append(str(existing.get("event_id")))
+
+    structured_event_ids = event.get(
+        "_structured_event_ids"
+    )
+
+    if isinstance(structured_event_ids, list):
+        prior.extend(
+            str(item)
+            for item in structured_event_ids
+            if item
+        )
 
     if event_id:
         prior.append(event_id)

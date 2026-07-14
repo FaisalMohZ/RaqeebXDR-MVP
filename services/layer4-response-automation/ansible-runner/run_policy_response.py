@@ -18,6 +18,7 @@ OS_URL = os.getenv("OPENSEARCH_URL", "http://opensearch:9200").rstrip("/")
 MAX_ALERTS = int(os.getenv("MAX_ALERTS_PER_RUN", "2"))
 MIN_RISK = int(os.getenv("MINIMUM_RISK_SCORE", "65"))
 HIGH_RISK = int(os.getenv("IMMEDIATE_HIGH_RISK_SCORE", "75"))
+TARGET_ALERT_ID = os.getenv("TARGET_ALERT_ID", "").strip()
 
 
 def api(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -69,6 +70,27 @@ def alerts() -> list[dict[str, Any]]:
         hit.get("_source", {})
         for hit in response.json().get("hits", {}).get("hits", [])
     ]
+
+
+def alert_aliases(value: Any) -> set[str]:
+    raw = str(value or "").strip().upper()
+
+    if not raw:
+        return set()
+
+    result = {raw}
+    compact = raw.replace(
+        "RXDR-ALERT-",
+        "",
+    ).replace("-", "")
+
+    if len(compact) >= 8:
+        result.add(
+            "RXDR-ALERT-" + compact[-8:]
+        )
+
+    return result
+
 
 
 def strings(value: Any) -> list[str]:
@@ -185,6 +207,67 @@ def main() -> None:
     action_payload = api("GET", "/api/response/actions?limit=500")
     existing_actions = action_payload.get("actions", []) or []
 
+    case_payload = api("GET", "/api/cases?limit=500")
+    existing_cases = (
+        case_payload.get("cases")
+        or case_payload.get("items")
+        or case_payload.get("results")
+        or []
+    )
+
+    processed_alert_aliases: set[str] = set()
+
+    for case in existing_cases:
+        if (
+            str(case.get("requested_by") or "").lower()
+            != "ansible-policy-runner"
+        ):
+            continue
+
+        case_id = str(
+            case.get("case_id")
+            or case.get("id")
+            or ""
+        )
+
+        source_alert_id = str(
+            case.get("source_alert_id")
+            or case.get("alert_id")
+            or case.get("linked_alert_id")
+            or ""
+        )
+
+        case_actions = [
+            action
+            for action in existing_actions
+            if str(action.get("case_id") or "")
+            == case_id
+        ]
+
+        has_forensics = any(
+            action.get("playbook_id")
+            == "PBK-COLLECT-FORENSICS-SIM"
+            and str(action.get("status") or "").lower()
+            not in {"cancelled", "rejected"}
+            for action in case_actions
+        )
+
+        has_active_containment = any(
+            action.get("playbook_id")
+            == "PBK-BLOCK-IP-SIM"
+            and str(action.get("status") or "").lower()
+            not in {"cancelled", "rejected"}
+            and str(
+                action.get("approval_status") or ""
+            ).lower() != "rejected"
+            for action in case_actions
+        )
+
+        if has_forensics and has_active_containment:
+            processed_alert_aliases.update(
+                alert_aliases(source_alert_id)
+            )
+
     selected: list[dict[str, Any]] = []
 
     for alert in alerts():
@@ -199,6 +282,22 @@ def main() -> None:
 
         if not alert_id:
             continue
+
+        if (
+            TARGET_ALERT_ID
+            and not (
+                alert_aliases(alert_id)
+                & alert_aliases(TARGET_ALERT_ID)
+            )
+        ):
+            continue
+
+        if (
+            alert_aliases(alert_id)
+            & processed_alert_aliases
+        ):
+            continue
+
         if severity not in {"high", "critical"}:
             continue
         if risk_score < MIN_RISK:
@@ -248,9 +347,16 @@ def main() -> None:
         )
 
         immediate_high_risk = risk_score >= HIGH_RISK
+        alert_event_count = integer(
+            alert.get("event_count")
+        )
+
         repeated_high_signal = (
             risk_score >= MIN_RISK
-            and len(detection_matches) >= 2
+            and (
+                len(detection_matches) >= 2
+                or alert_event_count >= 3
+            )
         )
 
         policy_passed = (
@@ -266,6 +372,7 @@ def main() -> None:
                     "severity": severity,
                     "xai_count": len(xai_matches),
                     "related_detection_count": len(detection_matches),
+                    "alert_event_count": alert_event_count,
                     "ml_matches": len(ml_matches),
                     "ml_is_anomaly": ml_is_anomaly,
                     "ml_anomaly_score": max(ml_scores) if ml_scores else None,
@@ -295,9 +402,21 @@ def main() -> None:
             break
 
     if not selected:
-        raise RuntimeError(
-            "No current alert passed risk + XAI + repetition policy."
+        print(
+            json.dumps(
+                {
+                    "status": "no_eligible_alert",
+                    "target_alert_id": TARGET_ALERT_ID or None,
+                    "message": (
+                        "No selected alert passed the current "
+                        "risk, XAI and repetition policy."
+                    ),
+                    "destructive_execution": False,
+                },
+                indent=2,
+            )
         )
+        return
 
     for candidate in selected:
         alert = candidate["alert"]

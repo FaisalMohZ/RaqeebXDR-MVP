@@ -42,7 +42,66 @@ def validate_raw(event):
 
 
 def normalize(event):
-    return {
+    # PASS5_PREALERT_FIELD_CONTRACT
+    #
+    # Preserve structured telemetry required by pre-alert analytics.
+    # This function does not assign risk, severity, anomaly status,
+    # alert status, XAI conclusions or playbook eligibility.
+
+    raw_host = event.get("host")
+    host = dict(raw_host) if isinstance(raw_host, dict) else {}
+    host.setdefault(
+        "name",
+        event.get("host_name", "unknown"),
+    )
+
+    raw_user = event.get("user")
+    user = dict(raw_user) if isinstance(raw_user, dict) else {}
+    user.setdefault(
+        "name",
+        event.get("user_name", "unknown"),
+    )
+
+    raw_source = event.get("source")
+    source = (
+        dict(raw_source)
+        if isinstance(raw_source, dict)
+        else {}
+    )
+    source.setdefault(
+        "ip",
+        event.get("source_ip", "0.0.0.0"),
+    )
+
+    raw_event = event.get("event")
+    original_event = (
+        raw_event
+        if isinstance(raw_event, dict)
+        else {}
+    )
+
+    normalized_event = {
+        "dataset": original_event.get(
+            "dataset",
+            event.get("event_dataset", "endpoint"),
+        )
+    }
+
+    for field_name in (
+        "action",
+        "outcome",
+        "category",
+        "type",
+        "kind",
+        "code",
+        "sequence",
+    ):
+        if field_name in original_event:
+            normalized_event[field_name] = (
+                original_event.get(field_name)
+            )
+
+    normalized = {
         "schema_version": "raqeeb.event.v1",
         "@timestamp": event.get("@timestamp") or now_iso(),
         "event_id": event["event_id"],
@@ -52,14 +111,43 @@ def normalize(event):
         "lineage_id": event["lineage_id"],
         "pipeline_stage": "layer1.normalized",
         "source_type": event["source_type"],
-        "host": {"name": event.get("host", {}).get("name", event.get("host_name", "unknown"))},
-        "user": {"name": event.get("user", {}).get("name", event.get("user_name", "unknown"))},
-        "source": {"ip": event.get("source", {}).get("ip", event.get("source_ip", "0.0.0.0"))},
-        "event": {"dataset": event.get("event", {}).get("dataset", event.get("event_dataset", "endpoint"))},
+        "host": host,
+        "user": user,
+        "source": source,
+        "event": normalized_event,
         "service": {"name": "layer1-normalizer"},
         "message": str(event.get("message", ""))[:500],
         "processing_timestamp": now_iso(),
     }
+
+    for field_name in (
+        "simulation_profile",
+        "source_value_class",
+        "tenant_id",
+        "source_id",
+        "collector_id",
+    ):
+        if field_name in event:
+            normalized[field_name] = event.get(field_name)
+
+    for field_name in (
+        "destination",
+        "process",
+        "dns",
+        "network",
+        "file",
+        "asset",
+        "labels",
+        "observer",
+        "url",
+        "http",
+    ):
+        field_value = event.get(field_name)
+
+        if isinstance(field_value, dict):
+            normalized[field_name] = field_value
+
+    return normalized
 
 
 def dlq_record(raw_payload, reason):

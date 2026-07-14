@@ -10,6 +10,9 @@ services:
       ARCHIVE_BUCKET: raqeeb-log-archive
       ARCHIVE_INDICES: sec-raw-events-000001,sec-events-000001
       EVIDENCE_INDEX: sec-evidence-000001
+    volumes:
+      - ./models:/workspace/models:ro
+      - ./configs/ml:/workspace/configs/ml:ro
     depends_on:
       opensearch:
         condition: service_healthy
@@ -22,9 +25,10 @@ services:
     environment:
       API_URL: http://dashboard-api:8080
       OPENSEARCH_URL: http://opensearch:9200
-      MINIMUM_RISK_SCORE: "65"
-      IMMEDIATE_HIGH_RISK_SCORE: "75"
-      MAX_ALERTS_PER_RUN: "2"
+      MINIMUM_RISK_SCORE: "${MINIMUM_RISK_SCORE:-65}"
+      IMMEDIATE_HIGH_RISK_SCORE: "${IMMEDIATE_HIGH_RISK_SCORE:-75}"
+      MAX_ALERTS_PER_RUN: "${MAX_ALERTS_PER_RUN:-1}"
+      TARGET_ALERT_ID: "${TARGET_ALERT_ID:-}"
     depends_on:
       dashboard-api:
         condition: service_healthy

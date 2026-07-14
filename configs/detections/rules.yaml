@@ -344,3 +344,75 @@ rules:
     test_scenarios: [gateway-fleet-v2-impossible-travel]
     owner: detection-engineering
     version: 1.0.0
+
+  - rule_id: RXDR-RULE-0016
+    rule_name: Structured Credential Failure-to-Success Sequence
+    description: Correlates repeated login failures followed by success.
+    enabled: true
+    match_mode: structured
+    structured_scenario: credential_sequence
+    severity: high
+    data_sources: [endpoint, authentication]
+    correlation_window: 5m
+    mitre_tactic: Credential Access
+    mitre_technique: T1110
+    mitre_name: Brute Force
+    risk_contribution: 20
+    false_positive_guidance: Validate identity, host and source context.
+    test_scenarios: [showcase-mixed-credential]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0017
+    rule_name: Structured Encoded PowerShell Execution
+    description: Detects encoded PowerShell through process telemetry.
+    enabled: true
+    match_mode: structured
+    structured_scenario: encoded_powershell
+    severity: high
+    data_sources: [endpoint, process]
+    correlation_window: 5m
+    mitre_tactic: Execution
+    mitre_technique: T1059
+    mitre_name: Command and Scripting Interpreter
+    risk_contribution: 20
+    false_positive_guidance: Validate administrative script purpose.
+    test_scenarios: [showcase-mixed-powershell]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0018
+    rule_name: Structured Repeated DNS Beaconing
+    description: Correlates repeated DNS queries to the same domain.
+    enabled: true
+    match_mode: structured
+    structured_scenario: dns_beacon_sequence
+    severity: high
+    data_sources: [endpoint, dns]
+    correlation_window: 10m
+    mitre_tactic: Command and Control
+    mitre_technique: T1071
+    mitre_name: Application Layer Protocol
+    risk_contribution: 20
+    false_positive_guidance: Validate domain reputation and query frequency.
+    test_scenarios: [showcase-mixed-dns]
+    owner: detection-engineering
+    version: 1.0.0
+
+  - rule_id: RXDR-RULE-0019
+    rule_name: Structured Large External Transfer
+    description: Detects a large outbound transfer to an external destination.
+    enabled: true
+    match_mode: structured
+    structured_scenario: large_external_transfer
+    severity: critical
+    data_sources: [endpoint, network]
+    correlation_window: 10m
+    mitre_tactic: Exfiltration
+    mitre_technique: T1041
+    mitre_name: Exfiltration Over C2 Channel
+    risk_contribution: 25
+    false_positive_guidance: Validate destination, volume and business approval.
+    test_scenarios: [showcase-mixed-transfer]
+    owner: detection-engineering
+    version: 1.0.0
