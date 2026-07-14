@@ -97,3 +97,35 @@ def get_suppression_governance():
 def get_automation_archive_visibility():
     from .services import automation_archive_visibility
     return automation_archive_visibility()
+
+
+# RXDR PASS5: searchable raw and normalized telemetry.
+@router.get("/telemetry/search")
+def get_telemetry_search(
+    kind: str = "raw",
+    limit: int = 50,
+    query: str = "",
+    demo_run_id: str = "",
+    host: str = "",
+    user: str = "",
+    source_ip: str = "",
+    dataset: str = "",
+):
+    from .services import telemetry_search
+
+    return telemetry_search(
+        kind=kind,
+        limit=limit,
+        query=query,
+        demo_run_id=demo_run_id,
+        host=host,
+        user=user,
+        source_ip=source_ip,
+        dataset=dataset,
+    )
+
+
+@router.get("/archive/intelligence")
+def get_archive_intelligence():
+    from .services import archive_intelligence
+    return archive_intelligence()

@@ -1686,3 +1686,213 @@ def automation_archive_visibility() -> dict[str, Any]:
             "Archive documents are read from sec-evidence-000001.",
         ],
     }
+
+# ---------------------------------------------------------------------------
+# RXDR PASS5 TELEMETRY EXPLORER
+# Additive visibility only. No SOC workflow, alert, response, or model mutation.
+# ---------------------------------------------------------------------------
+
+def _rxdr_match_filter(field: str, value: str) -> dict[str, Any]:
+    value = str(value or "").strip()
+    return {
+        "bool": {
+            "should": [
+                {"term": {f"{field}.keyword": value}},
+                {"term": {field: value}},
+                {"match_phrase": {field: value}},
+            ],
+            "minimum_should_match": 1,
+        }
+    }
+
+
+def telemetry_search(
+    *,
+    kind: str = "raw",
+    limit: int = 50,
+    query: str = "",
+    demo_run_id: str = "",
+    host: str = "",
+    user: str = "",
+    source_ip: str = "",
+    dataset: str = "",
+) -> dict[str, Any]:
+    kind = str(kind or "raw").strip().lower()
+    index_map = {
+        "raw": "sec-raw-events-000001",
+        "normalized": "sec-events-000001",
+    }
+    if kind not in index_map:
+        kind = "raw"
+
+    index = index_map[kind]
+    limit = max(1, min(int(limit or 50), 200))
+    filters: list[dict[str, Any]] = []
+
+    for field, value in (
+        ("demo_run_id", demo_run_id),
+        ("host.name", host),
+        ("user.name", user),
+        ("source.ip", source_ip),
+        ("event.dataset", dataset),
+    ):
+        if str(value or "").strip():
+            filters.append(_rxdr_match_filter(field, value))
+
+    must: list[dict[str, Any]] = []
+    if str(query or "").strip():
+        must.append(
+            {
+                "multi_match": {
+                    "query": str(query).strip(),
+                    "type": "phrase_prefix",
+                    "fields": [
+                        "message^3",
+                        "event_id^3",
+                        "demo_run_id^2",
+                        "host.name^2",
+                        "user.name^2",
+                        "source.ip^2",
+                        "event.dataset^2",
+                        "event.action",
+                        "event.outcome",
+                        "process.name",
+                        "process.command_line",
+                        "dns.question.name",
+                        "destination.ip",
+                        "file.path",
+                    ],
+                }
+            }
+        )
+
+    bool_query: dict[str, Any] = {}
+    if must:
+        bool_query["must"] = must
+    if filters:
+        bool_query["filter"] = filters
+
+    body = {
+        "size": limit,
+        "track_total_hits": True,
+        "query": {"bool": bool_query} if bool_query else {"match_all": {}},
+        "sort": [
+            {"@timestamp": {"order": "desc", "unmapped_type": "date"}},
+            {"processing_timestamp": {"order": "desc", "unmapped_type": "date"}},
+        ],
+        "_source": True,
+    }
+
+    try:
+        response = os_post(f"{index}/_search", body, timeout=15)
+        if response.status_code == 404:
+            return {
+                "schema_version": "raqeeb.telemetry.search.v1",
+                "status": "index_missing",
+                "kind": kind,
+                "index": index,
+                "total": 0,
+                "items": [],
+                "timestamp": now_iso(),
+            }
+
+        response.raise_for_status()
+        payload = response.json()
+        hits_root = payload.get("hits", {}) or {}
+        total_value = hits_root.get("total", 0)
+        total = (
+            int(total_value.get("value", 0))
+            if isinstance(total_value, dict)
+            else int(total_value or 0)
+        )
+
+        items = []
+        for hit in hits_root.get("hits", []) or []:
+            source = hit.get("_source", {}) or {}
+            source["_index"] = hit.get("_index")
+            source["_id"] = hit.get("_id")
+            items.append(source)
+
+        return {
+            "schema_version": "raqeeb.telemetry.search.v1",
+            "status": "ready",
+            "kind": kind,
+            "index": index,
+            "total": total,
+            "returned": len(items),
+            "items": items,
+            "timestamp": now_iso(),
+        }
+
+    except Exception as exc:
+        return {
+            "schema_version": "raqeeb.telemetry.search.v1",
+            "status": "degraded",
+            "kind": kind,
+            "index": index,
+            "total": 0,
+            "items": [],
+            "error": str(exc),
+            "timestamp": now_iso(),
+        }
+
+
+def archive_intelligence() -> dict[str, Any]:
+    visibility: dict[str, Any] = {}
+    visibility_fn = globals().get("automation_archive_visibility")
+    if callable(visibility_fn):
+        try:
+            visibility = visibility_fn() or {}
+        except Exception as exc:
+            visibility = {"status": "degraded", "error": str(exc)}
+
+    return {
+        "schema_version": "raqeeb.archive.intelligence.v1",
+        "status": "ready",
+        "timestamp": now_iso(),
+        "storage_model": {
+            "hot_searchable": "OpenSearch",
+            "stream_transport": "Kafka",
+            "cold_archive": "MinIO",
+            "workflow_database": "PostgreSQL",
+        },
+        "hot_counts": {
+            "raw_logs": os_count("sec-raw-events-000001"),
+            "normalized_events": os_count("sec-events-000001"),
+            "alerts": os_count("sec-alerts-000001"),
+            "ml_findings": os_count("sec-ml-000001"),
+        },
+        "buckets": [
+            {
+                "bucket": "raqeeb-log-archive",
+                "purpose": "Compressed raw and normalized telemetry with manifests and checksums.",
+            },
+            {
+                "bucket": "raqeeb-case-archive",
+                "purpose": "Closed SOC case investigation bundles.",
+            },
+            {
+                "bucket": "raqeeb-ml-artifacts",
+                "purpose": "Model artifacts, model cards, evaluations and approved feedback datasets.",
+            },
+            {
+                "bucket": "raqeeb-governance-archive",
+                "purpose": "Governance, compliance and audit exports.",
+            },
+        ],
+        "existing_archive_visibility": visibility,
+        "automation": {
+            "ingestion": "automatic",
+            "normalization_detection_risk_ml_xai": "automatic",
+            "analyst_feedback": "human decision",
+            "model_promotion": "human approval required",
+            "containment": "human approval required",
+            "current_log_archive": "manual snapshot command",
+            "recommended_log_archive": "scheduled incremental archive after watermark protection",
+        },
+        "safety": {
+            "deletion_enabled": False,
+            "archive_before_delete_required": True,
+            "production_model_auto_change": False,
+        },
+    }

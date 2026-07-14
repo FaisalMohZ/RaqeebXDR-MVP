@@ -350,7 +350,7 @@
       .sidebar { position: relative; height: auto; }
       .topbar, .split, .grid.two, .grid.three, .grid.four { grid-template-columns: 1fr; }
     }
-  
+
       .rxdr-completed-dim {
         opacity: .62;
         filter: grayscale(.25);
@@ -709,7 +709,7 @@
         <button id="refresh-current">Refresh</button>
       </section>
 
-      
+
 <section class="view active" id="view-demo">
   <div class="section-heading rxdrx-heading">
     <div>
@@ -977,7 +977,1006 @@
           <article class="card"><h3>Suppressions</h3><div id="platform-suppressions-box">Loading...</div></article>
         </div>
       </section>
-    </main>
+
+<!-- RXDR_PASS5_TELEMETRY_EXPLORER -->
+<section
+  id="rxdr-telemetry-archive-explorer"
+  style="
+    margin:24px;
+    padding:20px;
+    border:1px solid rgba(148,163,184,.25);
+    border-radius:14px;
+    background:rgba(15,23,42,.72);
+  "
+>
+  <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div>
+      <h2 style="margin:0 0 6px">Telemetry & Archive Explorer</h2>
+      <p style="margin:0;color:#94a3b8">
+        Review preserved raw telemetry, normalized security events and archive status.
+        This is separate from the SOC alert queue.
+      </p>
+
+      <div
+        id="rxdrArchiveCompact"
+        style="
+          display:flex;
+          gap:10px;
+          flex-wrap:wrap;
+          margin-top:14px;
+          padding:10px 12px;
+          border:1px solid rgba(148,163,184,.20);
+          border-radius:10px;
+          color:#cbd5e1;
+          background:rgba(15,23,42,.45);
+        "
+      >
+        Loading archive status…
+      </div>
+    </div>
+
+    <button
+      type="button"
+      onclick="rxdrLoadCompactArchive()"
+      style="padding:9px 14px;cursor:pointer"
+    >
+      Refresh status
+    </button>
+  </div>
+
+  <div
+    style="
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      margin-top:18px;
+    "
+  >
+    <select id="rxdrTelemetryKind" onchange="rxdrSearchTelemetry()" style="padding:9px">
+      <option value="raw">Raw telemetry</option>
+      <option value="normalized">Normalized events</option>
+    </select>
+
+
+    <details style="margin-top:8px">
+      <summary style="cursor:pointer;color:#94a3b8">
+        Advanced filter: test-run lineage
+      </summary>
+
+      <div style="margin-top:8px">
+        <input
+      id="rxdrTelemetryRun"
+      placeholder="demo_run_id"
+      style="padding:9px;min-width:310px"
+    >
+      </div>
+    </details>
+
+
+    <input
+      id="rxdrTelemetryQuery"
+      placeholder="event ID, host, user, IP, dataset or message"
+      style="padding:9px;min-width:340px"
+    >
+
+    <button
+      type="button"
+      onclick="rxdrSearchTelemetry()"
+      style="padding:9px 14px;cursor:pointer"
+    >
+      Search logs
+    </button>
+  </div>
+
+  <div
+    id="rxdrTelemetrySummary"
+    style="margin-top:14px;color:#94a3b8"
+  >
+    Loading telemetry…
+  </div>
+
+  <div style="overflow:auto;margin-top:10px">
+    <table
+      style="
+        width:100%;
+        border-collapse:collapse;
+        font-size:13px;
+      "
+    >
+      <thead id="rxdrTelemetryHead"></thead>
+      <tbody id="rxdrTelemetryRows"></tbody>
+    </table>
+  </div>
+
+</section>
+
+<script>
+(function () {
+  function rxdrApiUrl(path) {
+    return (
+      window.location.protocol +
+      "//" +
+      window.location.hostname +
+      ":8080" +
+      path
+    );
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
+
+  function nested(document, path) {
+    let value = document;
+
+    for (const component of path.split(".")) {
+      if (!value || typeof value !== "object") return "";
+      value = value[component];
+    }
+
+    return value ?? "";
+  }
+
+
+  function firstValue(document, paths) {
+    for (const path of paths) {
+      const value = nested(document, path);
+
+      if (
+        value !== undefined &&
+        value !== null &&
+        String(value).trim() !== ""
+      ) {
+        return value;
+      }
+    }
+
+    return "";
+  }
+
+  function safeJson(value) {
+    try {
+      return JSON.stringify(value, null, 2);
+    } catch (error) {
+      return String(value ?? "");
+    }
+  }
+
+  function rawPayload(item) {
+    const candidates = [
+      item.raw_event,
+      item.raw,
+      item.payload,
+      item.original_event,
+      item.original,
+      item.document,
+      item.body,
+      item.record
+    ];
+
+    for (const candidate of candidates) {
+      if (
+        candidate &&
+        typeof candidate === "object" &&
+        Object.keys(candidate).length
+      ) {
+        return candidate;
+      }
+    }
+
+    const fallback = { ...item };
+
+    delete fallback._index;
+    delete fallback._id;
+    delete fallback["@timestamp"];
+    delete fallback.processing_timestamp;
+    delete fallback.event_id;
+    delete fallback.demo_run_id;
+
+    return fallback;
+  }
+
+  function normalizedDocument(item) {
+    return (
+      item.normalized_event ||
+      item.normalized ||
+      item.document ||
+      item
+    );
+  }
+
+  function securitySummary(item) {
+    const parts = [];
+
+    const processName = firstValue(item, [
+      "process.name",
+      "process.executable"
+    ]);
+
+    const commandLine = firstValue(item, [
+      "process.command_line",
+      "process.command"
+    ]);
+
+    const dnsName = firstValue(item, [
+      "dns.question.name",
+      "dns.name"
+    ]);
+
+    const destinationIp = firstValue(item, [
+      "destination.ip",
+      "network.destination.ip"
+    ]);
+
+    const networkBytes = firstValue(item, [
+      "network.bytes",
+      "network.total_bytes"
+    ]);
+
+    const filePath = firstValue(item, [
+      "file.path",
+      "file.name"
+    ]);
+
+    if (processName) parts.push(`process=${processName}`);
+    if (commandLine) parts.push(`command=${commandLine}`);
+    if (dnsName) parts.push(`dns=${dnsName}`);
+    if (destinationIp) parts.push(`destination=${destinationIp}`);
+    if (networkBytes) parts.push(`bytes=${networkBytes}`);
+    if (filePath) parts.push(`file=${filePath}`);
+
+    return parts.join(" | ");
+  }
+
+  window.rxdrSearchTelemetry = async function () {
+    const kind =
+      document.getElementById("rxdrTelemetryKind").value;
+
+    const runId =
+      document.getElementById("rxdrTelemetryRun").value.trim();
+
+    const query =
+      document.getElementById("rxdrTelemetryQuery").value.trim();
+
+    const parameters = new URLSearchParams({
+      kind: kind,
+      limit: "20"
+    });
+
+    if (runId) parameters.set("demo_run_id", runId);
+    if (query) parameters.set("query", query);
+
+    const summary =
+      document.getElementById("rxdrTelemetrySummary");
+
+    const head =
+      document.getElementById("rxdrTelemetryHead");
+
+    const rows =
+      document.getElementById("rxdrTelemetryRows");
+
+    summary.textContent = "Loading telemetry…";
+    head.innerHTML = "";
+    rows.innerHTML = "";
+
+    try {
+      const response = await fetch(
+        rxdrApiUrl(
+          `/api/pass4b/telemetry/search?${parameters.toString()}`
+        )
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const payload = await response.json();
+
+      const items = Array.isArray(payload.items)
+        ? payload.items
+        : [];
+
+      if (kind === "raw") {
+        summary.textContent =
+          `Raw evidence | ${payload.index || ""} | ` +
+          `total=${payload.total ?? 0} | returned=${items.length}`;
+
+        head.innerHTML = `
+          <tr>
+            <th style="text-align:left;padding:8px">Timestamp</th>
+            <th style="text-align:left;padding:8px">Event ID</th>
+
+            <th style="text-align:left;padding:8px">Source</th>
+            <th style="text-align:left;padding:8px">
+              Preserved Raw Event
+            </th>
+          </tr>
+        `;
+
+        rows.innerHTML = items.map(item => {
+          const source = [
+            item.source_type,
+            item.data_origin,
+            item.collector_id
+          ].filter(Boolean).join(" / ");
+
+          return `
+            <tr style="border-top:1px solid rgba(148,163,184,.15)">
+              <td style="padding:8px;white-space:nowrap">
+                ${escapeHtml(
+                  item["@timestamp"] ||
+                  item.processing_timestamp
+                )}
+              </td>
+
+              <td style="padding:8px">
+                ${escapeHtml(item.event_id || item._id)}
+              </td>
+
+              <td style="padding:8px">
+                ${escapeHtml(source)}
+              </td>
+
+              <td style="padding:8px;min-width:420px">
+                <details>
+                  <summary style="cursor:pointer;font-weight:700">
+                    View preserved source event
+                  </summary>
+
+                  <pre style="
+                    white-space:pre-wrap;
+                    word-break:break-word;
+                    max-height:300px;
+                    overflow:auto;
+                    padding:10px;
+                    border-radius:8px;
+                    background:rgba(2,6,23,.75);
+                    margin-top:8px;
+                  ">${escapeHtml(
+                    safeJson(rawPayload(item))
+                  )}</pre>
+                </details>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+      } else {
+        summary.textContent =
+          `Normalized security events | ${payload.index || ""} | ` +
+          `total=${payload.total ?? 0} | returned=${items.length}`;
+
+        head.innerHTML = `
+          <tr>
+            <th style="text-align:left;padding:8px">Timestamp</th>
+            <th style="text-align:left;padding:8px">Event ID</th>
+            <th style="text-align:left;padding:8px">Host</th>
+            <th style="text-align:left;padding:8px">User</th>
+            <th style="text-align:left;padding:8px">Source IP</th>
+            <th style="text-align:left;padding:8px">Dataset</th>
+            <th style="text-align:left;padding:8px">Action</th>
+            <th style="text-align:left;padding:8px">Outcome</th>
+            <th style="text-align:left;padding:8px">Security Context</th>
+            <th style="text-align:left;padding:8px">Event Detail</th>
+          </tr>
+        `;
+
+        rows.innerHTML = items.map(original => {
+          const item = normalizedDocument(original);
+
+          const host = firstValue(item, [
+            "host.name",
+            "host.hostname",
+            "device.name",
+            "agent.name"
+          ]);
+
+          const user = firstValue(item, [
+            "user.name",
+            "user.id",
+            "account.name"
+          ]);
+
+          const sourceIp = firstValue(item, [
+            "source.ip",
+            "client.ip",
+            "network.source.ip"
+          ]);
+
+          const dataset = firstValue(item, [
+            "event.dataset",
+            "event.category",
+            "dataset"
+          ]);
+
+          const action = firstValue(item, [
+            "event.action",
+            "action"
+          ]);
+
+          const outcome = firstValue(item, [
+            "event.outcome",
+            "outcome"
+          ]);
+
+          return `
+            <tr style="border-top:1px solid rgba(148,163,184,.15)">
+              <td style="padding:8px;white-space:nowrap">
+                ${escapeHtml(
+                  item["@timestamp"] ||
+                  item.processing_timestamp ||
+                  original["@timestamp"]
+                )}
+              </td>
+
+              <td style="padding:8px">
+                ${escapeHtml(
+                  item.event_id ||
+                  original.event_id ||
+                  original._id
+                )}
+              </td>
+
+              <td style="padding:8px">${escapeHtml(host)}</td>
+              <td style="padding:8px">${escapeHtml(user)}</td>
+              <td style="padding:8px">${escapeHtml(sourceIp)}</td>
+              <td style="padding:8px">${escapeHtml(dataset)}</td>
+              <td style="padding:8px">${escapeHtml(action)}</td>
+              <td style="padding:8px">${escapeHtml(outcome)}</td>
+
+              <td style="padding:8px;min-width:260px">
+                ${escapeHtml(
+                  securitySummary(item) ||
+                  item.message ||
+                  "Structured event available"
+                )}
+              </td>
+
+              <td style="padding:8px;min-width:180px">
+                <details>
+                  <summary style="cursor:pointer;font-weight:700">
+                    View normalized event
+                  </summary>
+
+                  <pre style="
+                    white-space:pre-wrap;
+                    word-break:break-word;
+                    max-height:300px;
+                    overflow:auto;
+                    padding:10px;
+                    border-radius:8px;
+                    background:rgba(2,6,23,.75);
+                    margin-top:8px;
+                  ">${escapeHtml(
+                    safeJson(item)
+                  )}</pre>
+                </details>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      if (!items.length) {
+        rows.innerHTML = `
+          <tr>
+            <td colspan="10" style="padding:14px">
+              No telemetry matched the current filters.
+            </td>
+          </tr>
+        `;
+      }
+
+    } catch (error) {
+      summary.textContent =
+        `Telemetry API error: ${error.message}`;
+    }
+  };
+
+  window.rxdrLoadArchiveIntelligence = async function () {
+    const model =
+      document.getElementById("rxdrStorageModel");
+
+    const buckets =
+      document.getElementById("rxdrArchiveBuckets");
+
+    const automation =
+      document.getElementById("rxdrArchiveAutomation");
+
+    try {
+      const response = await fetch(
+        rxdrApiUrl(
+          "/api/pass4b/archive/intelligence"
+        )
+      );
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const payload = await response.json();
+      const storage = payload.storage_model || {};
+      const bucketItems = Array.isArray(payload.buckets)
+        ? payload.buckets
+        : [];
+      const controls = payload.automation || {};
+
+      model.innerHTML = `
+        <p><b>Hot search:</b> ${escapeHtml(
+          storage.hot_searchable || "OpenSearch"
+        )}</p>
+        <p><b>Streaming:</b> ${escapeHtml(
+          storage.streaming_transport || "Kafka"
+        )}</p>
+        <p><b>Cold archive:</b> ${escapeHtml(
+          storage.cold_archive || "MinIO"
+        )}</p>
+        <p><b>Workflow state:</b> ${escapeHtml(
+          storage.workflow_database || "PostgreSQL"
+        )}</p>
+      `;
+
+      buckets.innerHTML = bucketItems.map(item => `
+        <div style="margin-bottom:12px">
+          <b>${escapeHtml(item.bucket)}</b><br>
+          <span>${escapeHtml(item.purpose)}</span><br>
+          <small style="color:#94a3b8">
+            ${escapeHtml(item.automation_target)}
+          </small>
+        </div>
+      `).join("") || "No archive inventory returned.";
+
+      automation.innerHTML = `
+        <p><b>Pipeline analytics:</b>
+          ${escapeHtml(
+            controls.normalization_detection_risk_ml_xai ||
+            "automatic"
+          )}
+        </p>
+        <p><b>Log archive now:</b>
+          ${escapeHtml(
+            controls.log_archive_current ||
+            "manual snapshot command"
+          )}
+        </p>
+        <p><b>Feedback snapshots:</b>
+          ${escapeHtml(
+            controls.feedback_snapshot_creation ||
+            "offline/governed"
+          )}
+        </p>
+        <p><b>Model promotion:</b> human approval required</p>
+        <p><b>Containment:</b> human approval required</p>
+      `;
+
+    } catch (error) {
+      model.textContent =
+        `Archive API error: ${error.message}`;
+      buckets.textContent = "Archive inventory unavailable.";
+      automation.textContent = "Automation status unavailable.";
+    }
+  };
+
+  function rxdrInstallDedicatedView() {
+    const explorer = document.getElementById(
+      "rxdr-telemetry-archive-explorer"
+    );
+
+    if (!explorer) return;
+
+    // Fallback removal if the older card block remains in source.
+    const storageCard =
+      document.getElementById("rxdrStorageModel");
+
+    const cardGrid = storageCard
+      ? storageCard.closest(
+          'div[style*="grid-template-columns"]'
+        )
+      : null;
+
+    if (cardGrid) {
+      cardGrid.remove();
+    }
+
+    const main =
+      explorer.closest("main") ||
+      explorer.parentElement;
+
+    if (!main) return;
+
+    explorer.style.display = "none";
+
+    const clickable = Array.from(
+      document.querySelectorAll(
+        'a,button,[role="button"],aside li,nav li'
+      )
+    );
+
+    const reference = clickable.find(item =>
+      item.textContent.trim() ===
+      "Compliance & Lifecycle"
+    ) || clickable.find(item =>
+      item.textContent.trim() ===
+      "Platform Admin & Detection Ops"
+    );
+
+    const sidebar = reference
+      ? reference.closest("aside,nav")
+      : Array.from(
+          document.querySelectorAll("aside,nav")
+        ).find(item =>
+          item.textContent.includes(
+            "SOC Analyst Queue"
+          )
+        );
+
+    if (!sidebar) {
+      console.warn(
+        "Telemetry sidebar container not found."
+      );
+      return;
+    }
+
+    if (
+      document.getElementById(
+        "rxdrTelemetryArchiveNav"
+      )
+    ) {
+      return;
+    }
+
+    const activeTemplate = clickable.find(item =>
+      item.getAttribute("aria-current") === "page" ||
+      item.classList.contains("active")
+    );
+
+    let navItem;
+
+    if (reference || activeTemplate) {
+      navItem = (
+        activeTemplate ||
+        reference
+      ).cloneNode(true);
+
+      navItem.removeAttribute("onclick");
+      navItem.removeAttribute("data-view");
+      navItem.removeAttribute("data-page");
+      navItem.removeAttribute("data-section");
+      navItem.removeAttribute("data-target");
+      navItem.removeAttribute("aria-controls");
+
+      if (
+        navItem.tagName.toLowerCase() === "a"
+      ) {
+        navItem.setAttribute("href", "#");
+      }
+
+      if (
+        navItem.tagName.toLowerCase() === "button"
+      ) {
+        navItem.setAttribute("type", "button");
+      }
+
+      navItem.textContent =
+        "Telemetry & Archive";
+    } else {
+      navItem =
+        document.createElement("button");
+
+      navItem.type = "button";
+      navItem.textContent =
+        "Telemetry & Archive";
+
+      navItem.style.cssText = `
+        width:100%;
+        display:block;
+        text-align:left;
+        padding:12px 14px;
+        margin:4px 0;
+        border:0;
+        border-radius:8px;
+        background:transparent;
+        color:#e2e8f0;
+        font-weight:700;
+        cursor:pointer;
+      `;
+    }
+
+    navItem.id =
+      "rxdrTelemetryArchiveNav";
+
+    if (reference && reference.parentNode) {
+      reference.parentNode.insertBefore(
+        navItem,
+        reference.nextSibling
+      );
+    } else {
+      sidebar.appendChild(navItem);
+    }
+
+    const mainChildren = Array.from(
+      main.children
+    ).filter(item => item !== explorer);
+
+    function restoreNormalDashboard() {
+      explorer.style.display = "none";
+
+      for (const item of mainChildren) {
+        if (
+          Object.prototype.hasOwnProperty.call(
+            item.dataset,
+            "rxdrPreviousDisplay"
+          )
+        ) {
+          item.style.display =
+            item.dataset.rxdrPreviousDisplay;
+
+          delete item.dataset.rxdrPreviousDisplay;
+        }
+      }
+
+      navItem.style.background = "";
+      navItem.removeAttribute("aria-current");
+
+      const otherNavigationItems = Array.from(
+        sidebar.querySelectorAll(
+          'a,button,[role="button"],li'
+        )
+      );
+
+      for (const item of otherNavigationItems) {
+        if (item.dataset.rxdrSavedClassName !== undefined) {
+          item.className =
+            item.dataset.rxdrSavedClassName;
+
+          delete item.dataset.rxdrSavedClassName;
+        }
+
+        if (item.dataset.rxdrSavedBackground !== undefined) {
+          item.style.background =
+            item.dataset.rxdrSavedBackground;
+
+          delete item.dataset.rxdrSavedBackground;
+        }
+
+        if (item.dataset.rxdrSavedBoxShadow !== undefined) {
+          item.style.boxShadow =
+            item.dataset.rxdrSavedBoxShadow;
+
+          delete item.dataset.rxdrSavedBoxShadow;
+        }
+
+        if (item.dataset.rxdrSavedAriaCurrent) {
+          item.setAttribute(
+            "aria-current",
+            item.dataset.rxdrSavedAriaCurrent
+          );
+
+          delete item.dataset.rxdrSavedAriaCurrent;
+        }
+      }
+    }
+
+    function showTelemetryView(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+
+
+      const otherNavigationItems = Array.from(
+        sidebar.querySelectorAll(
+          'a,button,[role="button"],li'
+        )
+      );
+
+      for (const item of otherNavigationItems) {
+        if (
+          item === navItem ||
+          navItem.contains(item) ||
+          item.contains(navItem)
+        ) {
+          continue;
+        }
+
+        if (!item.dataset.rxdrSavedClassName) {
+          item.dataset.rxdrSavedClassName =
+            item.className || "";
+        }
+
+        if (!item.dataset.rxdrSavedBackground) {
+          item.dataset.rxdrSavedBackground =
+            item.style.background || "";
+        }
+
+        if (!item.dataset.rxdrSavedBoxShadow) {
+          item.dataset.rxdrSavedBoxShadow =
+            item.style.boxShadow || "";
+        }
+
+        const current =
+          item.getAttribute("aria-current");
+
+        if (current) {
+          item.dataset.rxdrSavedAriaCurrent =
+            current;
+        }
+
+        item.classList.remove(
+          "active",
+          "selected",
+          "current",
+          "is-active"
+        );
+
+        item.removeAttribute("aria-current");
+        item.style.background = "transparent";
+        item.style.boxShadow = "none";
+      }
+
+      for (const item of mainChildren) {
+        if (
+          !Object.prototype.hasOwnProperty.call(
+            item.dataset,
+            "rxdrPreviousDisplay"
+          )
+        ) {
+          item.dataset.rxdrPreviousDisplay =
+            item.style.display || "";
+        }
+
+        item.style.display = "none";
+      }
+
+      explorer.style.display = "block";
+
+      navItem.style.background =
+        "linear-gradient(90deg,#2563eb,#047857)";
+
+      navItem.setAttribute(
+        "aria-current",
+        "page"
+      );
+
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+      });
+
+      rxdrSearchTelemetry();
+      rxdrLoadCompactArchive();
+    }
+
+    navItem.addEventListener(
+      "click",
+      showTelemetryView
+    );
+
+    sidebar.addEventListener(
+      "click",
+      function (event) {
+        const selected = event.target.closest(
+          'a,button,[role="button"],li'
+        );
+
+        if (
+          selected &&
+          selected !== navItem &&
+          !navItem.contains(selected)
+        ) {
+          restoreNormalDashboard();
+        }
+      },
+      true
+    );
+  }
+
+  window.rxdrLoadCompactArchive =
+    async function () {
+      const target = document.getElementById(
+        "rxdrArchiveCompact"
+      );
+
+      if (!target) return;
+
+      target.textContent =
+        "Loading archive status…";
+
+      try {
+        const response = await fetch(
+          rxdrApiUrl(
+            "/api/pass4b/archive/intelligence"
+          )
+        );
+
+        if (!response.ok) {
+          throw new Error(
+            `HTTP ${response.status}`
+          );
+        }
+
+        const payload = await response.json();
+
+        const counts =
+          payload.hot_counts || {};
+
+        const visibility =
+          payload.existing_archive_visibility ||
+          payload.archive_visibility ||
+          {};
+
+        const summary =
+          visibility.summary || {};
+
+        const latest =
+          visibility.latest_log_archive || {};
+
+        const totalArchived =
+          latest.total_documents ??
+          (
+            Number(
+              latest.raw_document_count || 0
+            ) +
+            Number(
+              latest.normalized_document_count || 0
+            )
+          );
+
+        const verified =
+          latest.archive_verified === true
+            ? "verified"
+            : "not yet verified";
+
+        target.innerHTML = `
+          <span><b>OpenSearch raw:</b>
+            ${Number(counts.raw_logs || 0)}
+          </span>
+
+          <span><b>Normalized:</b>
+            ${Number(
+              counts.normalized_events || 0
+            )}
+          </span>
+
+          <span><b>Alerts:</b>
+            ${Number(counts.alerts || 0)}
+          </span>
+
+          <span><b>Latest MinIO archive:</b>
+            ${Number(totalArchived || 0)}
+            records, ${verified}
+          </span>
+
+          <span><b>Closed-case archives:</b>
+            ${Number(
+              summary.closed_investigation_archives ||
+              0
+            )}
+          </span>
+
+          <span><b>Retention:</b>
+            archive before delete
+          </span>
+        `;
+      } catch (error) {
+        target.textContent =
+          `Archive status unavailable: ${error.message}`;
+      }
+    };
+
+  document.addEventListener("DOMContentLoaded", function () {
+    rxdrInstallDedicatedView();
+    rxdrSearchTelemetry();
+    rxdrLoadCompactArchive();
+  });
+})();
+</script>
+
+</main>
   </div>
 
   <script>
@@ -1000,7 +1999,7 @@ window.rxdrPass2ECaseId = rxdrPass2ECaseId;
       return `${window.location.protocol}//${window.location.hostname}:8080`;
     })();
 
-    
+
 /* RXDR PASS1: canonical API base for localhost and server-IP access */
 function rxdrDetectedApiBase() {
   var protocol = window.location.protocol || "http:";
@@ -3382,7 +4381,7 @@ document.getElementById("assign-alert").addEventListener("click", () => workflow
     }
 
     boot();
-  
+
 
 
 
@@ -3816,7 +4815,7 @@ document.getElementById("assign-alert").addEventListener("click", () => workflow
       });
     }
 
-    
+
   // RXDR FIX 19A canonical SOC workflow helpers START
   function rxdr19AlertId(a) {
     return String((a && (a.alert_id || a.display_id || a._id || a.id)) || "").trim();
@@ -7401,77 +8400,9 @@ function rxdrPass2EIsCasesView() {
   }
 
   function decorateSocTables(automationByAlert) {
-    const rows = document.querySelectorAll(
-      "tr[data-buyer-alert]"
-    );
-
-    document
-      .querySelectorAll(
-        "th[data-rxdr-automation-header], " +
-        "td[data-rxdr-automation-cell]"
-      )
-      .forEach(function (element) {
-        element.remove();
-      });
-
-    rows.forEach(function (row) {
-      const table = row.closest("table");
-
-      if (!table) return;
-
-      const headers = Array.from(
-        table.querySelectorAll("thead th")
-      ).map(function (header) {
-        return String(header.textContent || "")
-          .trim()
-          .toLowerCase();
-      });
-
-      const actionStateIndex = headers.findIndex(
-        function (header) {
-          return header === "action state";
-        }
-      );
-
-      if (actionStateIndex < 0) return;
-
-      const actionCell = row.children[actionStateIndex];
-
-      if (!actionCell) return;
-
-      actionCell
-        .querySelectorAll("[data-rxdr-automation-inline]")
-        .forEach(function (element) {
-          element.remove();
-        });
-
-      const alertId = normalizeId(
-        row.getAttribute("data-buyer-alert")
-      );
-
-      const automation = automationByAlert.get(alertId);
-
-      if (!automation) return;
-
-      const badgeElement = document.createElement("span");
-
-      badgeElement.setAttribute(
-        "data-rxdr-automation-inline",
-        "true"
-      );
-
-      badgeElement.className = "badge warn";
-
-      badgeElement.style.display = "block";
-      badgeElement.style.margin = "5px 0 0";
-      badgeElement.style.whiteSpace = "normal";
-      badgeElement.style.maxWidth = "190px";
-
-      badgeElement.textContent =
-        "Ansible · " + automation.displayState;
-
-      actionCell.appendChild(badgeElement);
-    });
+    // Disabled. Stable SOC automation rendering is handled by
+    // RXDR STABLE SOC AUTOMATION DISPLAY V1.
+    return;
   }
 
   async function loadAutomationArchiveVisibility() {
@@ -8227,6 +9158,798 @@ function rxdrPass2EIsCasesView() {
     setTimeout(reconcileAutomationUi, 1000);
   });
 
+})();
+</script>
+
+
+<!-- RXDR STABLE SOC AUTOMATION DISPLAY V1 -->
+<style>
+  /*
+   * Keep the SOC queue geometry stable while alert details are refreshed.
+   * The automation line always reserves the same vertical space.
+   */
+  #rxdr-buyer-soc-workbench table {
+    width: 100%;
+    table-layout: fixed;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(1),
+  #rxdr-buyer-soc-workbench td:nth-child(1) {
+    width: 23%;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(2),
+  #rxdr-buyer-soc-workbench td:nth-child(2) {
+    width: 9%;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(3),
+  #rxdr-buyer-soc-workbench td:nth-child(3) {
+    width: 7%;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(4),
+  #rxdr-buyer-soc-workbench td:nth-child(4) {
+    width: 9%;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(5),
+  #rxdr-buyer-soc-workbench td:nth-child(5) {
+    width: 14%;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(6),
+  #rxdr-buyer-soc-workbench td:nth-child(6) {
+    width: 9%;
+  }
+
+  #rxdr-buyer-soc-workbench th:nth-child(7),
+  #rxdr-buyer-soc-workbench td:nth-child(7) {
+    width: 29%;
+  }
+
+  #rxdr-buyer-soc-workbench td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /*
+   * This slot exists for every row, including non-automation alerts.
+   * Changing the automation text therefore does not change row geometry.
+   */
+  #rxdr-buyer-soc-workbench td:nth-child(7)::after {
+    content: attr(data-rxdr-automation-label);
+    display: block;
+    min-height: 14px;
+    margin-top: 4px;
+    font-size: 11px;
+    line-height: 14px;
+    color: #fbbf24;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #rxdr-buyer-soc-workbench td:nth-child(7)
+    [data-rxdr-automation-inline] {
+    display: none !important;
+  }
+</style>
+
+<script>
+(function () {
+  "use strict";
+
+  if (window.__rxdrStableSocAutomationDisplayV1) {
+    return;
+  }
+
+  window.__rxdrStableSocAutomationDisplayV1 = true;
+
+  let automationByAlert = new Map();
+  let observerStarted = false;
+  let decorationScheduled = false;
+  let mapLoading = false;
+
+  function apiBase() {
+    return (
+      window.location.protocol +
+      "//" +
+      window.location.hostname +
+      ":8080"
+    );
+  }
+
+  async function getJson(path) {
+    const response = await fetch(apiBase() + path, {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        path + " failed with HTTP " + response.status
+      );
+    }
+
+    return await response.json();
+  }
+
+  function normalizeAlertId(value) {
+    return String(value || "")
+      .trim()
+      .toUpperCase();
+  }
+
+  function alertAliases(value) {
+    const full = normalizeAlertId(value);
+    const aliases = new Set();
+
+    if (!full) {
+      return aliases;
+    }
+
+    aliases.add(full);
+
+    const compact = full
+      .replace(/^RXDR-ALERT-/, "")
+      .replaceAll("-", "");
+
+    if (compact.length >= 8) {
+      aliases.add(
+        "RXDR-ALERT-" + compact.slice(-8)
+      );
+    }
+
+    return aliases;
+  }
+
+  function findAction(
+    actions,
+    caseId,
+    playbookId
+  ) {
+    return actions.find(function (action) {
+      return (
+        String(action.case_id || "") ===
+          String(caseId || "") &&
+        String(action.playbook_id || "") ===
+          playbookId
+      );
+    }) || null;
+  }
+
+  function automationState(
+    forensic,
+    containment
+  ) {
+    const containmentApproval = String(
+      containment?.approval_status || ""
+    ).toLowerCase();
+
+    const containmentStatus = String(
+      containment?.status || ""
+    ).toLowerCase();
+
+    const forensicStatus = String(
+      forensic?.status || ""
+    ).toLowerCase();
+
+    if (
+      containmentStatus === "executed_simulated"
+    ) {
+      return "Ansible · containment executed";
+    }
+
+    if (
+      containmentApproval === "approved"
+    ) {
+      return "Ansible · containment approved";
+    }
+
+    if (
+      containmentStatus === "rejected" ||
+      containmentApproval === "rejected"
+    ) {
+      return "Ansible · containment rejected";
+    }
+
+    if (containment) {
+      return "Ansible · containment pending";
+    }
+
+    if (
+      forensicStatus === "executed_simulated"
+    ) {
+      return "Ansible · forensics executed";
+    }
+
+    return "Ansible · policy qualified";
+  }
+
+  async function refreshAutomationMap() {
+    if (mapLoading) {
+      return;
+    }
+
+    mapLoading = true;
+
+    try {
+      const [casePayload, actionPayload] =
+        await Promise.all([
+          getJson("/api/cases?limit=500"),
+          getJson(
+            "/api/response/actions?limit=500"
+          )
+        ]);
+
+      const cases =
+        casePayload.cases ||
+        casePayload.items ||
+        casePayload.results ||
+        [];
+
+      const actions =
+        actionPayload.actions || [];
+
+      const nextMap = new Map();
+
+      cases.forEach(function (item) {
+        if (
+          String(
+            item.requested_by || ""
+          ).toLowerCase() !==
+          "ansible-policy-runner"
+        ) {
+          return;
+        }
+
+        const caseId =
+          item.case_id ||
+          item.id ||
+          "";
+
+        const alertId =
+          item.source_alert_id ||
+          item.alert_id ||
+          item.linked_alert_id ||
+          "";
+
+        if (!caseId || !alertId) {
+          return;
+        }
+
+        const forensic = findAction(
+          actions,
+          caseId,
+          "PBK-COLLECT-FORENSICS-SIM"
+        );
+
+        const containment = findAction(
+          actions,
+          caseId,
+          "PBK-BLOCK-IP-SIM"
+        );
+
+        const state = automationState(
+          forensic,
+          containment
+        );
+
+        alertAliases(alertId).forEach(
+          function (alias) {
+            nextMap.set(alias, {
+              caseId,
+              state
+            });
+          }
+        );
+      });
+
+      automationByAlert = nextMap;
+      scheduleDecoration();
+    } catch (error) {
+      console.warn(
+        "Stable automation map refresh failed safely",
+        error
+      );
+    } finally {
+      mapLoading = false;
+    }
+  }
+
+  function automationForAlert(alertId) {
+    let result = null;
+
+    alertAliases(alertId).forEach(
+      function (alias) {
+        if (
+          !result &&
+          automationByAlert.has(alias)
+        ) {
+          result =
+            automationByAlert.get(alias);
+        }
+      }
+    );
+
+    return result;
+  }
+
+  function decorateQueueRows() {
+    document
+      .querySelectorAll(
+        "#rxdr-buyer-soc-workbench " +
+        "tr[data-buyer-alert]"
+      )
+      .forEach(function (row) {
+        const actionCell = row.children[6];
+
+        if (!actionCell) {
+          return;
+        }
+
+        const alertId =
+          row.getAttribute(
+            "data-buyer-alert"
+          ) || "";
+
+        const automation =
+          automationForAlert(alertId);
+
+        const label = automation
+          ? automation.state
+          : "";
+
+        /*
+         * Updating an attribute does not replace the row and does not
+         * alter the existing alert workflow controls.
+         */
+        if (
+          actionCell.getAttribute(
+            "data-rxdr-automation-label"
+          ) !== label
+        ) {
+          actionCell.setAttribute(
+            "data-rxdr-automation-label",
+            label
+          );
+        }
+
+        if (automation) {
+          actionCell.title =
+            automation.state +
+            " · " +
+            automation.caseId;
+        }
+      });
+  }
+
+  function scheduleDecoration() {
+    if (decorationScheduled) {
+      return;
+    }
+
+    decorationScheduled = true;
+
+    window.requestAnimationFrame(
+      function () {
+        decorationScheduled = false;
+        decorateQueueRows();
+      }
+    );
+  }
+
+  function startQueueObserver() {
+    if (observerStarted) {
+      return;
+    }
+
+    const root = document.getElementById(
+      "rxdr-buyer-soc-workbench"
+    );
+
+    if (!root) {
+      window.setTimeout(
+        startQueueObserver,
+        300
+      );
+      return;
+    }
+
+    observerStarted = true;
+
+    const observer = new MutationObserver(
+      function () {
+        scheduleDecoration();
+      }
+    );
+
+    /*
+     * Observe row replacement only. Attribute changes made by this
+     * module do not recursively trigger the observer.
+     */
+    observer.observe(root, {
+      childList: true,
+      subtree: true
+    });
+
+    scheduleDecoration();
+  }
+
+  window.addEventListener(
+    "load",
+    async function () {
+      await refreshAutomationMap();
+      startQueueObserver();
+    }
+  );
+
+  /*
+   * Refresh backend automation state only when the operator explicitly
+   * refreshes the workflow. Ordinary alert selection uses cached data.
+   */
+  document.addEventListener(
+    "click",
+    function (event) {
+      if (
+        event.target.closest(
+          "[data-buyer-refresh], " +
+          "#refresh-current"
+        )
+      ) {
+        window.setTimeout(
+          refreshAutomationMap,
+          500
+        );
+      }
+    }
+  );
+
+  window.addEventListener(
+    "rxdr:refreshRoleWorkflow",
+    function () {
+      window.setTimeout(
+        refreshAutomationMap,
+        300
+      );
+    }
+  );
+})();
+</script>
+
+
+<!-- RXDR WORKBENCH LINKED CASE V1 -->
+<script>
+(function () {
+  "use strict";
+
+  if (window.__rxdrWorkbenchLinkedCaseV1) return;
+  window.__rxdrWorkbenchLinkedCaseV1 = true;
+
+  let caseByAlert = new Map();
+  let observerStarted = false;
+  let renderScheduled = false;
+
+  function apiBase() {
+    return (
+      window.location.protocol +
+      "//" +
+      window.location.hostname +
+      ":8080"
+    );
+  }
+
+  function normalizeAlert(value) {
+    return String(value || "").trim().toUpperCase();
+  }
+
+  function aliases(value) {
+    const full = normalizeAlert(value);
+    const result = new Set();
+
+    if (!full) return result;
+
+    result.add(full);
+
+    const compact = full
+      .replace(/^RXDR-ALERT-/, "")
+      .replaceAll("-", "");
+
+    if (compact.length >= 8) {
+      result.add(
+        "RXDR-ALERT-" + compact.slice(-8)
+      );
+    }
+
+    return result;
+  }
+
+  async function getJson(path) {
+    const response = await fetch(apiBase() + path, {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        path + " failed with HTTP " + response.status
+      );
+    }
+
+    return await response.json();
+  }
+
+  function selectedAlertId() {
+    const candidates = [];
+
+    try {
+      candidates.push(window.state?.selectedAlertId);
+      candidates.push(window.rxdrSelectedAlertId);
+      candidates.push(localStorage.getItem("rxdr.selectedAlertId"));
+      candidates.push(localStorage.getItem("rxdr.selected.alert_id"));
+    } catch (error) {}
+
+    const view = document.getElementById(
+      "view-investigation"
+    );
+
+    const match = String(
+      view?.textContent || ""
+    ).match(/RXDR-ALERT-[A-Z0-9-]{8,}/i);
+
+    if (match) candidates.push(match[0]);
+
+    return candidates
+      .map(normalizeAlert)
+      .find(Boolean) || "";
+  }
+
+  async function refreshCases() {
+    try {
+      const payload = await getJson(
+        "/api/cases?limit=500"
+      );
+
+      const cases =
+        payload.cases ||
+        payload.items ||
+        payload.results ||
+        [];
+
+      const next = new Map();
+
+      cases.forEach(function (item) {
+        const alertId =
+          item.source_alert_id ||
+          item.alert_id ||
+          item.linked_alert_id ||
+          "";
+
+        aliases(alertId).forEach(function (alias) {
+          next.set(alias, item);
+        });
+      });
+
+      caseByAlert = next;
+      scheduleRender();
+    } catch (error) {
+      console.warn(
+        "Workbench case lookup failed safely",
+        error
+      );
+    }
+  }
+
+  function linkedCaseForAlert(alertId) {
+    let result = null;
+
+    aliases(alertId).forEach(function (alias) {
+      if (!result && caseByAlert.has(alias)) {
+        result = caseByAlert.get(alias);
+      }
+    });
+
+    return result;
+  }
+
+  function renderLinkedCase() {
+    const view = document.getElementById(
+      "view-investigation"
+    );
+
+    if (!view) return;
+
+    const alertId = selectedAlertId();
+    const linkedCase = linkedCaseForAlert(alertId);
+
+    if (!linkedCase) return;
+
+    const caseId =
+      linkedCase.case_id ||
+      linkedCase.id ||
+      "";
+
+    const status =
+      linkedCase.case_status ||
+      linkedCase.status ||
+      "open";
+
+    if (!caseId) return;
+
+    const rows = Array.from(
+      view.querySelectorAll("tr")
+    );
+
+    const linkedRow = rows.find(function (row) {
+      const firstCell = row.querySelector(
+        "th, td"
+      );
+
+      return String(
+        firstCell?.textContent || ""
+      ).trim().toUpperCase() === "LINKED CASE";
+    });
+
+    if (!linkedRow || linkedRow.children.length < 2) {
+      return;
+    }
+
+    const valueCell = linkedRow.children[1];
+
+    if (
+      valueCell.getAttribute("data-rxdr-case-id")
+      === caseId
+    ) {
+      return;
+    }
+
+    valueCell.setAttribute(
+      "data-rxdr-case-id",
+      caseId
+    );
+
+    valueCell.innerHTML = `
+      <button
+        type="button"
+        class="secondary"
+        data-rxdr-open-linked-case="${caseId}"
+        data-rxdr-linked-alert="${alertId}"
+        style="padding:5px 9px"
+      >
+        ${caseId} · ${status}
+      </button>
+    `;
+  }
+
+  function scheduleRender() {
+    if (renderScheduled) return;
+
+    renderScheduled = true;
+
+    requestAnimationFrame(function () {
+      renderScheduled = false;
+      renderLinkedCase();
+    });
+  }
+
+  function openCase(caseId, alertId) {
+    try {
+      localStorage.setItem(
+        "rxdr.selectedCaseId",
+        caseId
+      );
+
+      localStorage.setItem(
+        "rxdr.selected.case_id",
+        caseId
+      );
+
+      if (window.state) {
+        window.state.selectedCaseId = caseId;
+        window.state.selectedResponseCaseId = caseId;
+      }
+
+      window.rxdrSelectedCaseId = caseId;
+    } catch (error) {}
+
+    window.dispatchEvent(
+      new CustomEvent(
+        "rxdr:selected-case-changed",
+        {
+          detail: {
+            case_id: caseId,
+            alert_id: alertId
+          }
+        }
+      )
+    );
+
+    const caseButton = document.querySelector(
+      '[data-view="cases"]'
+    );
+
+    if (caseButton) {
+      caseButton.click();
+    }
+
+    setTimeout(function () {
+      try {
+        if (
+          typeof window.rxdrCaseEvidenceSelectCase
+          === "function"
+        ) {
+          window.rxdrCaseEvidenceSelectCase(
+            caseId
+          );
+        }
+      } catch (error) {}
+    }, 400);
+  }
+
+  function startObserver() {
+    if (observerStarted) return;
+
+    const view = document.getElementById(
+      "view-investigation"
+    );
+
+    if (!view) {
+      setTimeout(startObserver, 300);
+      return;
+    }
+
+    observerStarted = true;
+
+    new MutationObserver(function () {
+      scheduleRender();
+    }).observe(view, {
+      childList: true,
+      subtree: true
+    });
+  }
+
+  document.addEventListener(
+    "click",
+    function (event) {
+      const button = event.target.closest(
+        "[data-rxdr-open-linked-case]"
+      );
+
+      if (button) {
+        event.preventDefault();
+
+        openCase(
+          button.getAttribute(
+            "data-rxdr-open-linked-case"
+          ),
+          button.getAttribute(
+            "data-rxdr-linked-alert"
+          )
+        );
+
+        return;
+      }
+
+      if (
+        event.target.closest(
+          "tr[data-buyer-alert]"
+        )
+      ) {
+        setTimeout(scheduleRender, 250);
+      }
+    }
+  );
+
+  window.addEventListener(
+    "rxdr:selected-alert-changed",
+    function () {
+      setTimeout(scheduleRender, 250);
+    }
+  );
+
+  window.addEventListener("load", async function () {
+    await refreshCases();
+    startObserver();
+    scheduleRender();
+  });
 })();
 </script>
 
