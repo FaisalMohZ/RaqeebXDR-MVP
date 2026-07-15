@@ -4,7 +4,7 @@
 
 Raqeeb XDR demonstrates a complete security-event lifecycle: telemetry collection, raw preservation, normalization, enrichment, threat-intelligence correlation, detection, risk scoring, ML-assisted analysis, explainability, SOC investigation, case management, governed response and evidence archival.
 
-The repository contains a working enterprise-style MVP designed for local deployment, technical evaluation and continued security engineering.
+The repository contains a working enterprise-style security engineering reference implementation designed for local deployment, technical evaluation and continued development.
 
 ## Platform flow
 
@@ -62,7 +62,7 @@ The repository contains a working enterprise-style MVP designed for local deploy
 - OpenSearch hot searchable storage.
 - MinIO archive, case-bundle and model-artifact storage.
 - Analyst feedback without uncontrolled online retraining.
-- Searchable raw-to-normalized telemetry traceability.
+- Searchable raw and normalized telemetry correlated through event, correlation and run identifiers.
 
 ## Sources of truth
 
@@ -85,7 +85,9 @@ Requirements:
 - Docker Compose v2
 - Git
 - Linux or a compatible Docker environment
-- At least 16 GB RAM recommended for the complete local stack
+- 24 GB RAM recommended for the complete local stack
+- 16 GB may work with reduced services or tighter resource limits
+- At least 40 GB of available storage recommended for evaluation
 
 Clone and prepare:
 
@@ -96,7 +98,14 @@ Clone and prepare:
 Start the core platform:
 
     docker compose up -d --build
+
+    until curl -fsS http://localhost:9200/_cluster/health >/dev/null; do
+      echo "Waiting for OpenSearch..."
+      sleep 5
+    done
+
     bash scripts/create_indices.sh
+    bash scripts/create_kafka_topics.sh
     docker compose ps
 
 Start the optional archive and response services:
@@ -122,6 +131,36 @@ See the complete guide in
 | OpenSearch API | `http://localhost:9200` | Searchable security data |
 | MinIO Console | `http://localhost:9001` | Archive and artifact visibility |
 
+When hosted on another machine, replace `localhost` with the server IP or DNS name, such as `http://10.10.0.63:3000`.
+
+
+## Optional OpenSearch Dashboards
+
+OpenSearch Dashboards provides an engineering-level interface over the same
+OpenSearch cluster used by Raqeeb. It does not copy or synchronize the data.
+
+Start it with:
+
+    docker compose \
+      -f docker-compose.yml \
+      -f docker-compose.opensearch-dashboards.yml \
+      up -d opensearch-dashboards
+
+Open:
+
+    http://localhost:5601
+
+Create these index patterns in Dashboards Management:
+
+- `sec-raw-events-*`
+- `sec-events-*`
+- `sec-alerts-*`
+
+Use `@timestamp` as the time field.
+
+The index patterns are OpenSearch runtime saved objects and are not stored in
+the Git repository.
+
 ## Run the validated security scenario
 
 The current validation fleet sends routine and suspicious endpoint activity through the same ingestion and analytical pipeline:
@@ -131,6 +170,33 @@ The current validation fleet sends routine and suspicious endpoint activity thro
 The source generator supplies telemetry only. It does not supply the final risk score, anomaly conclusion, alert severity or response eligibility.
 
 The platform determines those outcomes.
+
+
+## Evidence and artifact archival
+
+Archive current raw and normalized OpenSearch data:
+
+    bash scripts/run_storage_archive.sh
+
+Archive closed investigation cases:
+
+    bash scripts/run_closed_case_archive.sh
+
+Archive the versioned ML model and model card:
+
+    bash scripts/run_ml_artifact_archive.sh
+
+Create a governance and lifecycle snapshot:
+
+    bash scripts/run_governance_archive.sh
+
+Inspect all configured archive buckets:
+
+    bash scripts/show_all_archive_storage.sh
+
+Archive operations are currently operator-triggered asynchronous lifecycle
+jobs. Continuous incremental archival and durable watermark scheduling are not
+claimed by this release.
 
 ## Repository map
 

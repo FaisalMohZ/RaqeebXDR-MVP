@@ -6,7 +6,9 @@
 - Docker Compose v2
 - Git
 - Linux or a compatible Docker host
-- 16 GB RAM recommended
+- 24 GB RAM recommended for the complete stack
+- 16 GB may work with reduced services
+- At least 40 GB of available storage recommended
 - Sufficient free disk space for OpenSearch and MinIO
 
 ## Clone
@@ -28,9 +30,17 @@ Review and replace local credentials before shared deployment.
 
     docker compose up -d --build
 
-## Create OpenSearch indices
+## Wait for OpenSearch
+
+    until curl -fsS http://localhost:9200/_cluster/health >/dev/null; do
+      echo "Waiting for OpenSearch..."
+      sleep 5
+    done
+
+## Create OpenSearch indices and Kafka topics
 
     bash scripts/create_indices.sh
+    bash scripts/create_kafka_topics.sh
 
 ## Start optional archive and governed-response services
 
@@ -80,3 +90,16 @@ Repository history does not include the runtime data from another Raqeeb install
     docker compose stop
 
 Do not use volume-removal commands unless a full local reset is intentionally required.
+
+
+## Optional OpenSearch Dashboards
+
+    docker compose \
+      -f docker-compose.yml \
+      -f docker-compose.opensearch-dashboards.yml \
+      up -d opensearch-dashboards
+
+Open `http://localhost:5601`.
+
+When accessing a remote Docker host, replace `localhost` with its IP address
+or DNS name.

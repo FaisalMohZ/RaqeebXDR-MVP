@@ -30,3 +30,7 @@ This directory contains the authoritative documentation for the current public r
 Older phase-oriented documents remain under `docs/history` to preserve development context without controlling the current public presentation.
 
 Historical documents are not the authoritative deployment or architecture guide.
+
+## Operations
+
+- [OpenSearch Dashboards and Archive Operations](operations/OPENSEARCH_AND_ARCHIVE.md)
