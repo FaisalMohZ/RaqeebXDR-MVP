@@ -1,0 +1,13 @@
+services:
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.14.0
+    restart: unless-stopped
+    ports:
+      - "5601:5601"
+    environment:
+      OPENSEARCH_HOSTS: '["http://opensearch:9200"]'
+      DISABLE_SECURITY_DASHBOARDS_PLUGIN: "true"
+      SERVER_HOST: "0.0.0.0"
+    depends_on:
+      opensearch:
+        condition: service_healthy
